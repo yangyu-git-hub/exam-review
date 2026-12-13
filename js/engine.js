@@ -226,11 +226,19 @@
     }
 
     // 零基础使用秘籍
-    html += '<div class="card">' +
-      '<div class="section-title"><span>👩‍🏫 老师给零基础的 3 条叮嘱</span></div>' +
-      '<div class="callout analogy" style="margin:6px 0;"><div class="callout-title">👆 看到带虚线的蓝词就点它！</div><div>比如 {{分组交换}}、{{子网掩码}}、{{TTL}}、{{DORA}} —— 不用怕看不懂专业名词，点一下原地弹出大白话解释，看完点空白处继续读。</div></div>' +
-      '<div class="callout exam" style="margin:8px 0 0;"><div class="callout-title">🔥 42 分计算题最稳、提分最快！</div><div>时延、IPv4 子网划分、RIP 填表、TCP 慢开始都是<strong>固定套路题</strong>，去底部「🧮 计算」反复练 20 分钟，42 分能稳拿 35+！</div></div>' +
-    '</div>';
+    if (course.tips && course.tips.length) {
+      html += '<div class="card"><div class="section-title"><span>👩‍🏫 老师给零基础的冲刺叮嘱</span></div>';
+      course.tips.forEach(function (tp, idx) {
+        html += '<div class="callout ' + esc(tp.style || 'analogy') + '" style="margin:' + (idx === 0 ? '6px 0;' : '8px 0 0;') + '"><div class="callout-title">' + esc(tp.title) + '</div><div>' + renderRichText(tp.text) + '</div></div>';
+      });
+      html += '</div>';
+    } else {
+      html += '<div class="card">' +
+        '<div class="section-title"><span>👩‍🏫 老师给零基础的 3 条叮嘱</span></div>' +
+        '<div class="callout analogy" style="margin:6px 0;"><div class="callout-title">👆 看到带虚线的蓝词就点它！</div><div>比如 {{分组交换}}、{{子网掩码}}、{{TTL}}、{{DORA}} —— 不用怕看不懂专业名词，点一下原地弹出大白话解释，看完点空白处继续读。</div></div>' +
+        '<div class="callout exam" style="margin:8px 0 0;"><div class="callout-title">🔥 42 分计算题最稳、提分最快！</div><div>时延、IPv4 子网划分、RIP 填表、TCP 慢开始都是<strong>固定套路题</strong>，去底部「🧮 计算」反复练 20 分钟，42 分能稳拿 35+！</div></div>' +
+      '</div>';
+    }
 
     // 4天速通路线图
     if (course.sprintPlan && course.sprintPlan.length) {
@@ -326,6 +334,11 @@
         html += '<div class="diagram-box" data-widget="' + esc(b.widgetId) + '" id="widget-' + esc(b.widgetId) + '-' + bIdx + '"></div>';
       } else if (b.type === 'cli') {
         html += '<div class="cli-card">' + b.html + '</div>';
+      } else if (b.type === 'code') {
+        html += '<div class="code-block">' + esc(b.code) + '</div>';
+        if (b.runnable) {
+          html += '<div style="margin:-4px 0 12px;"><button type="button" class="btn btn-soft btn-sm" data-run-snippet="' + esc(b.code) + '">▶️ 送进 Python 运行室亲自跑一遍</button></div>';
+        }
       }
     });
 
@@ -391,9 +404,10 @@
     ensureCourseBuckets(course.id);
     var wrongCount = state.wrongIds[course.id].length;
 
+    var ui = course.uiLabels || {};
     var html = '<div class="pill-tabs">' +
-      '<button type="button" class="pill-tab ' + (activePracticeSub === 'quiz' ? 'active' : '') + '" data-practice-sub="quiz">📝 选择填空 (40分)</button>' +
-      '<button type="button" class="pill-tab ' + (activePracticeSub === 'essay' ? 'active' : '') + '" data-practice-sub="essay">🗣️ 6大简答 (18分)</button>' +
+      '<button type="button" class="pill-tab ' + (activePracticeSub === 'quiz' ? 'active' : '') + '" data-practice-sub="quiz">' + esc(ui.quizSub || '📝 选择填空 (40分)') + '</button>' +
+      '<button type="button" class="pill-tab ' + (activePracticeSub === 'essay' ? 'active' : '') + '" data-practice-sub="essay">' + esc(ui.essaySub || '🗣️ 6大简答 (18分)') + '</button>' +
       '<button type="button" class="pill-tab ' + (activePracticeSub === 'wrong' ? 'active' : '') + '" data-practice-sub="wrong">❌ 错题本 (' + wrongCount + ')</button>' +
       (course.cheatsheet ? '<button type="button" class="pill-tab ' + (activePracticeSub === 'commands' ? 'active' : '') + '" data-practice-sub="commands">⚡ 速记小抄</button>' : '') +
     '</div>';
@@ -446,7 +460,8 @@
         '<span class="badge">' + esc(q.tag || '高频考点') + '</span>' +
         '<span class="muted"><strong>' + (quizCursor + 1) + '</strong> / ' + list.length + '</span>' +
       '</div>' +
-      '<div style="font-size:16px;font-weight:700;margin-bottom:14px;">' + renderRichText(q.question) + '</div>';
+      '<div style="font-size:16px;font-weight:700;margin-bottom:10px;">' + renderRichText(q.question) + '</div>' +
+      (q.code ? '<div class="code-block" style="margin-bottom:12px;">' + esc(q.code) + '</div>' : '');
 
     q.options.forEach(function (opt, idx) {
       var cls = 'quiz-option';
@@ -465,6 +480,7 @@
       html += '<div class="callout ' + (isOk ? 'exam' : 'trap') + '">' +
         '<div class="callout-title">' + (isOk ? '✅ 回答正确！' : '❌ 答错了，正确答案是 ' + letters[q.answer]) + '</div>' +
         '<div>' + renderRichText(q.explain) + '</div>' +
+        (q.runCode ? '<div class="mt-8"><button type="button" class="btn btn-soft btn-sm" data-run-snippet="' + esc(q.runCode) + '">▶️ 去 Python 运行室亲自跑这题代码</button></div>' : '') +
       '</div>';
     }
 
@@ -479,8 +495,9 @@
 
   function renderEssayView(course) {
     var essays = course.essays || [];
+    var ui = course.uiLabels || {};
     var html = '<div class="card">' +
-      '<div class="section-title"><span>🗣️ 六类必考简答题（18 分稳拿）</span></div>' +
+      '<div class="section-title"><span>' + esc(ui.essayTitle || '🗣️ 六类必考简答题（18 分稳拿）') + '</span></div>' +
       '<p class="muted" style="margin:0 0 10px;">点下方按钮进入「挖空背诵模式」：把得分关键词藏起来，自己心里默背一遍，再点黑块核对！</p>' +
       '<div class="btn-row" style="margin-top:0;">' +
         '<button type="button" class="btn btn-primary btn-sm" id="btn-mask-all">🙈 一键挖空背诵</button>' +
@@ -572,8 +589,14 @@
     }
 
     document.getElementById('topbar-course-name').textContent = course.shortName || course.name;
+    var ui = course.uiLabels || {};
     document.querySelectorAll('.nav-item').forEach(function (btn) {
-      btn.classList.toggle('active', btn.getAttribute('data-tab') === activeTab);
+      var tab = btn.getAttribute('data-tab');
+      btn.classList.toggle('active', tab === activeTab);
+      if (tab === 'labs') {
+        btn.querySelector('.nav-icon').textContent = ui.labIcon || '🧮';
+        btn.querySelector('.nav-label').textContent = ui.labTab || '计算';
+      }
     });
 
     var main = document.getElementById('main-content');
@@ -681,6 +704,18 @@
       if (termBtn) {
         e.stopPropagation();
         openTermModal(termBtn.getAttribute('data-term'), true);
+        return;
+      }
+
+      // 1.5 把代码片段一键送入 Python 运行室
+      var runSnip = e.target.closest('[data-run-snippet]');
+      if (runSnip) {
+        window.ExamSprint.pendingSnippet = runSnip.getAttribute('data-run-snippet');
+        activeTab = 'labs';
+        activeLabId = 'sandbox';
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('已载入代码到运行室，点「▶ 运行代码」即可验证！');
         return;
       }
 

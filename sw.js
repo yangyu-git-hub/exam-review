@@ -1,4 +1,4 @@
-const CACHE_NAME = 'exam-sprint-v1';
+const CACHE_NAME = 'exam-sprint-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,10 @@ const ASSETS = [
   './courses/registry.js',
   './courses/net-2026.js',
   './courses/net-2026-bank.js',
+  './courses/py-2026.js',
+  './courses/py-2026-bank.js',
   './js/labs-net.js',
+  './js/labs-py.js',
   './js/engine.js'
 ];
 
