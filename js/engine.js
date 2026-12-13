@@ -337,7 +337,7 @@
       } else if (b.type === 'code') {
         html += '<div class="code-block">' + esc(b.code) + '</div>';
         if (b.runnable) {
-          html += '<div style="margin:-4px 0 12px;"><button type="button" class="btn btn-soft btn-sm" data-run-snippet="' + esc(b.code) + '">▶️ 送进 Python 运行室亲自跑一遍</button></div>';
+          html += '<div style="margin:-4px 0 12px;"><button type="button" class="btn btn-soft btn-sm" data-run-snippet="' + esc(b.code) + '">▶️ 送进运行室亲自跑一遍</button></div>';
         }
       }
     });
