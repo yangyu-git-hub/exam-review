@@ -1,4 +1,4 @@
-const CACHE_NAME = 'exam-sprint-v6';
+const CACHE_NAME = 'exam-sprint-v7';
 const ASSETS = [
   './',
   './index.html',
