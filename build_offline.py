@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""零依赖打包脚本：将整个多科目网页 App 合并为单个可离线运行的 HTML 文件（适配鸿蒙/安卓/电脑）"""
+import os, re
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(os.path.dirname(BASE), "离线单文件版-计算机网络期末速通.html")
+
+def read_text(rel):
+    with open(os.path.join(BASE, rel), "r", encoding="utf-8") as f:
+        return f.read()
+
+html = read_text("index.html")
+css = read_text("css/style.css")
+
+# 内联 CSS
+html = html.replace('<link rel="stylesheet" href="css/style.css" />', f"<style>\n{css}\n</style>")
+# 移除离线单文件不需要的 manifest 和 serviceWorker
+html = re.sub(r'\s*<link rel="manifest" href="manifest\.json" />', "", html)
+html = re.sub(r"\s*<script>\s*if \('serviceWorker'[\s\S]*?</script>", "", html)
+
+# 依次内联全部 JS 文件
+scripts = [
+    "courses/registry.js",
+    "courses/net-2026.js",
+    "courses/net-2026-bank.js",
+    "js/labs-net.js",
+    "js/engine.js",
+]
+for s in scripts:
+    code = read_text(s).replace("</script>", "<\\/script>")
+    html = html.replace(f'<script src="{s}"></script>', f"<script>\n/* === {s} === */\n{code}\n</script>")
+
+with open(OUT, "w", encoding="utf-8") as f:
+    f.write(html)
+
+size_kb = os.path.getsize(OUT) / 1024
+print(f"Built offline bundle: {OUT} ({size_kb:.1f} KB)")
