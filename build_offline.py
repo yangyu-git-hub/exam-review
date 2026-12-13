@@ -14,8 +14,10 @@ css = read_text("css/style.css")
 
 # 内联 CSS（兼容带 ?v=... 版本号）
 html = re.sub(r'<link rel="stylesheet" href="css/style\.css(?:\?[^"]*)?" />', lambda _: f"<style>\n{css}\n</style>", html)
-# 移除离线单文件不需要的 manifest 和 serviceWorker
+# 移除离线单文件不需要的 manifest、Google Fonts 外链和 serviceWorker（确保断网秒开）
 html = re.sub(r'\s*<link rel="manifest" href="manifest\.json" />', "", html)
+html = re.sub(r'\s*<link rel="preconnect" href="https://fonts\.[^"]+"[^>]*/>', "", html)
+html = re.sub(r'\s*<link href="https://fonts\.googleapis\.com/[^"]+" rel="stylesheet" />', "", html)
 html = re.sub(r"\s*<script>\s*if \('serviceWorker'[\s\S]*?</script>", "", html)
 
 # 依次内联全部 JS 文件（兼容带 ?v=... 版本号）

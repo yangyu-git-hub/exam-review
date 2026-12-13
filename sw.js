@@ -1,20 +1,20 @@
-const CACHE_NAME = 'exam-sprint-v4';
+const CACHE_NAME = 'exam-sprint-v5';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=4',
-  './courses/registry.js?v=4',
-  './courses/net-2026.js?v=4',
-  './courses/net-2026-bank.js?v=4',
-  './courses/py-2026.js?v=4',
-  './courses/py-2026-bank.js?v=4',
-  './courses/pg-2026.js?v=4',
-  './courses/pg-2026-bank.js?v=4',
-  './js/labs-net.js?v=4',
-  './js/labs-py.js?v=4',
-  './js/labs-pg.js?v=4',
-  './js/engine.js?v=4'
+  './css/style.css?v=5',
+  './courses/registry.js?v=5',
+  './courses/net-2026.js?v=5',
+  './courses/net-2026-bank.js?v=5',
+  './courses/py-2026.js?v=5',
+  './courses/py-2026-bank.js?v=5',
+  './courses/pg-2026.js?v=5',
+  './courses/pg-2026-bank.js?v=5',
+  './js/labs-net.js?v=5',
+  './js/labs-py.js?v=5',
+  './js/labs-pg.js?v=5',
+  './js/engine.js?v=5'
 ];
 
 self.addEventListener('install', (e) => {

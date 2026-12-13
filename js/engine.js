@@ -96,13 +96,21 @@
     }, 2200);
   }
 
-  // 主题切换
+  // 主题切换（使用精密线框 SVG 图标）
+  var ICON_SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg>';
+  var ICON_MOON = '<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  var LAB_SVG_MAP = {
+    'net-2026': '<svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/></svg>',
+    'py-2026': '<svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
+    'pg-2026': '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>'
+  };
+
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', state.theme);
     var btn = document.getElementById('btn-theme-toggle');
-    if (btn) btn.textContent = state.theme === 'dark' ? '☀️' : '🌙';
+    if (btn) btn.innerHTML = state.theme === 'dark' ? ICON_SUN : ICON_MOON;
     var meta = document.getElementById('meta-theme-color');
-    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#0f172a' : '#2563EB');
+    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#0b0c0e' : '#0b0c0e');
   }
 
   // ================= 术语弹窗（Bottom Sheet） =================
@@ -200,28 +208,28 @@
     var pct = Math.round(((doneCount + essayDone) / Math.max(1, totalLessons + totalEssays)) * 100);
 
     var html = '';
-    html += '<div class="card hero-card">' +
-      '<span class="badge badge-white">' + esc(course.badge || '3-5 天零基础冲刺') + '</span>' +
+    html += '<div class="card hero-card" data-enter>' +
+      '<div class="hero-eyebrow"><span class="hero-eyebrow-dot"></span><span>' + esc(course.badge || '3-5 天零基础冲刺') + '</span></div>' +
       '<h1>' + esc(course.name) + '</h1>' +
       '<p>' + esc(course.subtitle) + '</p>' +
-      '<div style="display:flex;justify-content:space-between;font-size:12.5px;opacity:0.95;"><span>总体冲刺进度</span><strong>' + pct + '%</strong></div>' +
-      '<div class="progress-bar" style="background:rgba(255,255,255,0.22);"><div class="progress-fill" style="width:' + pct + '%;background:#FBBF24;"></div></div>' +
+      '<div class="hero-progress-head"><span>总体冲刺进度</span><strong>' + pct + '%</strong></div>' +
+      '<div class="progress-bar"><div class="progress-fill" style="width:' + pct + '%;"></div></div>' +
       '<div class="hero-stats">' +
         '<div class="hero-stat"><div class="hero-stat-num">' + doneCount + '/' + totalLessons + '</div><div class="hero-stat-label">精讲已学</div></div>' +
         '<div class="hero-stat"><div class="hero-stat-num">' + correctQuiz + '/' + (answered || course.quizzes.length) + '</div><div class="hero-stat-label">刷题正确</div></div>' +
-        '<div class="hero-stat"><div class="hero-stat-num">' + essayDone + '/' + totalEssays + '</div><div class="hero-stat-label">简答掌握</div></div>' +
+        '<div class="hero-stat"><div class="hero-stat-num">' + essayDone + '/' + totalEssays + '</div><div class="hero-stat-label">核心掌握</div></div>' +
       '</div>' +
     '</div>';
 
     // 分值结构速览
     if (course.scoreBreakdown && course.scoreBreakdown.length) {
       html += '<div class="card">' +
-        '<div class="section-title"><span>🎯 考试分值结构（先拿大头！）</span><span class="badge badge-warn">满分 100 分</span></div>' +
+        '<div class="section-title"><span>🎯 考试分值结构（先拿大头）</span><span class="badge">满分 100 分</span></div>' +
         '<div class="grid-2">';
       course.scoreBreakdown.forEach(function (sb) {
-        html += '<div style="padding:11px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);cursor:pointer;" data-jump-tab="' + esc(sb.tab) + '">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + esc(sb.title) + '</strong><span class="badge ' + esc(sb.badgeClass || '') + '">' + esc(sb.score) + '</span></div>' +
-          '<div class="muted" style="margin-top:4px;font-size:12.5px;">' + esc(sb.desc) + '</div>' +
+        html += '<div class="score-tile" data-jump-tab="' + esc(sb.tab) + '">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><strong>' + esc(sb.title) + '</strong><span class="badge ' + esc(sb.badgeClass || '') + '">' + esc(sb.score) + '</span></div>' +
+          '<div class="muted" style="margin-top:6px;font-size:12.8px;line-height:1.5;">' + esc(sb.desc) + '</div>' +
         '</div>';
       });
       html += '</div></div>';
@@ -595,9 +603,12 @@
     var ui = course.uiLabels || {};
     document.querySelectorAll('.nav-item').forEach(function (btn) {
       var tab = btn.getAttribute('data-tab');
-      btn.classList.toggle('active', tab === activeTab);
+      var isAct = tab === activeTab;
+      btn.classList.toggle('active', isAct);
+      if (isAct) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
       if (tab === 'labs') {
-        btn.querySelector('.nav-icon').textContent = ui.labIcon || '🧮';
+        btn.querySelector('.nav-icon').innerHTML = LAB_SVG_MAP[course.id] || LAB_SVG_MAP['py-2026'];
         btn.querySelector('.nav-label').textContent = ui.labTab || '计算';
       }
     });

@@ -4,8 +4,8 @@
   "description": "零基础 3-5 天期末突击学习 App：大白话图解精讲、点击术语弹窗解释、互动计算题训练器、刷题与简答背诵。",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#FAF8F5",
-  "theme_color": "#2563EB",
+  "background_color": "#eef0f3",
+  "theme_color": "#0b0c0e",
   "orientation": "portrait-primary",
   "icons": [
     {
