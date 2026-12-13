@@ -105,12 +105,14 @@
     'pg-2026': '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>'
   };
 
+  var COURSE_SHAPES = { 'net-2026': 'disc', 'py-2026': 'diamond', 'pg-2026': 'triangle' };
+
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', state.theme);
     var btn = document.getElementById('btn-theme-toggle');
     if (btn) btn.innerHTML = state.theme === 'dark' ? ICON_SUN : ICON_MOON;
     var meta = document.getElementById('meta-theme-color');
-    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#0b0c0e' : '#0b0c0e');
+    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#171513' : '#f4f0e8');
   }
 
   // ================= 术语弹窗（Bottom Sheet） =================
@@ -167,7 +169,11 @@
       bodyHtml += '</div></div>';
     }
 
-    document.getElementById('term-modal-body').innerHTML = bodyHtml;
+    var bodyEl = document.getElementById('term-modal-body');
+    bodyEl.innerHTML = bodyHtml;
+    bodyEl.classList.remove('page-turn');
+    void bodyEl.offsetWidth;
+    bodyEl.classList.add('page-turn');
     document.getElementById('term-modal').classList.remove('hidden');
   }
 
@@ -207,27 +213,42 @@
     var totalEssays = (course.essays || []).length;
     var pct = Math.round(((doneCount + essayDone) / Math.max(1, totalLessons + totalEssays)) * 100);
 
-    var html = '';
-    html += '<div class="card hero-card" data-enter>' +
-      '<div class="hero-eyebrow"><span class="hero-eyebrow-dot"></span><span>' + esc(course.badge || '3-5 天零基础冲刺') + '</span></div>' +
-      '<h1>' + esc(course.name) + '</h1>' +
-      '<p>' + esc(course.subtitle) + '</p>' +
-      '<div class="hero-progress-head"><span>总体冲刺进度</span><strong>' + pct + '%</strong></div>' +
-      '<div class="progress-bar"><div class="progress-fill" style="width:' + pct + '%;"></div></div>' +
+    var shape = COURSE_SHAPES[course.id] || 'disc';
+    var contourSvg = '<svg class="hero-contours" viewBox="0 0 600 180" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="M-20 140 C 90 120, 140 60, 260 72 C 380 84, 430 22, 620 38"/>' +
+      '<path d="M-20 168 C 110 146, 175 94, 305 104 C 425 114, 485 58, 620 76"/>' +
+      '<path d="M180 -10 C 250 38, 340 42, 460 12 C 520 -2, 570 8, 620 18"/>' +
+      '<path class="contour-accent" d="M24 148 Q 210 92, 360 112 T 580 54"/>' +
+    '</svg>';
+
+    var html = '<div class="view-stage">';
+    html += '<div class="card hero-card">' +
+      '<div class="hero-head">' +
+        contourSvg +
+        '<div class="hero-head-inner">' +
+          '<div class="hero-top-row">' +
+            '<div class="hero-eyebrow"><span class="hero-pin-shape" data-shape="' + shape + '"></span><span>' + esc(course.badge || '3-5 天零基础冲刺') + '</span></div>' +
+            '<div class="hero-pct-big" data-count-pct="' + pct + '">' + pct + '%</div>' +
+          '</div>' +
+          '<h1>' + esc(course.name) + '</h1>' +
+          '<p>' + esc(course.subtitle) + '</p>' +
+          '<div class="progress-bar"><div class="progress-fill" data-fill-pct="' + pct + '" style="width:0%;"></div></div>' +
+        '</div>' +
+      '</div>' +
       '<div class="hero-stats">' +
-        '<div class="hero-stat"><div class="hero-stat-num">' + doneCount + '/' + totalLessons + '</div><div class="hero-stat-label">精讲已学</div></div>' +
-        '<div class="hero-stat"><div class="hero-stat-num">' + correctQuiz + '/' + (answered || course.quizzes.length) + '</div><div class="hero-stat-label">刷题正确</div></div>' +
-        '<div class="hero-stat"><div class="hero-stat-num">' + essayDone + '/' + totalEssays + '</div><div class="hero-stat-label">核心掌握</div></div>' +
+        '<div class="hero-stat"><div class="hero-stat-label">精讲已学</div><div class="hero-stat-num">' + doneCount + ' / ' + totalLessons + '</div></div>' +
+        '<div class="hero-stat"><div class="hero-stat-label">刷题正确</div><div class="hero-stat-num">' + correctQuiz + ' / ' + (answered || course.quizzes.length) + '</div></div>' +
+        '<div class="hero-stat"><div class="hero-stat-label">核心掌握</div><div class="hero-stat-num">' + essayDone + ' / ' + totalEssays + '</div></div>' +
       '</div>' +
     '</div>';
 
     // 分值结构速览
     if (course.scoreBreakdown && course.scoreBreakdown.length) {
       html += '<div class="card">' +
-        '<div class="section-title"><span>🎯 考试分值结构（先拿大头）</span><span class="badge">满分 100 分</span></div>' +
+        '<div class="section-title"><span>考试分值结构（先拿大头）</span><span class="badge">满分 100 分</span></div>' +
         '<div class="grid-2">';
       course.scoreBreakdown.forEach(function (sb) {
-        html += '<div class="score-tile" data-jump-tab="' + esc(sb.tab) + '">' +
+        html += '<div class="score-tile stagger-item" data-jump-tab="' + esc(sb.tab) + '">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><strong>' + esc(sb.title) + '</strong><span class="badge ' + esc(sb.badgeClass || '') + '">' + esc(sb.score) + '</span></div>' +
           '<div class="muted" style="margin-top:6px;font-size:12.8px;line-height:1.5;">' + esc(sb.desc) + '</div>' +
         '</div>';
@@ -252,10 +273,10 @@
 
     // 4天速通路线图
     if (course.sprintPlan && course.sprintPlan.length) {
-      html += '<div class="card"><div class="section-title"><span>🗓️ 4 天零基础速通路线图</span><span class="muted">点卡片直达</span></div>';
+      html += '<div class="card"><div class="section-title"><span>4 天零基础速通路线图</span><span class="muted">点卡片直达</span></div>';
       course.sprintPlan.forEach(function (d) {
-        html += '<div class="day-card" data-jump-tab="' + esc(d.tab) + '" data-jump-target="' + esc(d.target || '') + '">' +
-          '<div class="day-badge"><span>' + esc(d.day) + '</span><span style="font-size:11px;font-weight:600;">' + esc(d.tag) + '</span></div>' +
+        html += '<div class="day-card stagger-item" data-jump-tab="' + esc(d.tab) + '" data-jump-target="' + esc(d.target || '') + '">' +
+          '<div class="day-badge"><span>' + esc(d.day) + '</span><span style="font-size:11px;font-weight:500;">' + esc(d.tag) + '</span></div>' +
           '<div class="day-body"><h4>' + esc(d.title) + '</h4><p>' + esc(d.desc) + '</p></div>' +
         '</div>';
       });
@@ -265,8 +286,8 @@
     // 重置进度
     html += '<div class="card" style="text-align:center;">' +
       '<p class="muted" style="margin:0 0 8px;">所有进度、错题自动保存在本机浏览器中（支持离线）。</p>' +
-      '<button type="button" class="btn btn-outline btn-sm" id="btn-reset-progress">🔄 清空本科目刷题与进度记录</button>' +
-    '</div>';
+      '<button type="button" class="btn btn-outline btn-sm" id="btn-reset-progress">清空本科目刷题与进度记录</button>' +
+    '</div></div>';
 
     return html;
   }
@@ -284,7 +305,7 @@
 
     course.lessons.forEach(function (l, idx) {
       var isDone = !!state.doneLessons[course.id][l.id];
-      html += '<div class="lesson-item ' + (isDone ? 'done' : '') + '" data-open-lesson="' + esc(l.id) + '">' +
+      html += '<div class="lesson-item stagger-item ' + (isDone ? 'done' : '') + '" data-open-lesson="' + esc(l.id) + '">' +
         '<div class="lesson-num">' + (isDone ? '✓' : (idx + 1)) + '</div>' +
         '<div class="lesson-meta">' +
           '<h4>' + esc(l.title) + '</h4>' +
@@ -600,6 +621,8 @@
     }
 
     document.getElementById('topbar-course-name').textContent = course.shortName || course.name;
+    var dotEl = document.getElementById('topbar-course-dot');
+    if (dotEl) dotEl.setAttribute('data-shape', COURSE_SHAPES[course.id] || 'disc');
     var ui = course.uiLabels || {};
     document.querySelectorAll('.nav-item').forEach(function (btn) {
       var tab = btn.getAttribute('data-tab');
@@ -615,10 +638,32 @@
 
     var main = document.getElementById('main-content');
     if (activeTab === 'home') main.innerHTML = renderHome(course);
-    else if (activeTab === 'lessons') main.innerHTML = renderLessons(course);
-    else if (activeTab === 'labs') main.innerHTML = renderLabs(course);
-    else if (activeTab === 'practice') main.innerHTML = renderPractice(course);
-    else if (activeTab === 'glossary') main.innerHTML = renderGlossary(course);
+    else if (activeTab === 'lessons') main.innerHTML = '<div class="view-stage">' + renderLessons(course) + '</div>';
+    else if (activeTab === 'labs') main.innerHTML = '<div class="view-stage">' + renderLabs(course) + '</div>';
+    else if (activeTab === 'practice') main.innerHTML = '<div class="view-stage">' + renderPractice(course) + '</div>';
+    else if (activeTab === 'glossary') main.innerHTML = '<div class="view-stage">' + renderGlossary(course) + '</div>';
+
+    // Furrow 首页动效：进度条展开 + 等宽数字平滑计数
+    if (activeTab === 'home') {
+      var fillEl = main.querySelector('[data-fill-pct]');
+      var numEl = main.querySelector('[data-count-pct]');
+      var targetPct = fillEl ? parseInt(fillEl.getAttribute('data-fill-pct'), 10) || 0 : 0;
+      var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (fillEl) {
+        if (reduceMotion) fillEl.style.width = targetPct + '%';
+        else requestAnimationFrame(function () { requestAnimationFrame(function () { fillEl.style.width = targetPct + '%'; }); });
+      }
+      if (numEl && !reduceMotion && targetPct > 0) {
+        var t0 = performance.now();
+        var dur = 520;
+        (function tick(now) {
+          var p = Math.min(1, (now - t0) / dur);
+          var eased = 1 - Math.pow(1 - p, 3);
+          numEl.textContent = Math.round(eased * targetPct) + '%';
+          if (p < 1) requestAnimationFrame(tick);
+        })(t0);
+      }
+    }
 
     // 挂载精讲中的交互小组件
     if (activeTab === 'lessons' && activeLessonId) {
