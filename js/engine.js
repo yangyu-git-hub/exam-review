@@ -177,8 +177,10 @@
       var active = cur && c.id === cur.id;
       html += '<div class="lesson-item ' + (active ? 'done' : '') + '" data-switch-course="' + esc(c.id) + '">' +
         '<div class="lesson-num">' + (active ? '✓' : '📘') + '</div>' +
-        '<div class="lesson-meta"><h4>' + esc(c.name) + '</h4><p>' + esc(c.subtitle) + '</p></div>' +
-        '<span class="badge ' + (active ? 'badge-ok' : '') + '">' + (active ? '当前' : '切换') + '</span>' +
+        '<div class="lesson-meta">' +
+          '<div class="lesson-head-row"><h4>' + esc(c.name) + '</h4><span class="badge ' + (active ? 'badge-ok' : '') + '">' + (active ? '当前' : '切换') + '</span></div>' +
+          '<p>' + esc(c.subtitle) + '</p>' +
+        '</div>' +
       '</div>';
     });
     html += '<div class="callout analogy"><div class="callout-title">➕ 如何添加下一门期末课？</div><div>把新科目的 PPT/讲义发给 AI，让它按 <code>courses/net-2026.js</code> 的格式生成一个新文件并引入即可，3–5 天冲刺套路直接复用！</div></div>';
@@ -279,8 +281,9 @@
         '<div class="lesson-meta">' +
           '<h4>' + esc(l.title) + '</h4>' +
           '<p>' + esc(l.summary) + '</p>' +
+          '<div class="lesson-tags"><span class="badge ' + (isDone ? 'badge-ok' : 'badge-warn') + '">' + esc(l.scoreHint || '重点') + '</span>' + (isDone ? '<span class="badge badge-ok">已学完</span>' : '') + '</div>' +
         '</div>' +
-        '<span class="badge ' + (isDone ? 'badge-ok' : 'badge-warn') + '">' + esc(l.scoreHint || '重点') + '</span>' +
+        '<span class="lesson-arrow" aria-hidden="true">›</span>' +
       '</div>';
     });
 
@@ -319,7 +322,7 @@
       } else if (b.type === 'callout') {
         html += '<div class="callout ' + esc(b.style || '') + '"><div class="callout-title">' + esc(b.title) + '</div><div>' + renderRichText(b.text) + '</div></div>';
       } else if (b.type === 'svg') {
-        html += '<div class="diagram-box"><div class="diagram-title"><span>🖼️ ' + esc(b.title) + '</span><span class="badge">高清矢量图</span></div>' + b.svg + (b.caption ? '<div class="muted" style="margin-top:8px;font-size:12.5px;">' + renderRichText(b.caption) + '</div>' : '') + '</div>';
+        html += '<div class="diagram-box" data-zoomable-svg="1" data-svg-title="' + esc(b.title) + '"><div class="diagram-title"><span>🖼️ ' + esc(b.title) + '</span><span class="badge">🔍 点图放大</span></div><div class="diagram-svg-wrap">' + b.svg + '</div>' + (b.caption ? '<div class="muted" style="margin-top:8px;font-size:12.5px;">' + renderRichText(b.caption) + '</div>' : '') + '</div>';
       } else if (b.type === 'table') {
         html += '<div class="table-wrap"><table><thead><tr>';
         b.headers.forEach(function (h) { html += '<th>' + esc(h) + '</th>'; });
@@ -693,6 +696,27 @@
       }
     });
 
+    // SVG 原理图全屏放大查看器
+    var svgZoomScale = 1.6;
+    function applySvgZoom() {
+      var st = document.getElementById('svg-zoom-stage');
+      var svgEl = st && st.querySelector('svg');
+      if (svgEl) {
+        svgEl.style.width = Math.round(svgZoomScale * 100) + '%';
+        svgEl.style.maxWidth = 'none';
+      }
+      var rst = document.getElementById('btn-svg-zoom-reset');
+      if (rst) rst.textContent = Math.round(svgZoomScale * 100) + '%';
+    }
+    var svgModal = document.getElementById('svg-modal');
+    if (svgModal) {
+      document.getElementById('btn-svg-close').addEventListener('click', function () { svgModal.classList.add('hidden'); });
+      svgModal.addEventListener('click', function (e) { if (e.target.id === 'svg-modal') svgModal.classList.add('hidden'); });
+      document.getElementById('btn-svg-zoom-in').addEventListener('click', function () { svgZoomScale = Math.min(3.0, +(svgZoomScale + 0.35).toFixed(2)); applySvgZoom(); });
+      document.getElementById('btn-svg-zoom-out').addEventListener('click', function () { svgZoomScale = Math.max(1.0, +(svgZoomScale - 0.35).toFixed(2)); applySvgZoom(); });
+      document.getElementById('btn-svg-zoom-reset').addEventListener('click', function () { svgZoomScale = 1.6; applySvgZoom(); });
+    }
+
     // 主区域点击委托
     document.getElementById('main-content').addEventListener('click', function (e) {
       var course = getCourse();
@@ -705,6 +729,21 @@
         e.stopPropagation();
         openTermModal(termBtn.getAttribute('data-term'), true);
         return;
+      }
+
+      // 1.2 点击高清 SVG 原理图弹出全屏缩放查看
+      var zoomBox = e.target.closest('[data-zoomable-svg]');
+      if (zoomBox && svgModal) {
+        var svgNode = zoomBox.querySelector('svg');
+        if (svgNode) {
+          document.getElementById('svg-modal-title').textContent = zoomBox.getAttribute('data-svg-title') || '原理图放大查看';
+          var st = document.getElementById('svg-zoom-stage');
+          st.innerHTML = svgNode.outerHTML;
+          svgZoomScale = window.innerWidth <= 520 ? 1.7 : 1.2;
+          applySvgZoom();
+          svgModal.classList.remove('hidden');
+          return;
+        }
       }
 
       // 1.5 把代码片段一键送入 Python 运行室

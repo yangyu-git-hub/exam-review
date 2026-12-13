@@ -1,20 +1,20 @@
-const CACHE_NAME = 'exam-sprint-v3';
+const CACHE_NAME = 'exam-sprint-v4';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css',
-  './courses/registry.js',
-  './courses/net-2026.js',
-  './courses/net-2026-bank.js',
-  './courses/py-2026.js',
-  './courses/py-2026-bank.js',
-  './courses/pg-2026.js',
-  './courses/pg-2026-bank.js',
-  './js/labs-net.js',
-  './js/labs-py.js',
-  './js/labs-pg.js',
-  './js/engine.js'
+  './css/style.css?v=4',
+  './courses/registry.js?v=4',
+  './courses/net-2026.js?v=4',
+  './courses/net-2026-bank.js?v=4',
+  './courses/py-2026.js?v=4',
+  './courses/py-2026-bank.js?v=4',
+  './courses/pg-2026.js?v=4',
+  './courses/pg-2026-bank.js?v=4',
+  './js/labs-net.js?v=4',
+  './js/labs-py.js?v=4',
+  './js/labs-pg.js?v=4',
+  './js/engine.js?v=4'
 ];
 
 self.addEventListener('install', (e) => {
@@ -31,20 +31,20 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
+// Network-First：联网优先拉取最新版本，断网无缝回退本地离线缓存
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (url.origin !== location.origin) return;
   e.respondWith(
-    caches.match(e.request).then((cached) => {
-      const fetchPromise = fetch(e.request)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || fetchPromise;
-    })
+    fetch(e.request)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request))
   );
 });

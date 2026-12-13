@@ -251,7 +251,7 @@
         id: 'pg2',
         title: '第 2 讲：NULL 陷阱、SQL 执行顺序与关系代数',
         summary: 'IS NULL、COUNT(*) vs COUNT(列)、7步执行顺序、WHERE vs HAVING、关系代数 π/σ/×',
-        scoreHint: '选择 1/7/10/12/13/15/17/26/28/36/37/40',
+        scoreHint: '12道高频选择',
         blocks: [
           { type: 'svg', title: 'SQL 真正的逻辑执行顺序（背死这 7 步，秒杀 6 道选择题！）', svg: SVG.sqlOrder },
           { type: 'heading', text: '1. NULL 与聚合函数 4 大铁律' },
@@ -297,7 +297,7 @@
         id: 'pg4',
         title: '第 4 讲：PostgreSQL 特色 DML、视图与物化视图',
         summary: 'RETURNING 子句、ON CONFLICT (UPSERT)、CASE WHEN、EXTRACT、普通视图 vs 物化视图',
-        scoreHint: '选择 2/3/4/11/23/38 + 简答 12 + 多道SQL',
+        scoreHint: '6道选择 + 简答12 + 多道SQL',
         blocks: [
           { type: 'heading', text: '1. PostgreSQL 考试最爱的 4 个语法糖' },
           {
@@ -325,7 +325,7 @@
         id: 'pg5',
         title: '第 5 讲：函数 FUNCTION vs 存储过程 PROCEDURE',
         summary: 'SELECT vs CALL 调用、事务控制 COMMIT/ROLLBACK、sql 内联优化 vs plpgsql 流程控制（SQL 第 20/21 题）',
-        scoreHint: '选择 6/14/19/30 + 简答 8 + 2道SQL',
+        scoreHint: '4道选择 + 简答8 + 2道SQL',
         blocks: [
           {
             type: 'table',
@@ -364,7 +364,7 @@
         id: 'pg7',
         title: '第 7 讲：事务 ACID、隔离级别、三级权限与索引',
         summary: 'BEGIN/COMMIT/ROLLBACK、ACID、RC vs RR 并发对比、三级权限层级、外键索引理由（SQL 第 30 题）',
-        scoreHint: '选择 9/24/31/33/35/44 + 简答 2/4/9 + SQL 30',
+        scoreHint: '6道选择 + 3道简答 + 索引',
         blocks: [
           { type: 'svg', title: 'PostgreSQL 三级权限层级图（简答 #2 必背）', svg: SVG.permHierarchy },
           { type: 'heading', text: '1. 事务控制与 ACID 四大特性（简答 #4）' },
