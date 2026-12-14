@@ -336,7 +336,7 @@
     var btn = document.getElementById('btn-theme-toggle');
     if (btn) btn.innerHTML = state.theme === 'dark' ? ICON_SUN : ICON_MOON;
     var meta = document.getElementById('meta-theme-color');
-    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#171513' : '#f4f0e8');
+    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#0e1720' : '#faf9f6');
   }
 
   // ================= 术语弹窗（Bottom Sheet） =================
@@ -438,11 +438,20 @@
     var pct = Math.round(((doneCount + essayDone) / Math.max(1, totalLessons + totalEssays)) * 100);
 
     var shape = COURSE_SHAPES[course.id] || 'disc';
-    var contourSvg = '<svg class="hero-contours" viewBox="0 0 600 180" preserveAspectRatio="none" aria-hidden="true">' +
-      '<path d="M-20 140 C 90 120, 140 60, 260 72 C 380 84, 430 22, 620 38"/>' +
-      '<path d="M-20 168 C 110 146, 175 94, 305 104 C 425 114, 485 58, 620 76"/>' +
-      '<path d="M180 -10 C 250 38, 340 42, 460 12 C 520 -2, 570 8, 620 18"/>' +
-      '<path class="contour-accent" d="M24 148 Q 210 92, 360 112 T 580 54"/>' +
+    var contourSvg = '<svg class="hero-contours" viewBox="0 0 600 180" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">' +
+      '<defs>' +
+        '<radialGradient id="rf-pool" cx="85%" cy="40%" r="65%">' +
+          '<stop offset="0%" stop-color="var(--color-shade-2)" stop-opacity="0.48"/>' +
+          '<stop offset="55%" stop-color="var(--color-shade)" stop-opacity="0.28"/>' +
+          '<stop offset="100%" stop-color="var(--color-shade)" stop-opacity="0"/>' +
+        '</radialGradient>' +
+      '</defs>' +
+      '<rect width="600" height="180" fill="url(#rf-pool)"/>' +
+      '<path d="M270 18 C 340 48, 390 10, 470 46 S 560 72, 620 34" fill="none" stroke="var(--color-light)" stroke-width="2.2" opacity="0.82"/>' +
+      '<path d="M295 78 C 365 44, 420 102, 495 72 S 570 98, 625 80" fill="none" stroke="var(--color-light)" stroke-width="1.8" opacity="0.72"/>' +
+      '<path d="M320 142 C 395 104, 455 156, 535 124 S 590 144, 625 130" fill="none" stroke="var(--color-light)" stroke-width="2" opacity="0.65"/>' +
+      '<path d="M380 -10 C 405 56, 455 86, 430 190" fill="none" stroke="var(--color-light)" stroke-width="1.4" opacity="0.58"/>' +
+      '<path d="M510 -10 C 485 64, 545 102, 520 190" fill="none" stroke="var(--color-light)" stroke-width="1.6" opacity="0.62"/>' +
     '</svg>';
 
     var html = '<div class="view-stage">';
