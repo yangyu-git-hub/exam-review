@@ -275,6 +275,10 @@ html, body {
   clip-path: polygon(50% 5%, 100% 95%, 0 95%);
 }
 
+.course-dot[data-shape="square"] {
+  clip-path: inset(10% round 1.5px);
+}
+
 .chevron {
   color: var(--color-muted);
   display: inline-flex;
@@ -530,6 +534,7 @@ html, body {
 }
 .hero-pin-shape[data-shape="diamond"] { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .hero-pin-shape[data-shape="triangle"] { clip-path: polygon(50% 5%, 100% 95%, 0 95%); }
+.hero-pin-shape[data-shape="square"] { clip-path: inset(10% round 1.5px); }
 
 .hero-pct-big {
   font-family: var(--font-display);

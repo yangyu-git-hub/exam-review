@@ -325,10 +325,11 @@
   var LAB_SVG_MAP = {
     'net-2026': '<svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/></svg>',
     'py-2026': '<svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
-    'pg-2026': '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>'
+    'pg-2026': '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>',
+    'math-2026': '<svg viewBox="0 0 24 24"><path d="M18 4H6l7 8-7 8h12"/></svg>'
   };
 
-  var COURSE_SHAPES = { 'net-2026': 'disc', 'py-2026': 'diamond', 'pg-2026': 'triangle' };
+  var COURSE_SHAPES = { 'net-2026': 'disc', 'py-2026': 'diamond', 'pg-2026': 'triangle', 'math-2026': 'square' };
 
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', state.theme);
@@ -523,8 +524,9 @@
       if (lesson) return renderLessonDetail(course, lesson);
     }
 
+    var ui = course.uiLabels || {};
     var html = '<div class="card"><div class="section-title"><span>📖 零基础保姆级精讲</span><span class="badge">' + course.lessons.length + ' 讲</span></div>' +
-      '<p class="muted" style="margin:0 0 12px;">严格按期末复习讲义 + 5 章 PPT + 课本整理。每一讲都有<strong>高清图解</strong>和<strong>生活类比</strong>，正文蓝词随时可点！</p>';
+      '<p class="muted" style="margin:0 0 12px;">' + (ui.lessonsIntro || '严格按期末复习讲义 + 5 章 PPT + 课本整理。每一讲都有<strong>高清图解</strong>和<strong>生活类比</strong>，正文蓝词随时可点！') + '</p>';
 
     course.lessons.forEach(function (l, idx) {
       var isDone = !!state.doneLessons[course.id][l.id];
@@ -618,7 +620,7 @@
 
     html += '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:10px;">' +
       (prevLesson ? '<button type="button" class="btn btn-soft btn-sm" data-open-lesson="' + esc(prevLesson.id) + '">← 上一讲</button>' : '<span></span>') +
-      (nextLesson ? '<button type="button" class="btn btn-primary btn-sm" data-open-lesson="' + esc(nextLesson.id) + '">下一讲 →</button>' : '<button type="button" class="btn btn-primary btn-sm" data-jump-tab="labs">去练 42 分计算题 →</button>') +
+      (nextLesson ? '<button type="button" class="btn btn-primary btn-sm" data-open-lesson="' + esc(nextLesson.id) + '">下一讲 →</button>' : '<button type="button" class="btn btn-primary btn-sm" data-jump-tab="labs">' + esc((course.uiLabels && course.uiLabels.nextToLabsBtn) || '去练 42 分计算题 →') + '</button>') +
     '</div>';
 
     html += '</article>';
@@ -824,7 +826,7 @@
 
     var html = '<div class="card">' +
       '<div class="section-title"><span>💡 零基础大白话词典</span><span class="badge">' + items.length + ' 词</span></div>' +
-      '<input type="search" id="glossary-search" class="search-bar" placeholder="搜索任何看不懂的名词，如：TTL、ARP、DORA、拥塞…" value="' + esc(glossaryQuery) + '" />' +
+      '<input type="search" id="glossary-search" class="search-bar" placeholder="搜索任何看不懂的专业名词或公式概念…" value="' + esc(glossaryQuery) + '" />' +
       '<div class="pill-tabs" style="padding-bottom:2px;margin-bottom:0;">';
     cats.forEach(function (c) {
       html += '<button type="button" class="pill-tab ' + (glossaryCat === c ? 'active' : '') + '" data-glossary-cat="' + esc(c) + '">' + esc(c) + '</button>';

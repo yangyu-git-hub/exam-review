@@ -1,21 +1,24 @@
-const CACHE_NAME = 'exam-sprint-v9';
+const CACHE_NAME = 'exam-sprint-v10';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=9',
-  './courses/registry.js?v=9',
-  './courses/net-2026.js?v=9',
-  './courses/net-2026-bank.js?v=9',
-  './courses/py-2026.js?v=9',
-  './courses/py-2026-bank.js?v=9',
-  './courses/pg-2026.js?v=9',
-  './courses/pg-2026-bank.js?v=9',
-  './courses/lesson-drills.js?v=9',
-  './js/labs-net.js?v=9',
-  './js/labs-py.js?v=9',
-  './js/labs-pg.js?v=9',
-  './js/engine.js?v=9'
+  './css/style.css?v=10',
+  './courses/registry.js?v=10',
+  './courses/net-2026.js?v=10',
+  './courses/net-2026-bank.js?v=10',
+  './courses/py-2026.js?v=10',
+  './courses/py-2026-bank.js?v=10',
+  './courses/pg-2026.js?v=10',
+  './courses/pg-2026-bank.js?v=10',
+  './courses/math-2026.js?v=10',
+  './courses/math-2026-bank.js?v=10',
+  './courses/lesson-drills.js?v=10',
+  './js/labs-net.js?v=10',
+  './js/labs-py.js?v=10',
+  './js/labs-pg.js?v=10',
+  './js/labs-math.js?v=10',
+  './js/engine.js?v=10'
 ];
 
 self.addEventListener('install', (e) => {
