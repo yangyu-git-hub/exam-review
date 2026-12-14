@@ -3,7 +3,7 @@
 import os, re
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(BASE, "离线单文件版-期末速通(计网+Python+PG+高数).html")
+OUT = os.path.join(BASE, "离线单文件版-期末速通(计网+Python+PG+高数+马原).html")
 
 def read_text(rel):
     with open(os.path.join(BASE, rel), "r", encoding="utf-8") as f:
@@ -31,11 +31,14 @@ scripts = [
     "courses/pg-2026-bank.js",
     "courses/math-2026.js",
     "courses/math-2026-bank.js",
+    "courses/marx-2026.js",
+    "courses/marx-2026-bank.js",
     "courses/lesson-drills.js",
     "js/labs-net.js",
     "js/labs-py.js",
     "js/labs-pg.js",
     "js/labs-math.js",
+    "js/labs-marx.js",
     "js/engine.js",
 ]
 for s in scripts:

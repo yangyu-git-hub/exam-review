@@ -326,10 +326,11 @@
     'net-2026': '<svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/></svg>',
     'py-2026': '<svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
     'pg-2026': '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>',
-    'math-2026': '<svg viewBox="0 0 24 24"><path d="M18 4H6l7 8-7 8h12"/></svg>'
+    'math-2026': '<svg viewBox="0 0 24 24"><path d="M18 4H6l7 8-7 8h12"/></svg>',
+    'marx-2026': '<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
   };
 
-  var COURSE_SHAPES = { 'net-2026': 'disc', 'py-2026': 'diamond', 'pg-2026': 'triangle', 'math-2026': 'square' };
+  var COURSE_SHAPES = { 'net-2026': 'disc', 'py-2026': 'diamond', 'pg-2026': 'triangle', 'math-2026': 'square', 'marx-2026': 'star' };
 
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', state.theme);

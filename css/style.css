@@ -261,6 +261,7 @@ h1, h2, h3, h4 {
 .course-dot[data-shape="diamond"] { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .course-dot[data-shape="triangle"] { clip-path: polygon(50% 5%, 100% 95%, 0 95%); }
 .course-dot[data-shape="square"] { clip-path: inset(10% round 1.5px); }
+.course-dot[data-shape="star"] { clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
 
 .chevron {
   color: var(--color-muted);
@@ -483,6 +484,7 @@ h1, h2, h3, h4 {
 .hero-pin-shape[data-shape="diamond"] { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .hero-pin-shape[data-shape="triangle"] { clip-path: polygon(50% 5%, 100% 95%, 0 95%); }
 .hero-pin-shape[data-shape="square"] { clip-path: inset(10% round 1.5px); }
+.hero-pin-shape[data-shape="star"] { clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
 
 /* Refract 标志性 300 轻字重陈述大数字（A figure in sun） */
 .hero-pct-big {
