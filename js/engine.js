@@ -15,12 +15,14 @@
   var quizFilter = 'all';
   var quizCursor = 0;
   var termHistory = [];
+  var drillSessions = {}; // { 'courseId:lessonId': { cursor, drafts: {} } }
 
   function defaultState() {
     return {
       theme: 'light',
       courseId: '',
       doneLessons: {},      // { courseId: { lessonId: true } }
+      drillDone: {},        // { courseId: { drillId: true } }
       quizAnswers: {},      // { courseId: { qId: { selected, correct } } }
       wrongIds: {},         // { courseId: [qId, ...] }
       masteredEssays: {},   // { courseId: { essayId: true } }
@@ -59,10 +61,231 @@
 
   function ensureCourseBuckets(cid) {
     if (!state.doneLessons[cid]) state.doneLessons[cid] = {};
+    if (!state.drillDone[cid]) state.drillDone[cid] = {};
     if (!state.quizAnswers[cid]) state.quizAnswers[cid] = {};
     if (!state.wrongIds[cid]) state.wrongIds[cid] = [];
     if (!state.masteredEssays[cid]) state.masteredEssays[cid] = {};
     if (!state.labStats[cid]) state.labStats[cid] = {};
+  }
+
+  // ================= 随堂巩固练习（卡片填词 / 是非判断 / 速测单选） =================
+  function getLessonDrills(courseId, lessonId) {
+    var map = (window.ExamSprint.lessonDrills && window.ExamSprint.lessonDrills[courseId]) || {};
+    return map[lessonId] || [];
+  }
+
+  function getClozeBank(drill) {
+    var raw = (drill.answers || []).concat(drill.distractors || []);
+    var seed = 0;
+    for (var i = 0; i < drill.id.length; i++) {
+      seed = ((seed * 31) + drill.id.charCodeAt(i)) >>> 0;
+    }
+    var arr = raw.map(function (text, idx) { return { text: text, origIdx: idx }; });
+    for (var j = arr.length - 1; j > 0; j--) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      var k = seed % (j + 1);
+      var tmp = arr[j]; arr[j] = arr[k]; arr[k] = tmp;
+    }
+    return arr;
+  }
+
+  function getDrillSession(courseId, lessonId, drills) {
+    var key = courseId + ':' + lessonId;
+    if (!drillSessions[key]) {
+      var doneMap = state.drillDone[courseId] || {};
+      var firstTodo = 0;
+      for (var i = 0; i < drills.length; i++) {
+        if (!doneMap[drills[i].id]) { firstTodo = i; break; }
+      }
+      drillSessions[key] = { cursor: firstTodo, drafts: {} };
+    }
+    return drillSessions[key];
+  }
+
+  function getDrillDraft(session, drill) {
+    if (!session.drafts[drill.id]) {
+      if (drill.type === 'cloze') {
+        var slots = [];
+        for (var i = 0; i < (drill.answers || []).length; i++) slots.push(null);
+        session.drafts[drill.id] = { slots: slots, activeSlot: 0, checked: false, passed: false };
+      } else {
+        session.drafts[drill.id] = { selected: null, checked: false, passed: false };
+      }
+    }
+    return session.drafts[drill.id];
+  }
+
+  function renderLessonDrillInner(course, lesson) {
+    var drills = getLessonDrills(course.id, lesson.id);
+    if (!drills.length) return '';
+    ensureCourseBuckets(course.id);
+    var doneMap = state.drillDone[course.id];
+    var session = getDrillSession(course.id, lesson.id, drills);
+    if (session.cursor < 0) session.cursor = 0;
+    if (session.cursor >= drills.length) session.cursor = drills.length - 1;
+
+    var passedCount = drills.filter(function (d) { return !!doneMap[d.id]; }).length;
+    var allPassed = passedCount === drills.length;
+    var drill = drills[session.cursor];
+    var draft = getDrillDraft(session, drill);
+    var typeLabel = drill.type === 'cloze' ? '卡片填词' : (drill.type === 'tf' ? '是非判断' : '速测单选');
+
+    var html = '<div class="drill-head">' +
+      '<div>' +
+        '<div class="drill-title">本讲随堂巩固</div>' +
+        '<div class="muted" style="font-size:12.5px;margin-top:2px;">刚看完趁热练一练：点词卡填空 + 判断单选即刻检验</div>' +
+      '</div>' +
+      '<span class="badge ' + (allPassed ? 'badge-ok' : 'badge-warn') + '">' +
+        (allPassed ? '✓ 全部通关 ' + passedCount + '/' + drills.length : '已通关 ' + passedCount + '/' + drills.length) +
+      '</span>' +
+    '</div>';
+
+    // 顶部题号步骤胶囊
+    html += '<div class="drill-steps" role="tablist" aria-label="巩固题切换">';
+    drills.forEach(function (d, i) {
+      var isAct = i === session.cursor;
+      var isOk = !!doneMap[d.id];
+      var shortType = d.type === 'cloze' ? '填词' : (d.type === 'tf' ? '判断' : '单选');
+      html += '<button type="button" class="drill-step ' + (isAct ? 'active' : '') + ' ' + (isOk ? 'passed' : '') + '" data-drill-jump="' + i + '">' +
+        '<span class="drill-step-num">' + (isOk ? '✓' : (i + 1)) + '</span>' +
+        '<span>' + shortType + '</span>' +
+      '</button>';
+    });
+    html += '</div>';
+
+    // 题干主区
+    html += '<div class="drill-stage">';
+    html += '<div class="drill-meta-row">' +
+      '<span class="drill-type-tag">' + typeLabel + '</span>' +
+      '<span class="muted mono" style="font-size:12.5px;">第 ' + (session.cursor + 1) + ' / ' + drills.length + ' 题</span>' +
+    '</div>';
+
+    if (drill.type === 'cloze') {
+      var bank = getClozeBank(drill);
+      var usedChips = {};
+      draft.slots.forEach(function (ci) { if (ci !== null && ci !== undefined) usedChips[ci] = true; });
+      var allFilled = draft.slots.every(function (ci) { return ci !== null && ci !== undefined; });
+
+      // 渲染带空位按钮的句子
+      var parts = drill.prompt.split(/(\{\{\d+\}\})/g);
+      html += '<div class="drill-cloze-sentence">';
+      parts.forEach(function (part) {
+        var m = part.match(/^\{\{(\d+)\}\}$/);
+        if (!m) {
+          html += '<span>' + esc(part) + '</span>';
+          return;
+        }
+        var sIdx = parseInt(m[1], 10);
+        var chipIdx = draft.slots[sIdx];
+        var hasVal = chipIdx !== null && chipIdx !== undefined && bank[chipIdx];
+        var valText = hasVal ? bank[chipIdx].text : '';
+        var cls = 'blank-slot';
+        if (hasVal) cls += ' filled';
+        if (!draft.checked && draft.activeSlot === sIdx) cls += ' active';
+        if (draft.checked) {
+          var isSlotRight = hasVal && valText === drill.answers[sIdx];
+          cls += isSlotRight ? ' correct' : ' wrong';
+        }
+        html += '<button type="button" class="' + cls + '" data-drill-slot="' + sIdx + '"' + (draft.checked ? ' disabled' : '') + '>' +
+          (hasVal ? esc(valText) : '<span class="blank-placeholder">空 ' + (sIdx + 1) + '</span>') +
+        '</button>';
+        if (draft.checked && (!hasVal || valText !== drill.answers[sIdx])) {
+          html += '<span class="blank-fix">→ ' + esc(drill.answers[sIdx]) + '</span>';
+        }
+      });
+      html += '</div>';
+
+      // 词卡池
+      html += '<div class="drill-bank-label">' +
+        (draft.checked ? '核对结果如下：' : '点击下方词卡自动填入高亮空位（点已填空位可退回）：') +
+      '</div>';
+      html += '<div class="word-bank">';
+      bank.forEach(function (item, cIdx) {
+        var isUsed = !!usedChips[cIdx];
+        html += '<button type="button" class="word-chip ' + (isUsed ? 'used' : '') + '" data-drill-chip="' + cIdx + '"' + ((isUsed || draft.checked) ? ' disabled' : '') + '>' +
+          esc(item.text) +
+        '</button>';
+      });
+      html += '</div>';
+
+      // 操作按钮栏
+      if (!draft.checked) {
+        html += '<div class="drill-actions">' +
+          '<button type="button" class="btn btn-primary btn-sm" data-drill-check="1"' + (allFilled ? '' : ' data-need-fill="1"') + '>核对答案</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" data-drill-clear="1">清空重填</button>' +
+        '</div>';
+      }
+    } else if (drill.type === 'tf') {
+      html += '<div class="drill-question">' + esc(drill.prompt) + '</div>';
+      html += '<div class="tf-grid">';
+      [
+        { val: true, label: '✓ 正确', sub: '说法无误' },
+        { val: false, label: '✕ 错误', sub: '存在陷阱' }
+      ].forEach(function (btn) {
+        var cls = 'tf-btn';
+        if (draft.checked) {
+          if (btn.val === drill.answer) cls += ' correct';
+          else if (btn.val === draft.selected) cls += ' wrong';
+        }
+        html += '<button type="button" class="' + cls + '" data-drill-tf="' + (btn.val ? 'true' : 'false') + '"' + (draft.checked ? ' disabled' : '') + '>' +
+          '<span class="tf-btn-main">' + btn.label + '</span>' +
+          '<span class="tf-btn-sub">' + btn.sub + '</span>' +
+        '</button>';
+      });
+      html += '</div>';
+    } else {
+      html += '<div class="drill-question">' + esc(drill.prompt) + '</div>';
+      var letters = ['A', 'B', 'C', 'D'];
+      drill.options.forEach(function (opt, oi) {
+        var cls = 'option-btn drill-opt';
+        if (draft.checked) {
+          if (oi === drill.answer) cls += ' correct';
+          else if (oi === draft.selected) cls += ' wrong';
+        }
+        html += '<button type="button" class="' + cls + '" data-drill-mcq="' + oi + '"' + (draft.checked ? ' disabled' : '') + '>' +
+          '<span class="option-letter">' + letters[oi] + '</span>' +
+          '<span>' + esc(opt) + '</span>' +
+        '</button>';
+      });
+    }
+
+    // 即时解析与下一题
+    if (draft.checked) {
+      html += '<div class="drill-feedback ' + (draft.passed ? 'ok' : 'bad') + '">' +
+        '<div class="drill-feedback-title">' + (draft.passed ? '✓ 回答正确！掌握得很牢' : '✕ 差一点，看下解析再巩固一遍') + '</div>' +
+        '<div class="drill-feedback-text">' + esc(drill.explain) + '</div>' +
+      '</div>';
+
+      html += '<div class="drill-actions">' +
+        (!draft.passed ? '<button type="button" class="btn btn-outline btn-sm" data-drill-retry="1">再试一次</button>' : '<button type="button" class="btn btn-outline btn-sm" data-drill-retry="1">再练一遍</button>') +
+        (session.cursor < drills.length - 1
+          ? '<button type="button" class="btn btn-primary btn-sm" data-drill-next="1">下一题 →</button>'
+          : (allPassed && !state.doneLessons[course.id][lesson.id]
+            ? '<button type="button" class="btn btn-success btn-sm" id="btn-drill-mark-done" data-lesson-id="' + esc(lesson.id) + '">✓ 通关！标记本讲已学完</button>'
+            : '')) +
+      '</div>';
+    }
+
+    html += '</div>';
+
+    if (allPassed) {
+      html += '<div class="drill-complete-bar">' +
+        '<span>本讲 ' + drills.length + ' 道随堂巩固已全部通关！</span>' +
+        (!state.doneLessons[course.id][lesson.id]
+          ? '<button type="button" class="btn btn-success btn-sm" id="btn-drill-mark-done-bar" data-lesson-id="' + esc(lesson.id) + '">一键打卡学完</button>'
+          : '<span class="badge badge-ok">已打卡</span>') +
+      '</div>';
+    }
+
+    return html;
+  }
+
+  function refreshLessonDrill(course, lessonId) {
+    var box = document.getElementById('lesson-drill-box');
+    if (!box) return;
+    var lesson = course.lessons.find(function (l) { return l.id === lessonId; });
+    if (!lesson) return;
+    box.innerHTML = renderLessonDrillInner(course, lesson);
   }
 
   // 安全转义 HTML（用于纯文本）
@@ -305,12 +528,17 @@
 
     course.lessons.forEach(function (l, idx) {
       var isDone = !!state.doneLessons[course.id][l.id];
+      var drills = getLessonDrills(course.id, l.id);
+      var drillOk = drills.filter(function (d) { return !!state.drillDone[course.id][d.id]; }).length;
+      var drillBadge = drills.length
+        ? '<span class="badge ' + (drillOk === drills.length ? 'badge-ok' : '') + '">巩固 ' + drillOk + '/' + drills.length + '</span>'
+        : '';
       html += '<div class="lesson-item stagger-item ' + (isDone ? 'done' : '') + '" data-open-lesson="' + esc(l.id) + '">' +
         '<div class="lesson-num">' + (isDone ? '✓' : (idx + 1)) + '</div>' +
         '<div class="lesson-meta">' +
           '<h4>' + esc(l.title) + '</h4>' +
           '<p>' + esc(l.summary) + '</p>' +
-          '<div class="lesson-tags"><span class="badge ' + (isDone ? 'badge-ok' : 'badge-warn') + '">' + esc(l.scoreHint || '重点') + '</span>' + (isDone ? '<span class="badge badge-ok">已学完</span>' : '') + '</div>' +
+          '<div class="lesson-tags"><span class="badge ' + (isDone ? 'badge-ok' : 'badge-warn') + '">' + esc(l.scoreHint || '重点') + '</span>' + drillBadge + (isDone ? '<span class="badge badge-ok">已学完</span>' : '') + '</div>' +
         '</div>' +
         '<span class="lesson-arrow" aria-hidden="true">›</span>' +
       '</div>';
@@ -373,6 +601,14 @@
         }
       }
     });
+
+    // 本讲随堂巩固（卡片填词 + 是非判断 + 速测单选）
+    var lessonDrills = getLessonDrills(course.id, lesson.id);
+    if (lessonDrills.length) {
+      html += '<section class="drill-card" id="lesson-drill-box" data-drill-lesson="' + esc(lesson.id) + '">' +
+        renderLessonDrillInner(course, lesson) +
+      '</section>';
+    }
 
     html += '<div class="btn-row" style="margin-top:20px;padding-top:14px;border-top:1px solid var(--border);">' +
       '<button type="button" class="btn ' + (isDone ? 'btn-outline' : 'btn-success') + ' btn-block" id="btn-toggle-lesson-done" data-lesson-id="' + esc(lesson.id) + '">' +
@@ -853,6 +1089,149 @@
         return;
       }
 
+      // 4.5 随堂巩固交互（局部刷新 #lesson-drill-box，零滚动跳动）
+      var drillBox = e.target.closest('#lesson-drill-box');
+      if (drillBox) {
+        var dLessonId = drillBox.getAttribute('data-drill-lesson');
+        var drills = getLessonDrills(course.id, dLessonId);
+        if (drills.length) {
+          var session = getDrillSession(course.id, dLessonId, drills);
+          var curDrill = drills[session.cursor];
+          var draft = getDrillDraft(session, curDrill);
+
+          var markDoneBtn = e.target.closest('#btn-drill-mark-done, #btn-drill-mark-done-bar');
+          if (markDoneBtn) {
+            state.doneLessons[course.id][dLessonId] = true;
+            saveState();
+            showToast('本讲已学完并打卡！');
+            render();
+            return;
+          }
+
+          var jumpBtn = e.target.closest('[data-drill-jump]');
+          if (jumpBtn) {
+            session.cursor = parseInt(jumpBtn.getAttribute('data-drill-jump'), 10) || 0;
+            refreshLessonDrill(course, dLessonId);
+            return;
+          }
+
+          var nextBtn = e.target.closest('[data-drill-next]');
+          if (nextBtn) {
+            if (session.cursor < drills.length - 1) session.cursor += 1;
+            refreshLessonDrill(course, dLessonId);
+            return;
+          }
+
+          var slotBtn = e.target.closest('[data-drill-slot]');
+          if (slotBtn && curDrill.type === 'cloze' && !draft.checked) {
+            var sIdx = parseInt(slotBtn.getAttribute('data-drill-slot'), 10);
+            if (draft.slots[sIdx] !== null && draft.slots[sIdx] !== undefined) {
+              draft.slots[sIdx] = null;
+            }
+            draft.activeSlot = sIdx;
+            refreshLessonDrill(course, dLessonId);
+            return;
+          }
+
+          var chipBtn = e.target.closest('[data-drill-chip]');
+          if (chipBtn && curDrill.type === 'cloze' && !draft.checked) {
+            var cIdx = parseInt(chipBtn.getAttribute('data-drill-chip'), 10);
+            var targetSlot = draft.activeSlot;
+            if (targetSlot < 0 || targetSlot >= draft.slots.length || (draft.slots[targetSlot] !== null && draft.slots[targetSlot] !== undefined)) {
+              var firstEmpty = draft.slots.indexOf(null);
+              targetSlot = firstEmpty >= 0 ? firstEmpty : 0;
+            }
+            draft.slots[targetSlot] = cIdx;
+            var nextEmpty = draft.slots.indexOf(null);
+            draft.activeSlot = nextEmpty >= 0 ? nextEmpty : targetSlot;
+            refreshLessonDrill(course, dLessonId);
+            return;
+          }
+
+          var clearBtn = e.target.closest('[data-drill-clear]');
+          if (clearBtn && curDrill.type === 'cloze') {
+            draft.slots = draft.slots.map(function () { return null; });
+            draft.activeSlot = 0;
+            draft.checked = false;
+            draft.passed = false;
+            refreshLessonDrill(course, dLessonId);
+            return;
+          }
+
+          var checkBtn = e.target.closest('[data-drill-check]');
+          if (checkBtn && curDrill.type === 'cloze') {
+            var hasEmpty = draft.slots.some(function (v) { return v === null || v === undefined; });
+            if (hasEmpty) {
+              showToast('还有空位没填完，点击下方词卡即可填入！');
+              return;
+            }
+            var bank = getClozeBank(curDrill);
+            var okCloze = curDrill.answers.every(function (ans, idx) {
+              return bank[draft.slots[idx]] && bank[draft.slots[idx]].text === ans;
+            });
+            draft.checked = true;
+            draft.passed = okCloze;
+            if (okCloze) {
+              state.drillDone[course.id][curDrill.id] = true;
+              saveState();
+              if (drills.every(function (d) { return !!state.drillDone[course.id][d.id]; })) {
+                showToast('太棒了！本讲全部随堂巩固通关！');
+              }
+            }
+            refreshLessonDrill(course, dLessonId);
+            return;
+          }
+
+          var tfBtn = e.target.closest('[data-drill-tf]');
+          if (tfBtn && curDrill.type === 'tf' && !draft.checked) {
+            var val = tfBtn.getAttribute('data-drill-tf') === 'true';
+            draft.selected = val;
+            draft.checked = true;
+            draft.passed = (val === curDrill.answer);
+            if (draft.passed) {
+              state.drillDone[course.id][curDrill.id] = true;
+              saveState();
+              if (drills.every(function (d) { return !!state.drillDone[course.id][d.id]; })) {
+                showToast('太棒了！本讲全部随堂巩固通关！');
+              }
+            }
+            refreshLessonDrill(course, dLessonId);
+            return;
+          }
+
+          var mcqBtn = e.target.closest('[data-drill-mcq]');
+          if (mcqBtn && curDrill.type === 'mcq' && !draft.checked) {
+            var oi = parseInt(mcqBtn.getAttribute('data-drill-mcq'), 10);
+            draft.selected = oi;
+            draft.checked = true;
+            draft.passed = (oi === curDrill.answer);
+            if (draft.passed) {
+              state.drillDone[course.id][curDrill.id] = true;
+              saveState();
+              if (drills.every(function (d) { return !!state.drillDone[course.id][d.id]; })) {
+                showToast('太棒了！本讲全部随堂巩固通关！');
+              }
+            }
+            refreshLessonDrill(course, dLessonId);
+            return;
+          }
+
+          var retryBtn = e.target.closest('[data-drill-retry]');
+          if (retryBtn) {
+            if (curDrill.type === 'cloze') {
+              draft.slots = draft.slots.map(function () { return null; });
+              draft.activeSlot = 0;
+            } else {
+              draft.selected = null;
+            }
+            draft.checked = false;
+            draft.passed = false;
+            refreshLessonDrill(course, dLessonId);
+            return;
+          }
+        }
+      }
+
       // 5. 切换计算实验
       var labTab = e.target.closest('[data-select-lab]');
       if (labTab) {
@@ -949,10 +1328,12 @@
       if (e.target.id === 'btn-reset-progress') {
         if (confirm('确定清空当前科目的所有刷题、打卡与错题记录吗？')) {
           state.doneLessons[course.id] = {};
+          state.drillDone[course.id] = {};
           state.quizAnswers[course.id] = {};
           state.wrongIds[course.id] = [];
           state.masteredEssays[course.id] = {};
           state.labStats[course.id] = {};
+          drillSessions = {};
           saveState();
           showToast('已重置本科目进度');
           render();

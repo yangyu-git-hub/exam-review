@@ -8,6 +8,7 @@
 window.ExamSprint = window.ExamSprint || {
   courses: [],
   labs: {},
+  lessonDrills: {},
   registerCourse: function (courseObj) {
     var idx = this.courses.findIndex(function (c) { return c.id === courseObj.id; });
     if (idx >= 0) this.courses[idx] = courseObj;
@@ -15,5 +16,8 @@ window.ExamSprint = window.ExamSprint || {
   },
   registerLabs: function (courseId, labRenderers) {
     this.labs[courseId] = labRenderers;
+  },
+  registerLessonDrills: function (courseId, drillMap) {
+    this.lessonDrills[courseId] = drillMap || {};
   }
 };

@@ -1,0 +1,788 @@
+/**
+ * 全站 3 门课 · 21 讲随堂巩固练习库（共 84 题）
+ * 题型：
+ *   - cloze : 卡片填词（点选词卡自动填入句子空位，含干扰词）
+ *   - tf    : 是非判断（专打期末高频陷阱）
+ *   - mcq   : 速测单选（即时检验核心概念与公式）
+ */
+(function () {
+  'use strict';
+
+  // ==================== 一、计算机网络及应用（7 讲 × 4 题 = 28 题） ====================
+  window.ExamSprint.registerLessonDrills('net-2026', {
+    l1: [
+      {
+        id: 'nd-l1-1',
+        type: 'cloze',
+        prompt: '网络协议的三要素中，规定数据与控制信息格式的是 {{0}}，规定字段含义与执行动作的是 {{1}}，规定事件顺序与速度匹配的是 {{2}}。',
+        answers: ['语法', '语义', '时序（同步）'],
+        distractors: ['拓扑', '复用'],
+        explain: '口诀「语格、意动、时序速」：语法管格式，语义管含义与动作，时序（同步）管顺序、时机与速度匹配。'
+      },
+      {
+        id: 'nd-l1-2',
+        type: 'cloze',
+        prompt: '五层网络体系结构自上而下依次是：应用层 → {{0}} → {{1}} → 数据链路层 → {{2}}。',
+        answers: ['传输层', '网络层', '物理层'],
+        distractors: ['会话层', '表示层'],
+        explain: '牢记口诀「应—传—网—链—物」！五层结构里没有 OSI 七层中的会话层和表示层。'
+      },
+      {
+        id: 'nd-l1-3',
+        type: 'tf',
+        prompt: '网络层负责「应用进程到应用进程」的端到端通信，而传输层负责「主机到主机」的逻辑寻址与转发。',
+        answer: false,
+        explain: '刚好说反了！网络层负责「主机到主机」的路由转发，传输层（依靠端口号）才负责「应用进程到应用进程」的端到端通信。'
+      },
+      {
+        id: 'nd-l1-4',
+        type: 'mcq',
+        prompt: '分组交换的核心转发方式以及现代互联网前身分别是？',
+        options: [
+          '独占线路 + Ethernet',
+          '存储转发 + ARPANET',
+          '电路交换 + ARPANET',
+          '广播转发 + ATM'
+        ],
+        answer: 1,
+        explain: 'ARPANET 是早期最具代表性的分组交换网络，路由器对每个分组采用「存储转发」，无需提前独占整条线路。'
+      }
+    ],
+
+    l2: [
+      {
+        id: 'nd-l2-1',
+        type: 'cloze',
+        prompt: '物理层接口的四大特性可用口诀「机电功规」记住：机械特性、{{0}}、{{1}} 与 {{2}}。',
+        answers: ['电气特性', '功能特性', '规程特性'],
+        distractors: ['透明特性', '路由特性'],
+        explain: '物理层接口 4 特性：机械（形状尺寸）、电气（电压范围）、功能（电平含义）、规程/过程（事件顺序）。'
+      },
+      {
+        id: 'nd-l2-2',
+        type: 'cloze',
+        prompt: '四大信道复用中，FDM 划分的是 {{0}}，TDM 划分的是 {{1}}，WDM 划分的是 {{2}}，CDM 划分的是码序列。',
+        answers: ['频段', '时隙', '光波长'],
+        distractors: ['IP 地址', '端口号'],
+        explain: '按英文首字母秒记：F=Frequency(频段)、T=Time(时隙)、W=Wavelength(光波长)、C=Code(码序列)。'
+      },
+      {
+        id: 'nd-l2-3',
+        type: 'tf',
+        prompt: '提高链路的发送速率（带宽）可以同时显著减小「发送时延」和「传播时延」。',
+        answer: false,
+        explain: '考试头号陷阱！提高带宽只会减小「发送时延」（数据长度 ÷ 带宽），绝对不会减小「传播时延」（距离 ÷ 电磁波速度）。'
+      },
+      {
+        id: 'nd-l2-4',
+        type: 'mcq',
+        prompt: '数据包在路由器输出队列中等待被发送出去所耗费的时间，属于四类时延中的哪一种？',
+        options: ['处理时延', '排队时延', '发送时延', '传播时延'],
+        answer: 1,
+        explain: '在输入/输出队列里排队等待处理或发送的时间就是「排队时延」。'
+      }
+    ],
+
+    l3: [
+      {
+        id: 'nd-l3-1',
+        type: 'cloze',
+        prompt: '数据链路层的传输单位是 {{0}}，其三大基本功能是封装成帧、{{1}} 和 {{2}}。',
+        answers: ['帧', '透明传输', '差错检测'],
+        distractors: ['比特流', '路由选择'],
+        explain: '链路层把网络层分组封装成「帧」，通过转义/填充实现「透明传输」，并常用 CRC 做「差错检测」。'
+      },
+      {
+        id: 'nd-l3-2',
+        type: 'cloze',
+        prompt: '用 k 位给帧编号时，GBN 发送窗口上限是 {{0}}、接收窗口为 {{1}}；SR 发送和接收窗口上限均为 {{2}}。',
+        answers: ['2^k − 1', '1', '2^(k−1)'],
+        distractors: ['2^k', 'k − 1'],
+        explain: 'GBN 减 1 在外面（如 k=5 → 31），接收窗口恒为 1；SR 减 1 在指数上（如 k=5 → 16），发收窗口等大。'
+      },
+      {
+        id: 'nd-l3-3',
+        type: 'tf',
+        prompt: '现代全双工交换式以太网仍必须运行 CSMA/CD 碰撞检测，并且只要用了 CRC 检错就实现了可靠传输。',
+        answer: false,
+        explain: '两处全错！① 全双工交换机每个端口独立冲突域，无需 CSMA/CD；② CRC 只能检错丢帧，不能纠错重传，不算可靠传输。'
+      },
+      {
+        id: 'nd-l3-4',
+        type: 'mcq',
+        prompt: '采用 5 位二进制对帧编号（k = 5），使用选择重传协议（SR）时，发送窗口最大可设为多少？',
+        options: ['15', '16', '31', '32'],
+        answer: 1,
+        explain: 'SR 发送窗口上限 = 2^(k−1) = 2^4 = 16（若是 GBN 才是 2^5 − 1 = 31）。'
+      }
+    ],
+
+    l4: [
+      {
+        id: 'nd-l4-1',
+        type: 'cloze',
+        prompt: 'IPv6 地址长度为 {{0}} 位；其中 {{1}} 表示环回地址，{{2}} 表示链路本地单播地址块。',
+        answers: ['128', '::1/128', 'FE80::/10'],
+        distractors: ['32', 'FF02::1'],
+        explain: 'IPv6 共 128 位（8 组 16 位十六进制）；:: 为未指定地址，::1/128 为环回，FE80::/10 为链路本地单播，FF02::1 为所有节点组播。'
+      },
+      {
+        id: 'nd-l4-2',
+        type: 'cloze',
+        prompt: '动态路由中，RIP 属于 {{0}} 协议且 {{1}} 跳表示不可达；OSPF 属于 {{2}} 协议且以 Area 0 为骨干区域。',
+        answers: ['距离矢量', '16', '链路状态'],
+        distractors: ['15', '洪泛广播'],
+        explain: 'RIP 按跳数选路，1–15 跳可达、16 跳不可达；OSPF 属于链路状态协议，支持多区域且 Area 0 为骨干区域。'
+      },
+      {
+        id: 'nd-l4-3',
+        type: 'tf',
+        prompt: '压缩 IPv6 地址时，如果地址里出现两段不相邻的全零组，可以把两段都写成双冒号 "::"。',
+        answer: false,
+        explain: '双冒号 "::" 在整个 IPv6 地址中最多只能使用一次！用两次就无法推算每段分别省略了多少组 0。'
+      },
+      {
+        id: 'nd-l4-4',
+        type: 'mcq',
+        prompt: '路由器查表时发现多条路由都能匹配目的 IP，按什么原则选路？且数据包每经过一台路由器 TTL 会怎样？',
+        options: [
+          '最短前缀匹配；TTL 加 1',
+          '最长前缀匹配；TTL 减 1，为 0 时丢弃',
+          '随机匹配；TTL 保持不变',
+          '最长前缀匹配；TTL 减 2'
+        ],
+        answer: 1,
+        explain: '路由器严格执行「最长前缀匹配」（掩码越长越精确），并且每经一跳 TTL 减 1，减到 0 立刻丢弃以防死循环。'
+      }
+    ],
+
+    l5: [
+      {
+        id: 'nd-l5-1',
+        type: 'cloze',
+        prompt: '四大协议定位：查域名找 IP 用 {{0}}，已知下一跳 IP 查 MAC 用 {{1}}，动态分配 IP 用 {{2}}，ping 连通测试用 ICMP。',
+        answers: ['DNS', 'ARP', 'DHCP'],
+        distractors: ['FTP', 'HTTP'],
+        explain: '讲义点名四连问：DNS（域名）→ ARP（MAC）→ DHCP（动态地址）→ ICMP（ping 回显）。'
+      },
+      {
+        id: 'nd-l5-2',
+        type: 'cloze',
+        prompt: 'ARP 请求通常以 {{0}} 发送，ARP 应答以 {{1}} 返回；跨网段通信时，主机用 ARP 查询的是 {{2}} 的 MAC 地址。',
+        answers: ['广播', '单播', '默认网关'],
+        distractors: ['组播', '目标外网服务器'],
+        explain: '跨网段发包时，二层帧只能送给同一局域网里的「默认网关（路由器）」，所以 ARP 查的是网关 MAC！'
+      },
+      {
+        id: 'nd-l5-3',
+        type: 'tf',
+        prompt: 'DHCP 首次获取地址的 DORA 四步中，客户端发出的 Discover 和 Request 通常都采用广播；FTP 控制端口默认是 21、主动数据端口默认是 20。',
+        answer: true,
+        explain: '完全正确！DORA 中 D 和 R 都是客户端广播；FTP 口诀「21 指挥（控制），20 搬砖（数据）」。'
+      },
+      {
+        id: 'nd-l5-4',
+        type: 'mcq',
+        prompt: '无本地缓存的 HTTP/1.1 浏览器打开一个新网页时，正确的协议先后顺序是？',
+        options: [
+          'TCP 三次握手 → DNS 解析 → HTTP 请求响应',
+          'DNS 解析 → TCP 三次握手 → HTTP 请求响应',
+          'HTTP 请求 → DNS 解析 → TCP 握手',
+          'DHCP 分配 → HTTP 响应 → DNS 解析'
+        ],
+        answer: 1,
+        explain: '必须先靠 DNS 把域名翻译成 IP，再通过 TCP 三次握手建立可靠连接，最后才能发 HTTP 请求并收响应。'
+      }
+    ],
+
+    l6: [
+      {
+        id: 'nd-l6-1',
+        type: 'cloze',
+        prompt: 'TCP 提供 {{0}} 的可靠传输，适用 HTTP/FTP；UDP 是 {{1}} 的不可靠传输，适用 {{2}} 和实时视频通话。',
+        answers: ['面向连接', '无连接', 'DNS / DHCP'],
+        distractors: ['广播式', 'SMTP 邮件'],
+        explain: 'TCP 像挂号信（面向连接、可靠，用于 HTTP/FTP/SMTP）；UDP 像平信（无连接、开销小，用于 DNS/DHCP/直播/RIP）。'
+      },
+      {
+        id: 'nd-l6-2',
+        type: 'cloze',
+        prompt: 'TCP 拥塞控制中，cwnd < ssthresh 时执行 {{0}}（每轮翻倍）；达到阈值后进入 {{1}}（每轮 +1）；一旦发生超时，新 ssthresh 设为当前 cwnd 的 {{2}} 且 cwnd 回到 1。',
+        answers: ['慢开始', '拥塞避免', '一半'],
+        distractors: ['快速重传', '两倍'],
+        explain: '慢开始指数倍增（×2），拥塞避免线性加一（+1）；超时后门限减半、cwnd 归 1 重来。'
+      },
+      {
+        id: 'nd-l6-3',
+        type: 'tf',
+        prompt: '收到起始序号 seq = 450、长度 60 字节的按序 TCP 数据段后，接收方返回的确认号 ACK 应为 509。',
+        answer: false,
+        explain: '注意公式！这 60 字节编号是 450~509，确认号 ACK 表示「下一个期待收到的字节序号」，所以 ACK = 450 + 60 = 510！'
+      },
+      {
+        id: 'nd-l6-4',
+        type: 'mcq',
+        prompt: '按本课程课堂整轮模型，超时后新门限 ssthresh = 5、cwnd = 1，接下来连续 4 轮的 cwnd 变化依次为？',
+        options: [
+          '1 → 2 → 4 → 5 → 6',
+          '1 → 2 → 4 → 8 → 9',
+          '1 → 2 → 3 → 4 → 5',
+          '1 → 4 → 8 → 16 → 17'
+        ],
+        answer: 1,
+        explain: '讲义特别规定：cwnd < ssthresh 时整轮翻倍且允许跨过阈值！4 < 5 整轮翻倍得 8，下一轮因 8 ≥ 5 进入拥塞避免 +1 得 9。'
+      }
+    ],
+
+    l7: [
+      {
+        id: 'nd-l7-1',
+        type: 'cloze',
+        prompt: '非对称加密中：保密传输用 {{0}} 加密、{{1}} 解密；而数字签名则用 {{2}} 签名、签名者公钥验证。',
+        answers: ['接收方公钥', '接收方私钥', '签名者私钥'],
+        distractors: ['对称密钥', '发送方公钥'],
+        explain: '防搞反口诀：加密寄给别人→锁用接收方公钥、钥匙是接收方私钥；签名证明“是我写的”→只有自己有的签名者私钥盖章！'
+      },
+      {
+        id: 'nd-l7-2',
+        type: 'cloze',
+        prompt: '华为设备命令行中，输入 {{0}} 从用户视图进入系统视图，用 {{1}} 修改设备名，退回用户视图后用 {{2}} 保存配置。',
+        answers: ['system-view', 'sysname', 'save'],
+        distractors: ['config', 'write'],
+        explain: '华为 4 条必考命令：<Huawei> system-view → [Huawei] sysname R1 → quit → <R1> save（save 必须在用户视图执行）。'
+      },
+      {
+        id: 'nd-l7-3',
+        type: 'tf',
+        prompt: '拒绝服务攻击（DoS）的核心目标是窃取机密数据，从而破坏网络信息的机密性。',
+        answer: false,
+        explain: '错！DoS 的核心是耗尽带宽、CPU、内存或连接资源，让正常用户无法访问，破坏的是服务的「可用性」！'
+      },
+      {
+        id: 'nd-l7-4',
+        type: 'mcq',
+        prompt: '关于防火墙的核心功能，以下哪一项描述最准确？',
+        options: [
+          '只能查杀主机硬盘里的木马病毒',
+          '在安全边界按规则执行访问控制、隔离安全区域并记录审计日志',
+          '专门用于提高局域网的无线传输带宽',
+          '替代路由器完成跨国 BGP 动态选路'
+        ],
+        answer: 1,
+        explain: '简答 #5 必背三大功能：访问控制、隔离安全区域、记录流量/安全事件供审计。'
+      }
+    ]
+  });
+
+  // ==================== 二、Python 程序设计（7 讲 × 4 题 = 28 题） ====================
+  window.ExamSprint.registerLessonDrills('py-2026', {
+    p1: [
+      {
+        id: 'pd-p1-1',
+        type: 'cloze',
+        prompt: 'Python 中：幂运算 ** 采用 {{0}} 结合，所以 2 ** 3 ** 2 = {{1}}；逻辑短路 0 or 5 会直接返回 {{2}}。',
+        answers: ['从右往左', '512', '5'],
+        distractors: ['从左往右', '64', 'True'],
+        explain: '2 ** (3 ** 2) = 2 ** 9 = 512；or 短路返回真正起决定作用的原值（0 为假，所以返回 5，不是 True！）。'
+      },
+      {
+        id: 'pd-p1-2',
+        type: 'cloze',
+        prompt: 'eval() 传入的必须是 {{0}}，eval("222*3") 的结果是 {{1}}，而 17 // 5 + 17 % 5 的结果是 {{2}}。',
+        answers: ['字符串', '666', '5'],
+        distractors: ['整数', '222222222', '5.4'],
+        explain: 'eval(222*3) 传整数会直接报 TypeError；17 // 5 = 3，17 % 5 = 2，相加得 5。'
+      },
+      {
+        id: 'pd-p1-3',
+        type: 'tf',
+        prompt: '表达式 eval(\'222\' * 3) 的计算结果是 666。',
+        answer: false,
+        explain: '超级大坑！引号在里面，先算字符串重复 \'222\' * 3 得到 "222222222"，再 eval 变成整数 222222222！'
+      },
+      {
+        id: 'pd-p1-4',
+        type: 'mcq',
+        prompt: '以下哪个是 Python 中合法的变量名？',
+        options: ['2score', 'my-name', '_total_1', 'class'],
+        answer: 2,
+        explain: '变量名只能由字母、数字、下划线组成，不能以数字开头，不能含减号，也不能是关键字（如 class）。'
+      }
+    ],
+
+    p2: [
+      {
+        id: 'pd-p2-1',
+        type: 'cloze',
+        prompt: '用 format() 解包时：占位符是空花括号 {} 要把列表 t1 写成 {{0}}；占位符带键名 {name} 要把字典 d1 写成 {{1}}。',
+        answers: ['*t1', '**d1'],
+        distractors: ['&t1', '*d1'],
+        explain: '1 颗星 * 拆列表为位置参数，2 颗星 ** 拆字典为关键字参数（name=..., age=...）。'
+      },
+      {
+        id: 'pd-p2-2',
+        type: 'cloze',
+        prompt: 'max("python") 按 ASCII 码返回 {{0}}；"{:.2f}".format(3.5) 的结果是 {{1}}；去首尾空白用 {{2}}。',
+        answers: ["'y'", '"3.50"', 'strip()'],
+        distractors: ["'p'", '"3.5"', 'split()'],
+        explain: '字母表里 y 排在最靠后；:.2f 强制保留两位小数不足补 0；strip() 去除首尾空格与换行。'
+      },
+      {
+        id: 'pd-p2-3',
+        type: 'tf',
+        prompt: '"a,,b,".split(",") 会自动忽略空字符串，结果是 [\'a\', \'b\']。',
+        answer: false,
+        explain: '只有不传参的 split() 才合并空白！一旦显式指定分隔符 ","，每个逗号两侧都要切开，结果是 [\'a\', \'\', \'b\', \'\']！'
+      },
+      {
+        id: 'pd-p2-4',
+        type: 'mcq',
+        prompt: '若 s = "Python"，则切片 s[-4:-1] 的结果是？',
+        options: ['"tho"', '"yth"', '"hon"', '"thon"'],
+        answer: 0,
+        explain: '索引：P(-6) y(-5) t(-4) h(-3) o(-2) n(-1)，切片左闭右开取 -4, -3, -2 → "tho"。'
+      }
+    ],
+
+    p3: [
+      {
+        id: 'pd-p3-1',
+        type: 'cloze',
+        prompt: '只含一个数字 5 的单元素元组必须写成 {{0}}；求两个集合交集用运算符 {{1}}；要删除并返回列表末尾元素应调用 {{2}}。',
+        answers: ['(5,)', '&', 'pop()'],
+        distractors: ['(5)', '+', 'remove()'],
+        explain: '(5) 只是整数 5，加逗号 (5,) 才是元组；集合交集用 &；pop() 会删除并返回该元素。'
+      },
+      {
+        id: 'pd-p3-2',
+        type: 'cloze',
+        prompt: 'b = {{0}} 会切出列表 a 的独立副本；而 {{1}} 会返回排好序的新列表且不改动原列表 a。',
+        answers: ['a[:]', 'sorted(a)'],
+        distractors: ['a', 'a.sort()'],
+        explain: 'b = a 只是起别名（改 b 会连带改 a），a[:] 是浅拷贝副本；a.sort() 原地修改返回 None，sorted(a) 返回新列表。'
+      },
+      {
+        id: 'pd-p3-3',
+        type: 'tf',
+        prompt: 'len([1, [2, 3], 4]) 的返回值是 4，因为列表里一共有 4 个数字。',
+        answer: false,
+        explain: 'len() 只数最外层元素个数！[2, 3] 作为一个整体只算 1 个元素，所以长度是 3。'
+      },
+      {
+        id: 'pd-p3-4',
+        type: 'mcq',
+        prompt: '列表推导式 [x*x for x in range(6) if x % 2 == 1] 的结果是？',
+        options: ['[0, 4, 16]', '[1, 9, 25]', '[1, 4, 9, 16, 25]', '[1, 3, 5]'],
+        answer: 1,
+        explain: '先从 range(6)（0~5）中筛出奇数 1, 3, 5，再分别平方得到 [1, 9, 25]。'
+      }
+    ],
+
+    p4: [
+      {
+        id: 'pd-p4-1',
+        type: 'cloze',
+        prompt: '定义函数 def f(a, b=2, {{0}}) 时，多余的位置参数会被打包成 {{1}}；而一行匿名函数用关键字 {{2}} 定义。',
+        answers: ['*args', '元组', 'lambda'],
+        distractors: ['**args', '列表', 'yield'],
+        explain: '*args 收集多余位置参数打包为元组（tuple）；lambda x: ... 用于定义一行迷你匿名函数。'
+      },
+      {
+        id: 'pd-p4-2',
+        type: 'cloze',
+        prompt: '在函数内部若想修改外部的全局变量 x，必须先声明 {{0}}；否则直接写 x = 20 只会创建一个新的 {{1}}。',
+        answers: ['global x', '局部变量'],
+        distractors: ['extern x', '默认参数'],
+        explain: '不写 global 直接赋值，Python 视其为局部变量，外部同名全局变量纹丝不动。'
+      },
+      {
+        id: 'pd-p4-3',
+        type: 'tf',
+        prompt: '对于 def add(v, lst=[]): lst.append(v); return lst，每次不传 lst 调用 add() 时，都会重新创建一个全新的空列表。',
+        answer: false,
+        explain: '期末头号大坑！默认可变对象 [] 只在函数定义时创建一次，后续不传参调用会不断往同一个列表里累积！'
+      },
+      {
+        id: 'pd-p4-4',
+        type: 'mcq',
+        prompt: '已知 def f(a, b=2, *args): return a + b + sum(args)，调用 f(1, 3, 4, 5) 的结果是？',
+        options: ['11', '13', '15', '报错 TypeError'],
+        answer: 1,
+        explain: '位置依次对应：a=1，b=3（覆盖默认值 2），多余的 4 和 5 打包为 args=(4, 5)，总和 = 1+3+9 = 13。'
+      }
+    ],
+
+    p5: [
+      {
+        id: 'pd-p5-1',
+        type: 'cloze',
+        prompt: '函数里只要包含 {{0}} 就是生成器函数，调用它时返回生成器对象，必须用 {{1}} 或 for 循环才会推进执行，且生成器只能消费 {{2}}。',
+        answers: ['yield', 'next()', '一次'],
+        distractors: ['return', 'run()', '无限次'],
+        explain: '生成器遇到 yield 就暂停吐出值，下次 next() 从断点继续；全部迭代完后再消费就是空的。'
+      },
+      {
+        id: 'pd-p5-2',
+        type: 'cloze',
+        prompt: '执行 import math as m 后必须调用 {{0}}；在包的 __init__.py 中定义 {{1}} 可以控制 from pkg import * 导入的模块列表。',
+        answers: ['m.sqrt(9)', '__all__'],
+        distractors: ['math.sqrt(9)', '__main__'],
+        explain: '起了别名 m 后原名 math 不会绑定到当前命名空间；__all__ 决定通配符 * 导入哪些名字。'
+      },
+      {
+        id: 'pd-p5-3',
+        type: 'tf',
+        prompt: '调用带 yield 的生成器函数 g = gen() 时，函数体内的第一行 print() 会立刻执行一次。',
+        answer: false,
+        explain: '陷阱 1！g = gen() 根本不会运行函数里的任何代码，只是拿到一个待命的生成器对象，直到第一次 next(g) 才开始跑。'
+      },
+      {
+        id: 'pd-p5-4',
+        type: 'mcq',
+        prompt: '生成器 g 依次产出 0, 1, 4。先执行一次 next(g) 后，再执行 list(g)，结果是什么？',
+        options: ['[0, 1, 4]', '[1, 4]', '[]', '报错 StopIteration'],
+        answer: 1,
+        explain: '生成器是一次性的！next(g) 已经消费掉 0，剩下的 list(g) 只拿到 [1, 4]；若再 list(g) 一次才会是 []。'
+      }
+    ],
+
+    p6: [
+      {
+        id: 'pd-p6-1',
+        type: 'cloze',
+        prompt: '文件打开模式中：{{0}} 会清空原内容重写，{{1}} 会保留原内容并在末尾追加，{{2}} 允许读写且不清空但文件不存在会报错。',
+        answers: ['"w"', '"a"', '"r+"'],
+        distractors: ['"r"', '"x"'],
+        explain: '记住对比表：w/w+ 清空可新建，a/a+ 末尾追加可新建，r/r+ 不清空但文件不存在会报 FileNotFoundError。'
+      },
+      {
+        id: 'pd-p6-2',
+        type: 'cloze',
+        prompt: 'UTF-8 编码下，1 个中文汉字占 {{0}} 字节；查看当前文件指针字节偏移量用 {{1}}，把指针拉回开头用 {{2}}。',
+        answers: ['3', 'tell()', 'seek(0)'],
+        distractors: ['2', 'pos()', 'reset()'],
+        explain: 'UTF-8 汉字 3 字节、英文 1 字节；w+ 写完后指针停在末尾，必须 seek(0) 回到开头才能读出刚写的内容！'
+      },
+      {
+        id: 'pd-p6-3',
+        type: 'tf',
+        prompt: '用 f.readlines() 读取内容为 "a\\nb\\n" 的文件时，首元素 lines[0] 是不含换行符的 "a"，长度为 1。',
+        answer: false,
+        explain: 'readlines() 读出来的每一行末尾都带着换行符 \\n！所以 lines[0] 是 "a\\n"，len(lines[0]) 等于 2。'
+      },
+      {
+        id: 'pd-p6-4',
+        type: 'mcq',
+        prompt: '以 UTF-8 写入 10 个中文汉字 "数据科学与大数据技术" 后，立刻调用 f.tell() 的返回值是？',
+        options: ['10', '20', '30', '40'],
+        answer: 2,
+        explain: 'UTF-8 中每个汉字占 3 个字节，10 × 3 = 30，f.tell() 返回字节偏移量 30。'
+      }
+    ],
+
+    p7: [
+      {
+        id: 'pd-p7-1',
+        type: 'cloze',
+        prompt: 'range() 遵循 {{0}} 原则，所以 range(2, 8, 2) 生成 {{1}}；跳过本次循环剩余语句立刻进入下一轮用 {{2}}。',
+        answers: ['左闭右开', '2, 4, 6', 'continue'],
+        distractors: ['左闭右闭', '2, 4, 6, 8', 'break'],
+        explain: 'range(start, stop, step) 永远不包含 stop；continue 跳过本轮，break 砸碎整层循环。'
+      },
+      {
+        id: 'pd-p7-2',
+        type: 'cloze',
+        prompt: '在 for ... else 结构中，只有当循环 {{0}}（即从未触发 {{1}}）时，else 分支才会执行。',
+        answers: ['正常结束', 'break'],
+        distractors: ['遇到 continue', '报错异常'],
+        explain: '把 for...else 里的 else 理解成「如果没有被 break 打断，就执行」。'
+      },
+      {
+        id: 'pd-p7-3',
+        type: 'tf',
+        prompt: '在循环里执行 continue 时，不会消耗当前这一轮的循环次数。',
+        answer: false,
+        explain: '错！continue 只是跳过本轮剩下的代码，立刻开始下一轮迭代，本轮依然消耗了一次循环。'
+      },
+      {
+        id: 'pd-p7-4',
+        type: 'mcq',
+        prompt: '执行 count = 0; for i in range(3): for j in range(i): count += 1 后，count 的值是？',
+        options: ['2', '3', '6', '9'],
+        answer: 1,
+        explain: 'i=0 时内层 0 次，i=1 时 1 次，i=2 时 2 次，累计 0 + 1 + 2 = 3。'
+      }
+    ]
+  });
+
+  // ==================== 三、PostgreSQL 数据库（7 讲 × 4 题 = 28 题） ====================
+  window.ExamSprint.registerLessonDrills('pg-2026', {
+    pg1: [
+      {
+        id: 'gd-pg1-1',
+        type: 'cloze',
+        prompt: '存金额应首选定点数 {{0}}；SQL 标准自增列写法是 {{1}}；限制价格非负 price >= 0 应使用 {{2}} 约束。',
+        answers: ['NUMERIC', 'GENERATED ALWAYS AS IDENTITY', 'CHECK'],
+        distractors: ['FLOAT', 'UNIQUE'],
+        explain: 'NUMERIC 精确无浮点误差；IDENTITY 是 SQL 标准且与表强绑定；CHECK 用于校验列值条件。'
+      },
+      {
+        id: 'gd-pg1-2',
+        type: 'cloze',
+        prompt: '外键删除策略中：删父行同时删子行用 {{0}}，子表有引用时拒绝删父行用 {{1}}，删父行后子表外键变空用 {{2}}。',
+        answers: ['ON DELETE CASCADE', 'ON DELETE RESTRICT', 'ON DELETE SET NULL'],
+        distractors: ['ON DELETE DROP', 'ON DELETE IGNORE'],
+        explain: '简答 #11 高频：CASCADE 级联删、RESTRICT 拒绝删、SET NULL 置空。'
+      },
+      {
+        id: 'gd-pg1-3',
+        type: 'tf',
+        prompt: '一张表里主键（PRIMARY KEY）和唯一约束（UNIQUE）一样，都允许出现 NULL 值，且每张表只能建一个 UNIQUE。',
+        answer: false,
+        explain: '全反了！主键 = 唯一 + 非空（每表仅 1 个）；UNIQUE 约束允许 NULL，且一张表可以建多个 UNIQUE。'
+      },
+      {
+        id: 'gd-pg1-4',
+        type: 'mcq',
+        prompt: 'ER 图转关系模式时，两个实体之间的 M:N（多对多）联系应该如何处理？',
+        options: [
+          '把任意一方主键塞进另一张表即可',
+          '单独建一张中间关联表，以双方主键组合为复合主键，并带上联系属性',
+          '把两张表强行合并成一张大表',
+          '不需要设置任何外键'
+        ],
+        answer: 1,
+        explain: '1:N 把 1 方主键塞给 N 方当外键；M:N 必须拆出中间表（如订单明细），复合主键 + 联系属性（如数量）。'
+      }
+    ],
+
+    pg2: [
+      {
+        id: 'gd-pg2-1',
+        type: 'cloze',
+        prompt: '判断列是否为空必须写 {{0}}；统计包含 NULL 的所有行数用 {{1}}，而忽略 NULL 值的列计数用 {{2}}。',
+        answers: ['IS NULL', 'COUNT(*)', 'COUNT(列名)'],
+        distractors: ['= NULL', 'SUM(*)'],
+        explain: 'NULL 表示「未知」，NULL = NULL 结果不是 TRUE；COUNT(*) 计全行，COUNT(列名) 跳过 NULL。'
+      },
+      {
+        id: 'gd-pg2-2',
+        type: 'cloze',
+        prompt: '关系代数中：纵向挑列（对应 SELECT）是投影符号 {{0}}，横向筛行（对应 WHERE）是选择符号 {{1}}；R(m行) 与 S(n行) 笛卡尔积有 {{2}} 行。',
+        answers: ['π', 'σ', 'm × n'],
+        distractors: ['⋈', 'm + n'],
+        explain: '巧记：π 像两根竖腿专门切列，σ 挑满足条件的行，笛卡尔积 R × S 行数为 m × n。'
+      },
+      {
+        id: 'gd-pg2-3',
+        type: 'tf',
+        prompt: '在 SQL 逻辑执行顺序中，WHERE 在 GROUP BY 之后执行，因此可以在 WHERE 子句里直接使用 SUM() 等聚合函数。',
+        answer: false,
+        explain: '错！执行顺序是 FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT。WHERE 在分组前过滤行，聚合条件必须写在 HAVING 里！'
+      },
+      {
+        id: 'gd-pg2-4',
+        type: 'mcq',
+        prompt: '使用 GROUP BY 分组查询时，SELECT 列表中出现的非聚合普通列必须满足什么规则？',
+        options: [
+          '可以任意写任何列',
+          '必须全部出现在 GROUP BY 子句中，否则报错',
+          '只能写主键，不能写姓名等文本列',
+          '必须加 DISTINCT 才能运行'
+        ],
+        answer: 1,
+        explain: 'GROUP BY 铁律（选择 12/37 必考）：SELECT 中的普通列必须全部写在 GROUP BY 里，否则直接报错！'
+      }
+    ],
+
+    pg3: [
+      {
+        id: 'gd-pg3-1',
+        type: 'cloze',
+        prompt: '查询「含无订单客户（显示 0）」时：必须用 {{0}} 保留全部客户，算订单数写 {{1}}，算总金额要套 {{2}} 把 NULL 变 0。',
+        answers: ['LEFT JOIN', 'COUNT(右表主键)', 'COALESCE(SUM(...), 0)'],
+        distractors: ['INNER JOIN', 'COUNT(*)'],
+        explain: '编程题三大保命法则：LEFT JOIN 保左表、COUNT(右表主键) 防把 0 算成 1、COALESCE 防 SUM 得 NULL！'
+      },
+      {
+        id: 'gd-pg3-2',
+        type: 'cloze',
+        prompt: '只保留两表都匹配上的交集行用 {{0}}；若要判断子查询是否存在满足条件的行，常用 {{1}} / NOT EXISTS。',
+        answers: ['INNER JOIN', 'EXISTS'],
+        distractors: ['FULL OUTER JOIN', 'HAVING'],
+        explain: 'INNER JOIN 取交集；EXISTS 只要子查询能找到至少一行就返回 TRUE，常用来写“买过/没买过某类商品”查询。'
+      },
+      {
+        id: 'gd-pg3-3',
+        type: 'tf',
+        prompt: '用 LEFT JOIN 统计每位客户的订单数时，写 COUNT(*) 可以让没有订单的客户正确显示为 0。',
+        answer: false,
+        explain: '大坑！LEFT JOIN 会为无订单客户补一行右表全 NULL 的记录，COUNT(*) 会把它算成 1！必须写 COUNT(o.order_id)！'
+      },
+      {
+        id: 'gd-pg3-4',
+        type: 'mcq',
+        prompt: '下面哪段 SQL 能正确返回每位客户的总消费金额（没下过单的客户显示 0）？',
+        options: [
+          'SELECT c.cust_name, SUM(o.total_amount) FROM customer c INNER JOIN orders o ON c.cust_id=o.cust_id GROUP BY c.cust_id, c.cust_name;',
+          'SELECT c.cust_name, COALESCE(SUM(o.total_amount), 0) FROM customer c LEFT JOIN orders o ON c.cust_id=o.cust_id GROUP BY c.cust_id, c.cust_name;',
+          'SELECT c.cust_name, COUNT(*) FROM customer c LEFT JOIN orders o ON c.cust_id=o.cust_id GROUP BY c.cust_name;',
+          'SELECT c.cust_name, SUM(o.total_amount) FROM customer c FULL JOIN orders o ON c.cust_id=o.cust_id;'
+        ],
+        answer: 1,
+        explain: 'LEFT JOIN 保留无订单客户 + COALESCE(SUM(...), 0) 把 NULL 转为 0 + GROUP BY 包含全部非聚合列！'
+      }
+    ],
+
+    pg4: [
+      {
+        id: 'gd-pg4-1',
+        type: 'cloze',
+        prompt: 'PostgreSQL 的 {{0}} 子句可返回刚增删改的行；主键冲突时自动转更新用 {{1}}；从时间戳提取月份用 {{2}}。',
+        answers: ['RETURNING', 'ON CONFLICT ... DO UPDATE', 'EXTRACT(MONTH FROM ...)'],
+        distractors: ['OUTPUT', 'REPLACE INTO'],
+        explain: '三大 PG 考试特色语法糖：RETURNING、ON CONFLICT (UPSERT)、EXTRACT(MONTH FROM order_time)。'
+      },
+      {
+        id: 'gd-pg4-2',
+        type: 'cloze',
+        prompt: '普通视图 {{0}} 存储物理数据、始终反映基表最新状态；物化视图将结果存在磁盘上，基表变动后需手动执行 {{1}} 刷新。',
+        answers: ['不', 'REFRESH MATERIALIZED VIEW'],
+        distractors: ['自动', 'UPDATE VIEW'],
+        explain: '简答 #12 必背：普通视图只存 SQL 定义；物化视图存磁盘快照，查得快但不会自动更新，必须手动 REFRESH。'
+      },
+      {
+        id: 'gd-pg4-3',
+        type: 'tf',
+        prompt: 'PostgreSQL 中的 RETURNING 子句不仅可以用于 INSERT、UPDATE、DELETE，也可以直接加在 SELECT 语句末尾。',
+        answer: false,
+        explain: '高频选择题陷阱！RETURNING 只能搭配 INSERT、UPDATE、DELETE，绝对不能搭配 SELECT！'
+      },
+      {
+        id: 'gd-pg4-4',
+        type: 'mcq',
+        prompt: '关于普通视图（VIEW）的优点，以下说法哪一项是错误的？',
+        options: [
+          '可以简化复杂的多表查询语句',
+          '可以隐藏敏感列，提高数据安全性',
+          '可以显著提高对底层基表的写入速度',
+          '提供一定程度的逻辑数据独立性'
+        ],
+        answer: 2,
+        explain: '普通视图不存数据、每次查询实时重算，绝不会提高写入速度！'
+      }
+    ],
+
+    pg5: [
+      {
+        id: 'gd-pg5-1',
+        type: 'cloze',
+        prompt: 'PostgreSQL 中：函数（FUNCTION）用 {{0}} 调用且必须有返回值；存储过程（PROCEDURE）用 {{1}} 调用，且核心优势是内部可执行 {{2}}。',
+        answers: ['SELECT', 'CALL', 'COMMIT / ROLLBACK'],
+        distractors: ['EXEC', 'RETURN TABLE'],
+        explain: '简答 #8 三大对比：返回值（有 vs 无）、调用（SELECT vs CALL）、事务控制（函数不能 vs 过程可以 COMMIT/ROLLBACK）。'
+      },
+      {
+        id: 'gd-pg5-2',
+        type: 'cloze',
+        prompt: '编写函数时，{{0}} 轻量级且优化器可进行内联优化；需要 DECLARE 变量、IF/LOOP 流程控制时必须用 {{1}}。',
+        answers: ['LANGUAGE sql', 'LANGUAGE plpgsql'],
+        distractors: ['LANGUAGE python', 'LANGUAGE c'],
+        explain: '选择第 30 题考点：sql 适合简单查询并支持内联优化，plpgsql 支持变量、条件分支、循环和异常处理。'
+      },
+      {
+        id: 'gd-pg5-3',
+        type: 'tf',
+        prompt: '在 PostgreSQL 的自定义函数（FUNCTION）体内，可以直接编写 COMMIT 和 ROLLBACK 来分阶段提交事务。',
+        answer: false,
+        explain: '错！函数（FUNCTION）内不允许执行事务控制语句，只有存储过程（PROCEDURE）才支持内部 COMMIT/ROLLBACK！'
+      },
+      {
+        id: 'gd-pg5-4',
+        type: 'mcq',
+        prompt: '要执行一个名为 proc_checkout 的存储过程并传入参数 1001，正确的调用语句是？',
+        options: [
+          'SELECT proc_checkout(1001);',
+          'CALL proc_checkout(1001);',
+          'RUN proc_checkout(1001);',
+          'EXEC proc_checkout 1001;'
+        ],
+        answer: 1,
+        explain: '函数用 SELECT 调用，存储过程必须用 CALL 调用！'
+      }
+    ],
+
+    pg6: [
+      {
+        id: 'gd-pg6-1',
+        type: 'cloze',
+        prompt: 'PostgreSQL 写触发器分两步：先写返回类型为 {{0}} 的触发器函数，再用 {{1}} ... EXECUTE FUNCTION 将其绑定到表上。',
+        answers: ['RETURNS TRIGGER', 'CREATE TRIGGER'],
+        distractors: ['RETURNS VOID', 'ATTACH TRIGGER'],
+        explain: 'PG 触发器无法在 CREATE TRIGGER 里直接写逻辑体，必须先建 RETURNS TRIGGER 函数，再 CREATE TRIGGER 绑定。'
+      },
+      {
+        id: 'gd-pg6-2',
+        type: 'cloze',
+        prompt: '在 BEFORE 行级触发器中，返回 {{0}} 表示继续执行并应用修改，返回 {{1}} 表示静默取消本次行操作；INSERT 触发器中 OLD 的值是 {{2}}。',
+        answers: ['NEW', 'NULL', 'NULL'],
+        distractors: ['OLD', 'FALSE'],
+        explain: '简答 #6 + #7 双杀！BEFORE 中 RETURN NEW 放行、RETURN NULL 拦截；INSERT 前无旧行所以 OLD 为 NULL。'
+      },
+      {
+        id: 'gd-pg6-3',
+        type: 'tf',
+        prompt: '在 AFTER 触发器中，我们可以通过修改 NEW 的字段值来改写即将写入磁盘的数据。',
+        answer: false,
+        explain: '错！AFTER 触发器在数据已经写入之后才触发，修改 NEW 不会生效（常用于写审计日志）；要改写或拦截必须用 BEFORE 触发器！'
+      },
+      {
+        id: 'gd-pg6-4',
+        type: 'mcq',
+        prompt: '在触发器函数内部，如果想判断当前触发的是 INSERT、UPDATE 还是 DELETE，应该读取哪个内置变量？',
+        options: ['TG_TABLE_NAME', 'TG_OP', 'NEW.op', 'CURRENT_ACTION'],
+        answer: 1,
+        explain: 'TG_OP 会返回字符串 \'INSERT\'、\'UPDATE\' 或 \'DELETE\'，审计日志触发器（SQL 第 22 题）必备！'
+      }
+    ],
+
+    pg7: [
+      {
+        id: 'gd-pg7-1',
+        type: 'cloze',
+        prompt: '事务 ACID 四大特性中：要么全做要么全不做是 {{0}}，并发事务互不干扰是 {{1}}，提交后断电不丢失是 {{2}}。',
+        answers: ['原子性 (A)', '隔离性 (I)', '持久性 (D)'],
+        distractors: ['一致性 (C)', '可用性'],
+        explain: 'ACID：A 原子性、C 一致性（满足所有约束）、I 隔离性、D 持久性；对应控制语句为 BEGIN / COMMIT / ROLLBACK。'
+      },
+      {
+        id: 'gd-pg7-2',
+        type: 'cloze',
+        prompt: 'PostgreSQL 默认隔离级别是 {{0}}（每条 SQL 拍新快照）；若要同一事务内多次读取结果保持一致，应设为 {{1}}，它基于 MVCC 还可避免脏读、不可重复读与 {{2}}。',
+        answers: ['READ COMMITTED', 'REPEATABLE READ', '幻读'],
+        distractors: ['READ UNCOMMITTED', '写偏斜'],
+        explain: '简答 #9 必背：PG 默认 RC，RR 使用事务级快照避免脏读/不可重复读/幻读；要防写偏斜才需 SERIALIZABLE。'
+      },
+      {
+        id: 'gd-pg7-3',
+        type: 'tf',
+        prompt: '在 PostgreSQL 中，只要给某个角色授予了某张表的 SELECT 权限，即便没有该表所在 Schema 的 USAGE 权限，也能直接查表。',
+        answer: false,
+        explain: '错！PG 遵循「数据库 CONNECT → 模式 Schema USAGE → 表/对象权限」三级权限层级，缺 Schema USAGE 照样无权访问！'
+      },
+      {
+        id: 'gd-pg7-4',
+        type: 'mcq',
+        prompt: '在 READ COMMITTED 隔离级别下，事务 A 两次读取同一行；期间事务 B 修改了该行并 COMMIT，事务 A 第二次读到的是？',
+        options: [
+          '事务 A 开始前的旧值',
+          '事务 B 刚刚提交的新值（两次结果不同）',
+          '报错串行化冲突',
+          '永远返回 NULL'
+        ],
+        answer: 1,
+        explain: 'READ COMMITTED 每条语句各自拍最新快照，所以第二次读会看到已提交的新值（存在不可重复读）。'
+      }
+    ]
+  });
+})();

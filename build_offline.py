@@ -29,6 +29,7 @@ scripts = [
     "courses/py-2026-bank.js",
     "courses/pg-2026.js",
     "courses/pg-2026-bank.js",
+    "courses/lesson-drills.js",
     "js/labs-net.js",
     "js/labs-py.js",
     "js/labs-pg.js",

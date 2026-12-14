@@ -1500,6 +1500,398 @@ tr:last-child td { border-bottom: none; }
 }
 
 /* ==========================================================================
+   本讲随堂巩固（Furrow 卡片填词 + 是非判断 + 速测单选）
+   ========================================================================== */
+.drill-card {
+  margin-top: 22px;
+  padding: 16px;
+  border-radius: var(--radius-entry);
+  border: 1.5px solid var(--color-ink);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
+}
+
+.drill-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.drill-title {
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--color-ink);
+  letter-spacing: -0.01em;
+}
+
+.drill-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 12px 0;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  border: 1px solid var(--color-rule);
+}
+
+.drill-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--color-muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease), color var(--dur-short) var(--ease), transform var(--dur-micro) var(--ease);
+}
+
+.drill-step:active { transform: translateY(1px); }
+
+.drill-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule);
+  flex-shrink: 0;
+}
+
+.drill-step.passed .drill-step-num {
+  background: var(--color-green);
+  border-color: var(--color-green);
+  color: #fff;
+}
+
+.drill-step.active {
+  background: var(--color-accent);
+  border-color: var(--color-ink);
+  color: var(--color-accent-ink);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.drill-step.active .drill-step-num {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-paper-2);
+}
+
+.drill-step.active.passed .drill-step-num {
+  background: var(--color-green);
+  border-color: var(--color-ink);
+  color: #fff;
+}
+
+.drill-stage {
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  padding: 15px 14px;
+  animation: furrowPageIn 200ms var(--ease);
+}
+
+.drill-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.drill-type-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 4px;
+  background: var(--color-ink);
+  color: var(--color-paper-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.drill-question {
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.65;
+  color: var(--color-ink);
+  margin-bottom: 14px;
+}
+
+/* 卡片填词句子与空位槽 */
+.drill-cloze-sentence {
+  font-size: 15.5px;
+  line-height: 2.15;
+  color: var(--color-ink);
+  padding: 12px 12px;
+  border-radius: 8px;
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  margin-bottom: 14px;
+}
+
+.blank-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: baseline;
+  min-width: 66px;
+  min-height: 30px;
+  padding: 1px 10px;
+  margin: 0 4px;
+  border-radius: var(--radius-pill);
+  border: 1.5px dashed var(--color-muted);
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--dur-micro) var(--ease), border-color var(--dur-short) var(--ease), background-color var(--dur-short) var(--ease), box-shadow var(--dur-short) var(--ease);
+}
+
+.blank-placeholder {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+.blank-slot.active {
+  border-style: solid;
+  border-color: var(--color-ink);
+  background: var(--color-accent-soft);
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.blank-slot.filled {
+  border-style: solid;
+  border-color: var(--color-ink);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(38, 35, 32, 0.14);
+  animation: drillChipPop 190ms var(--ease);
+}
+
+.blank-slot.filled:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.blank-slot.correct {
+  border-color: var(--color-green);
+  background: var(--color-green-soft);
+  color: var(--color-green);
+  box-shadow: none;
+  animation: stampPop 260ms var(--ease);
+}
+
+.blank-slot.wrong {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  text-decoration: line-through;
+  box-shadow: none;
+}
+
+.blank-fix {
+  display: inline-block;
+  margin: 0 4px 0 2px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--color-green-soft);
+  color: var(--color-green);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.drill-bank-label {
+  font-size: 12.5px;
+  color: var(--color-muted);
+  margin-bottom: 8px;
+}
+
+.word-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.word-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-ink);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 0 rgba(38, 35, 32, 0.22);
+  transition: transform var(--dur-micro) var(--ease), background-color var(--dur-short) var(--ease), opacity var(--dur-short) var(--ease), box-shadow var(--dur-micro) var(--ease);
+}
+
+.word-chip:active:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow: 0 0 0 rgba(38, 35, 32, 0.16);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .word-chip:hover:not(:disabled) {
+    background: var(--color-accent-soft);
+  }
+}
+
+.word-chip.used {
+  opacity: 0.34;
+  border-style: dashed;
+  border-color: var(--color-muted);
+  background: var(--color-paper-3);
+  box-shadow: none;
+  cursor: default;
+}
+
+/* 是非判断大按键（手机单手拇指友好） */
+.tf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.tf-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 10px 12px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--color-ink);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 0 rgba(38, 35, 32, 0.18);
+  transition: transform var(--dur-micro) var(--ease), background-color var(--dur-short) var(--ease), border-color var(--dur-short) var(--ease);
+}
+
+.tf-btn:active:not(:disabled) { transform: translateY(1.5px); }
+.tf-btn-main { font-size: 16px; font-weight: 700; }
+.tf-btn-sub { font-size: 11.5px; color: var(--color-muted); }
+
+.tf-btn.correct {
+  border-color: var(--color-green);
+  background: var(--color-green-soft);
+  color: var(--color-green);
+  box-shadow: none;
+  animation: stampPop 260ms var(--ease);
+}
+.tf-btn.correct .tf-btn-sub { color: var(--color-green); }
+
+.tf-btn.wrong {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  box-shadow: none;
+}
+.tf-btn.wrong .tf-btn-sub { color: var(--color-danger); }
+
+.drill-opt { margin-bottom: 8px; }
+.drill-opt:last-of-type { margin-bottom: 0; }
+
+.drill-feedback {
+  margin-top: 12px;
+  padding: 11px 12px;
+  border-radius: 8px;
+  border-left: 3px solid var(--color-green);
+  background: var(--color-green-soft);
+  animation: furrowPageIn 200ms var(--ease);
+}
+
+.drill-feedback.bad {
+  border-left-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.drill-feedback-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-green);
+  margin-bottom: 4px;
+}
+
+.drill-feedback.bad .drill-feedback-title {
+  color: var(--color-danger);
+}
+
+.drill-feedback-text {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--color-ink);
+}
+
+.drill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.drill-complete-bar {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-green);
+  background: var(--color-green-soft);
+  color: var(--color-green);
+  font-size: 13.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@keyframes drillChipPop {
+  0% { transform: scale(0.92); opacity: 0.65; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+[data-theme="dark"] .word-chip {
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+[data-theme="dark"] .tf-btn {
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* ==========================================================================
    手机小屏深度优化（360px ~ 480px 鸿蒙 / 安卓 / iPhone）
    ========================================================================== */
 @media (max-width: 480px) {
