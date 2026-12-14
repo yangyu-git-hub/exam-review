@@ -530,7 +530,7 @@
     var cur = filtered.find(function (p) { return p.id === activeProbId; }) || filtered[0];
     activeProbId = cur.id;
 
-    var curCode = savedCodes[cur.id] != null ? savedCodes[cur.id] : cur.solution;
+    var curCode = savedCodes[cur.id] != null ? savedCodes[cur.id] : cur.starter;
 
     var statusText = pyStatus === 'ready'
       ? '🟢 真实 Python 3 引擎已就绪（点击即秒跑）'
@@ -591,8 +591,8 @@
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 6px;flex-wrap:wrap;">' +
           '<strong style="font-size:13.5px;">💻 Python 3 代码区（可直接修改运行）：</strong>' +
           '<div style="display:flex;gap:6px;">' +
-            '<button type="button" class="mini-btn" id="btn-py-starter">📝 载入空白框架</button>' +
-            '<button type="button" class="mini-btn" id="btn-py-sol">✨ 载入满分答案</button>' +
+            '<button type="button" class="mini-btn" id="btn-py-starter">📝 重置空白框架</button>' +
+            '<button type="button" class="mini-btn" id="btn-py-sol">✨ 偷看满分答案</button>' +
           '</div>' +
         '</div>' +
         '<textarea id="py-code-editor" class="code-editor" spellcheck="false">' + esc(curCode) + '</textarea>' +

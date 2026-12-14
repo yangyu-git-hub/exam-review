@@ -8,8 +8,17 @@
   var course = (window.ExamSprint.courses || []).find(function (c) { return c.id === 'py-2026'; });
   if (!course) return;
 
-  // ================= 35+ Python 零基础大白话词典 =================
+  // ================= 32 个 Python 零基础大白话词典 =================
   course.glossary = [
+    {
+      term: 'input()',
+      en: 'Read Keyboard Input (Always str)',
+      category: '变量与运算',
+      plain: '从键盘读取用户输入的一行内容，返回值永远是字符串 str！要做数字运算必须套一层 int() 或 float()。',
+      analogy: '像一个收字条的窗口：不管你在字条上写的是 18 还是 hello，递进来都当成“文字”收下。',
+      exam: '编程第 1、2、3、6、15、19–21 题全要用：小数用 float(input())，整数用 int(input())！',
+      related: ['eval()', 'map()', 'split()']
+    },
     {
       term: 'eval()',
       en: 'Evaluate String Expression',
@@ -207,7 +216,91 @@
       plain: '立刻强制结束当前整层循环，且如果循环后面配了 else 分支，触发 break 后不会执行 else！',
       analogy: '密码输对了立刻开门进屋，剩下的重试机会全部作废，也不会触发“账号锁定”的 else。',
       exam: '选择第 58 题 + 编程第 11、19、20、21 题必考！',
-      related: ['continue', 'range()']
+      related: ['continue', 'range()', 'for...else']
+    },
+    {
+      term: 'for...else',
+      aliases: ['while...else'],
+      en: 'Loop else Clause',
+      category: '分支与循环',
+      plain: 'Python 独有语法：跟在 for/while 后面的 else，只有在循环「正常跑完、全程从未触发 break」时才会执行！',
+      analogy: '3 次输入密码机会：只要有一次答对就 break 开门（不进 else）；3 次全错自然跑完才触发 else 锁定账号。',
+      exam: '选择第 58 题 + 编程第 11（素数）、19、20、21 题（有限次验证）必考！',
+      related: ['break', 'continue', 'range()']
+    },
+    {
+      term: 'map()',
+      en: 'map(function, iterable)',
+      category: '函数与参数',
+      plain: '把一个函数（如 int）批量套用到序列里的每一个元素上。最常见搭配：map(int, input().split(",")) 一次性把逗号分隔的多个数字全转成整数。',
+      analogy: '流水线批量加工器：把一筐字符串送进去，每个都盖上 int() 的章变成整数出来。',
+      exam: '编程第 2 题三角形三边输入：a, b, c = sorted(map(int, input().split(",")))！',
+      related: ['input()', 'split()', 'sorted()']
+    },
+    {
+      term: 'join()',
+      en: 'sep.join(iterable)',
+      category: '字符串与列表',
+      plain: 'split() 的反操作！用前面的分隔符（如 ","）把一个字符串列表重新拼接成一整个大字符串。',
+      analogy: 'split 是用剪刀按逗号剪断，join 是用胶水按逗号粘回一整条。',
+      exam: '编程第 17 题 CSV 数据清洗核心：",".join(field.strip() for field in body.split(","))。',
+      related: ['split()', 'strip()']
+    },
+    {
+      term: 'isdigit()',
+      en: 'str.isdigit()',
+      category: '字符串与列表',
+      plain: '判断字符串是否全部由数字字符组成（且至少有 1 个字符）。注意负号 "-"、小数点 "."、空格都会让它返回 False。',
+      analogy: '验钞机：只要混进一个字母、空格或负号就亮红灯返回 False。',
+      exam: '编程第 19、20、21 题校验纯数字密码/验证码/猜数输入必用！常配合 isascii() 挡住中文/全角数字。',
+      related: ['isascii()', 'strip()']
+    },
+    {
+      term: 'isascii()',
+      en: 'str.isascii()',
+      category: '字符串与列表',
+      plain: '判断字符串里是否全部都是标准英文/半角 ASCII 字符（不含汉字、全角数字或罗马数字等）。',
+      analogy: '只放行标准键盘上能直接敲出来的半角英文与数字，挡住“①②③”或中文字符。',
+      exam: '编程第 21 题明确要求「ASCII 十进制正整数」：s.isascii() and s.isdigit()！',
+      related: ['isdigit()', 'strip()']
+    },
+    {
+      term: '递归',
+      en: 'Recursion（函数调用自己）',
+      category: '函数与参数',
+      plain: '函数在内部自己调用自己，把大问题不断拆成更小的同类问题；必须先写「终止出口（基准条件）」，否则无限调用报错。',
+      analogy: '俄罗斯套娃：一层层剥开变小，剥到最小那个实心娃（终止出口）就开始原路返回汇总结果。',
+      exam: '编程第 13 题（斐波那契 fib）与第 15 题（digit_sum 用 //10 和 %10 求各位和）必考！',
+      related: ['lambda', '*args']
+    },
+    {
+      term: 'with open',
+      en: 'Context Manager for Files',
+      category: '文件与指针',
+      plain: 'Python 读写文件的最安全写法：with open("文件名", "r", encoding="utf-8") as f:，离开缩进块后自动关闭文件，绝不会漏写 f.close()。',
+      analogy: '带自动闭门器的安全门：你办事出来门自动锁好，不用担心忘关门。',
+      exam: '编程第 16、17、18 题文件读写与数据清洗统一推荐写法，务必记得带 encoding="utf-8"！',
+      related: ['tell()', 'seek()', 'readlines()']
+    },
+    {
+      term: '字典',
+      aliases: ['dict'],
+      en: 'Dictionary {key: value}',
+      category: '容器与推导式',
+      plain: '按「键: 值」成对存储数据的容器（用花括号 {k: v}）。查找极快，d.get(k, 默认值) 查不到不会报错也不会修改字典。',
+      analogy: '真正的通讯录：按姓名（键）秒查手机号（值）。',
+      exam: '选择第 12 题（format(**d1)）、第 27 题（d.get 不增键）、第 31 题（字典存 lambda）必考！',
+      related: ['集合', 'format()', 'lambda']
+    },
+    {
+      term: '集合',
+      aliases: ['set'],
+      en: 'Set {a, b, c}',
+      category: '容器与推导式',
+      plain: '无序且自动去重的容器（用花括号 {1, 2, 3}，空集合必须写 set() 不能写 {}）。支持交集 &、并集 |、差集 -。',
+      analogy: '一个不收重复卡片的收纳袋，同样的元素塞十次也只留一份。',
+      exam: '选择第 30 题（a & b 求交集）+ 编程第 8 题（集合推导式找无重复数对）必考！',
+      related: ['字典', '列表推导式']
     }
   ];
 

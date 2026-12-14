@@ -170,6 +170,26 @@
       analogy: '进考场前给黑板拍了张照片，整个考试期间只看自己这张照片，黑板后面怎么改都看不到。',
       exam: 'PostgreSQL 的 RR 避免脏读、不可重复读和幻读（第 31、44 题 + 简答 9）！',
       related: ['READ COMMITTED', 'ACID']
+    },
+    {
+      term: 'EXISTS',
+      aliases: ['NOT EXISTS'],
+      en: 'EXISTS / NOT EXISTS Correlated Subquery',
+      category: '基础与查询',
+      plain: '用来判断子查询是否能找到至少 1 条匹配记录：找到就返回 TRUE（EXISTS 成立），一行都找不到则 NOT EXISTS 成立。',
+      analogy: '拿一张客户名单逐个去订单本里翻：只要翻到一笔订单就打勾（EXISTS），整本翻完一条没有就划给「从未下单」（NOT EXISTS）。',
+      exam: 'SQL 编程第 25、27 题必考：WHERE [NOT] EXISTS (SELECT 1 FROM orders o WHERE o.cust_id = c.cust_id)。',
+      related: ['NULL', 'COALESCE']
+    },
+    {
+      term: '索引',
+      aliases: ['INDEX', 'B-Tree'],
+      en: 'CREATE INDEX (B-Tree Index)',
+      category: '事务与并发',
+      plain: '给表里的某列建立类似「书本目录」的快速查找结构（PostgreSQL 默认 B-Tree），查数据不用从第一行扫到最后一行。',
+      analogy: '查新华字典先翻拼音目录直接定位页码，不用一页页从头翻到底（全表扫描）。',
+      exam: 'SQL 第 30 题必背：CREATE INDEX idx_orders_cust ON orders(cust_id); PG 不会自动给外键建索引，手工建索引可加速 JOIN、WHERE 与外键检查！',
+      related: ['复合主键', '视图']
     }
   ];
 

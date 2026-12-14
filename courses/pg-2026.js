@@ -250,9 +250,14 @@
       {
         id: 'pg2',
         title: '第 2 讲：NULL 陷阱、SQL 执行顺序与关系代数',
-        summary: 'IS NULL、COUNT(*) vs COUNT(列)、7步执行顺序、WHERE vs HAVING、关系代数 π/σ/×',
-        scoreHint: '12道高频选择',
+        summary: 'SQL 最简增删改查骨架、IS NULL、COUNT(*) vs COUNT(列)、7步执行顺序、WHERE vs HAVING、关系代数 π/σ/×',
+        scoreHint: '12道高频选择 + 基础SQL',
         blocks: [
+          {
+            type: 'callout', style: 'analogy',
+            title: '🌱 零基础 1 分钟速通：SQL 增删改查 5 句最简骨架',
+            text: '做 30 道 SQL 编程题前，先认熟这 5 句基本句型（全大写是关键字，小写是表名/列名）：<br>• <strong>查与筛</strong>：<code>SELECT 列名 FROM 表名 WHERE 条件 ORDER BY 列 DESC LIMIT 3;</code><br>• <strong>范围与模糊</strong>：<code>price BETWEEN 60 AND 100</code>（含两端）；<code>author LIKE \'王%\'</code>（姓王）、<code>address LIKE \'%思明区%\'</code>（包含思明区）。<br>• <strong>改与删</strong>：<code>UPDATE 表 SET 列 = 新值 WHERE 条件;</code> ｜ <code>DELETE FROM 表 WHERE 条件;</code><br>• <strong>批量插入</strong>：<code>INSERT INTO 目标表(列1, 列2) SELECT 列1, 列2 FROM 源表 WHERE 条件;</code>（编程第 14 题！）'
+          },
           { type: 'svg', title: 'SQL 真正的逻辑执行顺序（背死这 7 步，秒杀 6 道选择题！）', svg: SVG.sqlOrder },
           { type: 'heading', text: '1. NULL 与聚合函数 4 大铁律' },
           {
@@ -290,6 +295,19 @@
           {
             type: 'code', runnable: true,
             code: '-- 编程第 4 题示例：查每位客户姓名和订单数（无订单显示 0）\nSELECT c.cust_name, COUNT(o.order_id) AS order_count\nFROM customer c\nLEFT JOIN orders o ON c.cust_id = o.cust_id\nGROUP BY c.cust_id, c.cust_name\nORDER BY order_count DESC;'
+          },
+          { type: 'heading', text: '2. 子查询（标量 / IN）与 {{EXISTS}} / NOT EXISTS（SQL 第 10、18、25、27、28 题！）' },
+          {
+            type: 'list',
+            items: [
+              '<strong>标量子查询（套在比较符右边）：</strong>先算出一个数字（如全店均价），再拿它筛选。写法：<code>WHERE total > (SELECT AVG(total) FROM orders)</code>（编程第 10、18 题）。',
+              '<strong>多层 <code>IN</code> 子查询（从最里层往外倒推）：</strong>比如查买过某本书的客户（第 28 题）：<code>order_item</code> 找 <code>order_id</code> → <code>orders</code> 找 <code>cust_id</code> → <code>customer</code> 查姓名电话！',
+              '<strong><code>{{EXISTS}}</code> / <code>NOT EXISTS</code> 相关子查询（第 25、27 题）：</strong>把外层表每行拿进来问一句「在子表里能不能找到匹配记录？」——找到至少 1 行 <code>EXISTS</code> 就为真，一行都找不到 <code>NOT EXISTS</code> 为真！标准写法：<code>WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.cust_id = c.cust_id)</code>。'
+            ]
+          },
+          {
+            type: 'code', runnable: true,
+            code: '-- 编程第 27 题示例：用 NOT EXISTS 找出从未下过单的客户（结果应为 C005 陈七）\nSELECT c.cust_name, c.phone\nFROM customer c\nWHERE NOT EXISTS (\n    SELECT 1 FROM orders o WHERE o.cust_id = c.cust_id\n);'
           }
         ]
       },
@@ -340,6 +358,18 @@
             type: 'callout', style: 'exam',
             title: '🎯 LANGUAGE sql vs LANGUAGE plpgsql（选择第 30 题）',
             text: '• <code>LANGUAGE sql</code> 轻量级，PostgreSQL 优化器可以对它进行<strong>内联优化</strong>（把函数体直接嵌进外层 SQL 一起优化）。<br>• <code>LANGUAGE plpgsql</code> 支持 <code>DECLARE</code> 变量、<code>IF/LOOP</code> 分支循环和异常处理（编程第 20、21 题要求用它！）。'
+          },
+          { type: 'heading', text: '2. 必背 plpgsql 函数模板（SQL 第 20、21 题直接套！）' },
+          {
+            type: 'list',
+            items: [
+              '<strong>死记 6 段骨架：</strong><code>CREATE OR REPLACE FUNCTION 函数名(参数)</code> → <code>RETURNS 类型 AS $$</code> → <code>DECLARE 局部变量;</code> → <code>BEGIN SELECT COALESCE(SUM(...), 0) INTO 局部变量 FROM ... WHERE ...;</code> → <code>RETURN 局部变量;</code> → <code>END; $$ LANGUAGE plpgsql;</code>',
+              '<strong>避坑：</strong>变量名（如 <code>v_sales</code>）和参数名（如 <code>p_isbn</code>）加前缀 <code>v_ / p_</code>，避免和表字段重名！'
+            ]
+          },
+          {
+            type: 'code', runnable: true,
+            code: '-- 编程第 20 题标准模板：统计某本书的累计销量\nCREATE OR REPLACE FUNCTION get_book_sales(p_isbn VARCHAR)\nRETURNS INT AS $$\nDECLARE\n    v_sales INT;\nBEGIN\n    SELECT COALESCE(SUM(buy_num), 0)\n    INTO v_sales\n    FROM order_item\n    WHERE isbn = p_isbn;\n    RETURN v_sales;\nEND;\n$$ LANGUAGE plpgsql;\n\nSELECT get_book_sales(\'9787115520793\') AS 实战销量, get_book_sales(\'9787115500001\') AS 未售销量;'
           }
         ]
       },
@@ -380,6 +410,15 @@
             type: 'callout', style: 'exam',
             title: '🎯 考场必背对比（另一事务修改同一行并提交后）',
             text: '• <strong><code>{{READ COMMITTED}}</code>（PostgreSQL 默认隔离级别）：</strong>每条 SQL 语句各自拍一张最新快照 → 第 2 次读会看到别人<strong>刚提交的新值</strong>（两次读的结果<strong>不同</strong>，存在不可重复读）。<br>• <strong><code>{{REPEATABLE READ}}</code>（可重复读）：</strong>整个事务开始时拍一张固定快照 → 整个事务期间多次读同一行结果<strong>完全一致</strong>（看不到别人后提交的修改）；且 PostgreSQL 的 RR 基于 MVCC 快照，同时避免了<strong>脏读、不可重复读和幻读</strong>！（但仍可能存在写偏斜异常，需 <code>SERIALIZABLE</code> 才避免所有并发异常）。'
+          },
+          { type: 'heading', text: '3. {{索引}}（INDEX）与外键建索引理由（SQL 第 30 题必背！）' },
+          {
+            type: 'list',
+            items: [
+              '<strong>建索引语法：</strong><code>CREATE INDEX 索引名 ON 表名(列名);</code>（例：<code>CREATE INDEX idx_orders_cust ON orders(cust_id);</code>，默认建 <strong>B-Tree 索引</strong>）。',
+              '<strong>为什么给外键 <code>orders.cust_id</code> 建索引？（第 30 题注释踩分 3 点）：</strong><br>① <code>cust_id</code> 是外键，高频用于与 <code>customer</code> 表的 <code>JOIN</code> 连接、按客户 <code>WHERE</code> 筛选和 <code>GROUP BY</code> 分组；<br>② <strong>PostgreSQL 不会自动为外键列创建索引</strong>（只会给主键和 UNIQUE 自动建）；<br>③ 手工建索引可避免全表扫描，同时加速父表删除记录时的外键完整性检查。',
+              '<strong>三级权限授权速览（配简答 #2）：</strong><code>GRANT CONNECT ON DATABASE 库名 TO 角色;</code> → <code>GRANT USAGE ON SCHEMA public TO 角色;</code> → <code>GRANT SELECT ON TABLE 表名 TO 角色;</code>（撤权把 <code>GRANT ... TO</code> 换成 <code>REVOKE ... FROM</code>）。'
+            ]
           }
         ]
       }
@@ -502,6 +541,20 @@
             <tr><td>触发器</td><td>BEFORE 可改 NEW / <code>RETURN NULL</code> 拦截；INSERT 时 OLD=NULL，DELETE 时 NEW=NULL</td></tr>
             <tr><td>隔离级别</td><td>PG 默认 <code>READ COMMITTED</code>；<code>REPEATABLE READ</code> 避免脏读+不可重复读+幻读</td></tr>
             <tr><td>关系代数</td><td>投影 <code>π</code>=选列；选择 <code>σ</code>=选行；笛卡尔积 <code>R×S</code>=<code>m×n</code> 行</td></tr>
+          </tbody>
+        </table></div>`
+      },
+      {
+        title: '⚡ 3. 30 道 SQL 编程题浓缩 6 大万能句型（考前 5 分钟速扫）',
+        html: `<div class="table-wrap"><table>
+          <thead><tr><th>题型</th><th>直接照抄的万能骨架</th></tr></thead>
+          <tbody>
+            <tr><td>① 范围/模糊/月份</td><td><code>WHERE price BETWEEN 60 AND 100</code> ｜ <code>LIKE '王%'</code> ｜ <code>EXTRACT(MONTH FROM order_time) = 3</code></td></tr>
+            <tr><td>② 含 0 统计（高频）</td><td><code>LEFT JOIN ... GROUP BY 主键, 名称</code> + <code>COUNT(右表主键)</code> / <code>COALESCE(SUM(...), 0)</code></td></tr>
+            <tr><td>③ 等级标签</td><td><code>CASE WHEN x &gt;= 150 THEN '大额' WHEN x &gt;= 100 THEN '中额' ELSE '小额' END AS 别名</code></td></tr>
+            <tr><td>④ 子查询 / EXISTS</td><td><code>WHERE price &gt; (SELECT AVG(price) FROM book)</code> ｜ <code>WHERE [NOT] EXISTS (SELECT 1 FROM orders o WHERE o.cust_id=c.cust_id)</code></td></tr>
+            <tr><td>⑤ 改删回执 / 冲突更新</td><td><code>UPDATE/DELETE ... RETURNING ...</code> ｜ <code>INSERT ... ON CONFLICT (order_id, isbn) DO UPDATE SET ...</code></td></tr>
+            <tr><td>⑥ 视图/函数/触发器/索引</td><td><code>CREATE OR REPLACE VIEW v AS ...</code> ｜ <code>RETURNS INT AS $$ ... $$ LANGUAGE plpgsql;</code> ｜ <code>CREATE INDEX idx ON 表(列);</code></td></tr>
           </tbody>
         </table></div>`
       }

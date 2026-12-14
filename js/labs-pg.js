@@ -375,7 +375,7 @@
     {
       id: 26, cat: '3.视图与DML特色', title: '第 26 题：DELETE 低于 100 元订单 + RETURNING',
       prompt: '写一条 DELETE 语句，删除总金额低于 100 元的订单，并用 RETURNING 返回被删除的订单号和金额。',
-      hint: 'DELETE FROM orders WHERE total < 100 RETURNING order_id, total;',
+      hint: 'DELETE FROM orders WHERE total < 100 RETURNING order_id, total;（提示：本运行室已为明细表开启 ON DELETE CASCADE 方便演练；若在电脑本地用 init_exam_bookstore.sql 跑，需先删 order_item 中对应子行，考试按单条标准 SQL 写即可）',
       starter: 'DELETE FROM orders\nWHERE ...\nRETURNING ...;',
       solution: 'DELETE FROM orders\nWHERE total < 100\nRETURNING order_id, total;',
       checks: [
@@ -441,7 +441,7 @@
     var cur = filtered.find(function (p) { return p.id === activeSqlId; }) || filtered[0];
     activeSqlId = cur.id;
 
-    var curSql = savedSql[cur.id] != null ? savedSql[cur.id] : cur.solution;
+    var curSql = savedSql[cur.id] != null ? savedSql[cur.id] : cur.starter;
     var statusText = pgStatus === 'ready'
       ? '🟢 真实 PostgreSQL (PGlite) 引擎已就绪（每次运行自动重置干净 4 表数据）'
       : (pgStatus === 'offline'
@@ -478,8 +478,8 @@
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 6px;flex-wrap:wrap;">' +
           '<strong style="font-size:13.5px;">🗄️ PostgreSQL 代码区（可编辑运行）：</strong>' +
           '<div style="display:flex;gap:6px;">' +
-            '<button type="button" class="mini-btn" id="btn-pg-starter">📝 载入框架</button>' +
-            '<button type="button" class="mini-btn" id="btn-pg-sol">✨ 满分答案</button>' +
+            '<button type="button" class="mini-btn" id="btn-pg-starter">📝 重置框架</button>' +
+            '<button type="button" class="mini-btn" id="btn-pg-sol">✨ 偷看满分答案</button>' +
           '</div>' +
         '</div>' +
         '<textarea id="pg-sql-editor" class="code-editor" spellcheck="false">' + esc(curSql) + '</textarea>' +

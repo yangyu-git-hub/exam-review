@@ -39,12 +39,12 @@
         type: 'mcq',
         prompt: '分组交换的核心转发方式以及现代互联网前身分别是？',
         options: [
-          '独占线路 + Ethernet',
           '存储转发 + ARPANET',
+          '独占线路 + Ethernet',
           '电路交换 + ARPANET',
           '广播转发 + ATM'
         ],
-        answer: 1,
+        answer: 0,
         explain: 'ARPANET 是早期最具代表性的分组交换网络，路由器对每个分组采用「存储转发」，无需提前独占整条线路。'
       }
     ],
@@ -77,8 +77,8 @@
         id: 'nd-l2-4',
         type: 'mcq',
         prompt: '数据包在路由器输出队列中等待被发送出去所耗费的时间，属于四类时延中的哪一种？',
-        options: ['处理时延', '排队时延', '发送时延', '传播时延'],
-        answer: 1,
+        options: ['处理时延', '发送时延', '排队时延', '传播时延'],
+        answer: 2,
         explain: '在输入/输出队列里排队等待处理或发送的时间就是「排队时延」。'
       }
     ],
@@ -103,16 +103,16 @@
       {
         id: 'nd-l3-3',
         type: 'tf',
-        prompt: '现代全双工交换式以太网仍必须运行 CSMA/CD 碰撞检测，并且只要用了 CRC 检错就实现了可靠传输。',
-        answer: false,
-        explain: '两处全错！① 全双工交换机每个端口独立冲突域，无需 CSMA/CD；② CRC 只能检错丢帧，不能纠错重传，不算可靠传输。'
+        prompt: '现代全双工交换式以太网无需运行 CSMA/CD 碰撞检测，且交换机每个端口各自划分独立冲突域。',
+        answer: true,
+        explain: '完全正确！全双工交换机每个端口都是独立冲突域，不会发生碰撞，因此无需 CSMA/CD（注意：单独用 CRC 检错仍不算可靠传输）。'
       },
       {
         id: 'nd-l3-4',
         type: 'mcq',
         prompt: '采用 5 位二进制对帧编号（k = 5），使用选择重传协议（SR）时，发送窗口最大可设为多少？',
-        options: ['15', '16', '31', '32'],
-        answer: 1,
+        options: ['15', '32', '31', '16'],
+        answer: 3,
         explain: 'SR 发送窗口上限 = 2^(k−1) = 2^4 = 16（若是 GBN 才是 2^5 − 1 = 31）。'
       }
     ],
@@ -147,11 +147,11 @@
         prompt: '路由器查表时发现多条路由都能匹配目的 IP，按什么原则选路？且数据包每经过一台路由器 TTL 会怎样？',
         options: [
           '最短前缀匹配；TTL 加 1',
-          '最长前缀匹配；TTL 减 1，为 0 时丢弃',
           '随机匹配；TTL 保持不变',
+          '最长前缀匹配；TTL 减 1，为 0 时丢弃',
           '最长前缀匹配；TTL 减 2'
         ],
-        answer: 1,
+        answer: 2,
         explain: '路由器严格执行「最长前缀匹配」（掩码越长越精确），并且每经一跳 TTL 减 1，减到 0 立刻丢弃以防死循环。'
       }
     ],
@@ -186,11 +186,11 @@
         prompt: '无本地缓存的 HTTP/1.1 浏览器打开一个新网页时，正确的协议先后顺序是？',
         options: [
           'TCP 三次握手 → DNS 解析 → HTTP 请求响应',
-          'DNS 解析 → TCP 三次握手 → HTTP 请求响应',
+          'DHCP 分配 → HTTP 响应 → DNS 解析',
           'HTTP 请求 → DNS 解析 → TCP 握手',
-          'DHCP 分配 → HTTP 响应 → DNS 解析'
+          'DNS 解析 → TCP 三次握手 → HTTP 请求响应'
         ],
-        answer: 1,
+        answer: 3,
         explain: '必须先靠 DNS 把域名翻译成 IP，再通过 TCP 三次握手建立可靠连接，最后才能发 HTTP 请求并收响应。'
       }
     ],
@@ -215,21 +215,21 @@
       {
         id: 'nd-l6-3',
         type: 'tf',
-        prompt: '收到起始序号 seq = 450、长度 60 字节的按序 TCP 数据段后，接收方返回的确认号 ACK 应为 509。',
-        answer: false,
-        explain: '注意公式！这 60 字节编号是 450~509，确认号 ACK 表示「下一个期待收到的字节序号」，所以 ACK = 450 + 60 = 510！'
+        prompt: '按序收到起始序号 seq = 450、长度 60 字节的普通 TCP 数据段后，接收方返回的确认号 ACK 应为 510。',
+        answer: true,
+        explain: '正确！这 60 字节编号为 450~509，确认号 ACK 表示「下一个期待收到的字节序号」，即 ACK = 450 + 60 = 510！'
       },
       {
         id: 'nd-l6-4',
         type: 'mcq',
         prompt: '按本课程课堂整轮模型，超时后新门限 ssthresh = 5、cwnd = 1，接下来连续 4 轮的 cwnd 变化依次为？',
         options: [
-          '1 → 2 → 4 → 5 → 6',
           '1 → 2 → 4 → 8 → 9',
+          '1 → 2 → 4 → 5 → 6',
           '1 → 2 → 3 → 4 → 5',
           '1 → 4 → 8 → 16 → 17'
         ],
-        answer: 1,
+        answer: 0,
         explain: '讲义特别规定：cwnd < ssthresh 时整轮翻倍且允许跨过阈值！4 < 5 整轮翻倍得 8，下一轮因 8 ≥ 5 进入拥塞避免 +1 得 9。'
       }
     ],
@@ -254,9 +254,9 @@
       {
         id: 'nd-l7-3',
         type: 'tf',
-        prompt: '拒绝服务攻击（DoS）的核心目标是窃取机密数据，从而破坏网络信息的机密性。',
-        answer: false,
-        explain: '错！DoS 的核心是耗尽带宽、CPU、内存或连接资源，让正常用户无法访问，破坏的是服务的「可用性」！'
+        prompt: 'HTTPS 通常先用非对称加密机制完成身份认证或协商会话密钥，再用对称加密（如 AES）保护后续大量应用数据。',
+        answer: true,
+        explain: '完全正确！非对称管安全认证与传钥匙，对称加密（AES）管高速加密海量网页数据，强强联手。'
       },
       {
         id: 'nd-l7-4',
@@ -330,9 +330,9 @@
       {
         id: 'pd-p2-3',
         type: 'tf',
-        prompt: '"a,,b,".split(",") 会自动忽略空字符串，结果是 [\'a\', \'b\']。',
-        answer: false,
-        explain: '只有不传参的 split() 才合并空白！一旦显式指定分隔符 ","，每个逗号两侧都要切开，结果是 [\'a\', \'\', \'b\', \'\']！'
+        prompt: '执行 "a,,b,".split(",") 时，每个逗号两侧都会切开并保留空字符串，结果是 [\'a\', \'\', \'b\', \'\']。',
+        answer: true,
+        explain: '完全正确！只有不传参的 split() 才合并连续空白；一旦显式指定分隔符 ","，3 个逗号必切出 4 份（含空串 ""）！'
       },
       {
         id: 'pd-p2-4',
@@ -372,8 +372,8 @@
         id: 'pd-p3-4',
         type: 'mcq',
         prompt: '列表推导式 [x*x for x in range(6) if x % 2 == 1] 的结果是？',
-        options: ['[0, 4, 16]', '[1, 9, 25]', '[1, 4, 9, 16, 25]', '[1, 3, 5]'],
-        answer: 1,
+        options: ['[0, 4, 16]', '[1, 3, 5]', '[1, 4, 9, 16, 25]', '[1, 9, 25]'],
+        answer: 3,
         explain: '先从 range(6)（0~5）中筛出奇数 1, 3, 5，再分别平方得到 [1, 9, 25]。'
       }
     ],
@@ -398,16 +398,16 @@
       {
         id: 'pd-p4-3',
         type: 'tf',
-        prompt: '对于 def add(v, lst=[]): lst.append(v); return lst，每次不传 lst 调用 add() 时，都会重新创建一个全新的空列表。',
-        answer: false,
-        explain: '期末头号大坑！默认可变对象 [] 只在函数定义时创建一次，后续不传参调用会不断往同一个列表里累积！'
+        prompt: '将默认参数写成 items=None 并在函数内写 if items is None: items = []，可以避免多次调用共用同一个默认列表。',
+        answer: true,
+        explain: '完全正确！这就是修复可变默认参数 [] 陷阱的标准安全写法，每次调用都会创建全新的空列表。'
       },
       {
         id: 'pd-p4-4',
         type: 'mcq',
         prompt: '已知 def f(a, b=2, *args): return a + b + sum(args)，调用 f(1, 3, 4, 5) 的结果是？',
-        options: ['11', '13', '15', '报错 TypeError'],
-        answer: 1,
+        options: ['13', '11', '15', '报错 TypeError'],
+        answer: 0,
         explain: '位置依次对应：a=1，b=3（覆盖默认值 2），多余的 4 和 5 打包为 args=(4, 5)，总和 = 1+3+9 = 13。'
       }
     ],
@@ -500,16 +500,16 @@
       {
         id: 'pd-p7-3',
         type: 'tf',
-        prompt: '在循环里执行 continue 时，不会消耗当前这一轮的循环次数。',
-        answer: false,
-        explain: '错！continue 只是跳过本轮剩下的代码，立刻开始下一轮迭代，本轮依然消耗了一次循环。'
+        prompt: '在 for 循环中执行 continue 会跳过本轮剩余代码并直接进入下一轮，但本轮依然消耗一次循环次数。',
+        answer: true,
+        explain: '完全正确！编程第 19–21 题（有限次密码/猜数验证）里，输入非法提示后用 continue 依然会占掉一次机会！'
       },
       {
         id: 'pd-p7-4',
         type: 'mcq',
         prompt: '执行 count = 0; for i in range(3): for j in range(i): count += 1 后，count 的值是？',
-        options: ['2', '3', '6', '9'],
-        answer: 1,
+        options: ['2', '9', '6', '3'],
+        answer: 3,
         explain: 'i=0 时内层 0 次，i=1 时 1 次，i=2 时 2 次，累计 0 + 1 + 2 = 3。'
       }
     ]
@@ -546,12 +546,12 @@
         type: 'mcq',
         prompt: 'ER 图转关系模式时，两个实体之间的 M:N（多对多）联系应该如何处理？',
         options: [
-          '把任意一方主键塞进另一张表即可',
           '单独建一张中间关联表，以双方主键组合为复合主键，并带上联系属性',
+          '把任意一方主键塞进另一张表即可',
           '把两张表强行合并成一张大表',
           '不需要设置任何外键'
         ],
-        answer: 1,
+        answer: 0,
         explain: '1:N 把 1 方主键塞给 N 方当外键；M:N 必须拆出中间表（如订单明细），复合主键 + 联系属性（如数量）。'
       }
     ],
@@ -576,9 +576,9 @@
       {
         id: 'gd-pg2-3',
         type: 'tf',
-        prompt: '在 SQL 逻辑执行顺序中，WHERE 在 GROUP BY 之后执行，因此可以在 WHERE 子句里直接使用 SUM() 等聚合函数。',
-        answer: false,
-        explain: '错！执行顺序是 FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT。WHERE 在分组前过滤行，聚合条件必须写在 HAVING 里！'
+        prompt: '在 SQL 逻辑执行顺序中，WHERE 在 SELECT 之前执行，因此不能在 WHERE 里直接使用 SELECT 定义的列别名。',
+        answer: true,
+        explain: '完全正确！执行顺序为 FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT；WHERE 早于 SELECT，所以不能用列别名（ORDER BY 可以）。'
       },
       {
         id: 'gd-pg2-4',
@@ -586,11 +586,11 @@
         prompt: '使用 GROUP BY 分组查询时，SELECT 列表中出现的非聚合普通列必须满足什么规则？',
         options: [
           '可以任意写任何列',
-          '必须全部出现在 GROUP BY 子句中，否则报错',
           '只能写主键，不能写姓名等文本列',
+          '必须全部出现在 GROUP BY 子句中，否则报错',
           '必须加 DISTINCT 才能运行'
         ],
-        answer: 1,
+        answer: 2,
         explain: 'GROUP BY 铁律（选择 12/37 必考）：SELECT 中的普通列必须全部写在 GROUP BY 里，否则直接报错！'
       }
     ],
@@ -624,13 +624,13 @@
         type: 'mcq',
         prompt: '下面哪段 SQL 能正确返回每位客户的总消费金额（没下过单的客户显示 0）？',
         options: [
-          'SELECT c.cust_name, SUM(o.total_amount) FROM customer c INNER JOIN orders o ON c.cust_id=o.cust_id GROUP BY c.cust_id, c.cust_name;',
-          'SELECT c.cust_name, COALESCE(SUM(o.total_amount), 0) FROM customer c LEFT JOIN orders o ON c.cust_id=o.cust_id GROUP BY c.cust_id, c.cust_name;',
+          'SELECT c.cust_name, SUM(o.total) FROM customer c INNER JOIN orders o ON c.cust_id=o.cust_id GROUP BY c.cust_id, c.cust_name;',
           'SELECT c.cust_name, COUNT(*) FROM customer c LEFT JOIN orders o ON c.cust_id=o.cust_id GROUP BY c.cust_name;',
-          'SELECT c.cust_name, SUM(o.total_amount) FROM customer c FULL JOIN orders o ON c.cust_id=o.cust_id;'
+          'SELECT c.cust_name, SUM(o.total) FROM customer c FULL JOIN orders o ON c.cust_id=o.cust_id;',
+          'SELECT c.cust_name, COALESCE(SUM(o.total), 0) FROM customer c LEFT JOIN orders o ON c.cust_id=o.cust_id GROUP BY c.cust_id, c.cust_name;'
         ],
-        answer: 1,
-        explain: 'LEFT JOIN 保留无订单客户 + COALESCE(SUM(...), 0) 把 NULL 转为 0 + GROUP BY 包含全部非聚合列！'
+        answer: 3,
+        explain: 'LEFT JOIN 保留无订单客户 + COALESCE(SUM(o.total), 0) 把 NULL 转为 0 + GROUP BY 包含全部非聚合列！注意 orders 表总金额列名为 total。'
       }
     ],
 
@@ -693,9 +693,9 @@
       {
         id: 'gd-pg5-3',
         type: 'tf',
-        prompt: '在 PostgreSQL 的自定义函数（FUNCTION）体内，可以直接编写 COMMIT 和 ROLLBACK 来分阶段提交事务。',
-        answer: false,
-        explain: '错！函数（FUNCTION）内不允许执行事务控制语句，只有存储过程（PROCEDURE）才支持内部 COMMIT/ROLLBACK！'
+        prompt: 'PostgreSQL 存储过程（PROCEDURE）相比函数（FUNCTION）的核心优势是可以在内部执行 COMMIT / ROLLBACK 事务控制。',
+        answer: true,
+        explain: '完全正确！PROCEDURE 用 CALL 调用、无返回值、内部可 COMMIT/ROLLBACK；FUNCTION 必须有返回值、用 SELECT 调用且禁止内部事务控制。'
       },
       {
         id: 'gd-pg5-4',
@@ -703,11 +703,11 @@
         prompt: '要执行一个名为 proc_checkout 的存储过程并传入参数 1001，正确的调用语句是？',
         options: [
           'SELECT proc_checkout(1001);',
-          'CALL proc_checkout(1001);',
           'RUN proc_checkout(1001);',
-          'EXEC proc_checkout 1001;'
+          'EXEC proc_checkout 1001;',
+          'CALL proc_checkout(1001);'
         ],
-        answer: 1,
+        answer: 3,
         explain: '函数用 SELECT 调用，存储过程必须用 CALL 调用！'
       }
     ],
@@ -724,10 +724,10 @@
       {
         id: 'gd-pg6-2',
         type: 'cloze',
-        prompt: '在 BEFORE 行级触发器中，返回 {{0}} 表示继续执行并应用修改，返回 {{1}} 表示静默取消本次行操作；INSERT 触发器中 OLD 的值是 {{2}}。',
-        answers: ['NEW', 'NULL', 'NULL'],
-        distractors: ['OLD', 'FALSE'],
-        explain: '简答 #6 + #7 双杀！BEFORE 中 RETURN NEW 放行、RETURN NULL 拦截；INSERT 前无旧行所以 OLD 为 NULL。'
+        prompt: '在 BEFORE 行级触发器中，返回 {{0}} 表示放行并应用修改，返回 {{1}} 表示静默拦截当前行操作；在 DELETE 触发器中，有效的是 {{2}} 记录（NEW 为 NULL）。',
+        answers: ['NEW', 'NULL', 'OLD'],
+        distractors: ['FALSE', 'TG_OP'],
+        explain: 'BEFORE 中 RETURN NEW 放行、RETURN NULL 拦截；INSERT 中 NEW 有效/OLD 为 NULL，DELETE 中 OLD 有效/NEW 为 NULL！'
       },
       {
         id: 'gd-pg6-3',
@@ -766,21 +766,21 @@
       {
         id: 'gd-pg7-3',
         type: 'tf',
-        prompt: '在 PostgreSQL 中，只要给某个角色授予了某张表的 SELECT 权限，即便没有该表所在 Schema 的 USAGE 权限，也能直接查表。',
-        answer: false,
-        explain: '错！PG 遵循「数据库 CONNECT → 模式 Schema USAGE → 表/对象权限」三级权限层级，缺 Schema USAGE 照样无权访问！'
+        prompt: 'PostgreSQL 不会自动为外键列创建索引，手工给 orders(cust_id) 创建索引可加速 JOIN 连接与按客户筛选。',
+        answer: true,
+        explain: '完全正确！PostgreSQL 只给主键和 UNIQUE 自动建索引，外键列需要手工 CREATE INDEX（SQL 第 30 题核心理由）！'
       },
       {
         id: 'gd-pg7-4',
         type: 'mcq',
         prompt: '在 READ COMMITTED 隔离级别下，事务 A 两次读取同一行；期间事务 B 修改了该行并 COMMIT，事务 A 第二次读到的是？',
         options: [
-          '事务 A 开始前的旧值',
           '事务 B 刚刚提交的新值（两次结果不同）',
+          '事务 A 开始前的旧值',
           '报错串行化冲突',
           '永远返回 NULL'
         ],
-        answer: 1,
+        answer: 0,
         explain: 'READ COMMITTED 每条语句各自拍最新快照，所以第二次读会看到已提交的新值（存在不可重复读）。'
       }
     ]

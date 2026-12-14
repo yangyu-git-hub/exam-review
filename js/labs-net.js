@@ -803,7 +803,9 @@
       var utilPct = (maxThr / wCur.bwMbps) * 100;
 
       var pts = simulateCwnd(initTh, toCwnd, rounds, ccMode);
-      var hideStart = quizMode ? 10 : 0;
+      var timeoutPt = pts.find(function (p) { return p.timeout; });
+      var dynamicHide = timeoutPt ? Math.min(rounds, timeoutPt.round + 1) : Math.min(rounds, 10);
+      var hideStart = quizMode ? dynamicHide : 0;
 
       stage.innerHTML =
         // 第一部分：TCP 窗口上限与利用率
@@ -849,11 +851,11 @@
           '</div>' +
           '<div class="diagram-box" style="margin-top:6px;">' + renderCwndSvg(pts, hideStart) + '</div>' +
           '<div class="btn-row">' +
-            '<button type="button" class="btn btn-sm ' + (quizMode ? 'btn-primary' : 'btn-outline') + '" id="btn-cc-quiz">' + (quizMode ? '👀 退出自测显示全部' : '🧠 遮住第10轮以后自测！') + '</button>' +
+            '<button type="button" class="btn btn-sm ' + (quizMode ? 'btn-primary' : 'btn-outline') + '" id="btn-cc-quiz">' + (quizMode ? '👀 退出自测显示全部' : '🧠 遮住超时后（第' + dynamicHide + '轮起）自测！') + '</button>' +
           '</div>' +
           (quizMode ? (
-            '<div class="mt-12"><div class="muted" style="margin-bottom:6px;">请按当前规则，写出第 10～' + rounds + ' 轮的 cwnd（用逗号或空格隔开）：</div>' +
-            '<input class="text-input" id="in-cc-seq" placeholder="例如：1, 2, 4, 8, 9" />' +
+            '<div class="mt-12"><div class="muted" style="margin-bottom:6px;">请按当前规则，写出第 ' + dynamicHide + '～' + rounds + ' 轮的 cwnd（用逗号或空格隔开）：</div>' +
+            '<input class="text-input" id="in-cc-seq" placeholder="例如：1, 2, 4, ..." />' +
             '<button type="button" class="btn btn-primary btn-sm mt-8" id="btn-cc-check-seq">✅ 核对我的轮次序列</button>' +
             '<div id="cc-seq-fb" class="mt-8"></div></div>'
           ) : (

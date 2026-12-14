@@ -539,6 +539,11 @@
               '<strong>IPv6 压缩两法则：</strong>① 每组开头的<strong>前导零可省略</strong>（如 <code>002A</code> → <code>2A</code>）；② 连续的全零组可用<strong>一次双冒号 <code>::</code></strong> 压缩（整个地址中 <code>::</code> 最多只能用一次，否则算不出省了几组！）。'
             ]
           },
+          {
+            type: 'callout', style: 'analogy',
+            title: '🧮 零基础 30 秒搞懂：/27 怎么变成 255.255.255.224？（以及 /20 怎么算！）',
+            text: 'IPv4 一共 4 段、每段 8 位（8 + 8 + 8 + 8 = 32 位），每段里前 k 个 1 对应的十进制值记住这一串累加就行：<br>• 借 1~6 位依次是：<code>128 → 192 → 224 → 240 → 248 → 252</code>（每次加一半：+64, +32, +16, +8, +4）！<br>• <strong>例 1（<code>/27</code>）：</strong><code>27 = 8 + 8 + 8 + 3</code> → 前 3 段全满是 <code>255.255.255</code>，第 4 段借 3 位就是 <strong><code>224</code></strong>，块长 = <code>256 − 224 = 32</code>！<br>• <strong>例 2（课本 4-31 <code>/20</code>）：</strong><code>20 = 8 + 8 + 4</code> → 前 2 段全满是 <code>255.255</code>，第 3 段借 4 位是 <strong><code>240</code></strong>（掩码 <code>255.255.240.0</code>），所以直接在<strong>第 3 字节</strong>按块长 <code>256 − 240 = 16</code> 切块，第 4 字节网络地址写 <code>.0</code>、广播写 <code>.255</code>！'
+          },
           { type: 'svg', title: 'IPv6 两步压缩法演示', svg: SVG.ipv6Compress },
           {
             type: 'table',
@@ -773,6 +778,8 @@
           <tbody>
             <tr><td>IPv4 / IPv6 地址长度</td><td>IPv4 = <strong>32 位</strong>；IPv6 = <strong>128 位</strong>（8组×16位十六进制）</td></tr>
             <tr><td>FTP 默认端口（TCP）</td><td>控制连接 = <strong>21</strong>；主动模式数据连接 = <strong>20</strong></td></tr>
+            <tr><td>常见应用默认端口</td><td>HTTP = <strong>80</strong>；HTTPS = <strong>443</strong>；DNS = <strong>53</strong>；DHCP = 67/68；SMTP = 25</td></tr>
+            <tr><td>常见 HTTP 状态码 &amp; TCP</td><td><strong>200</strong> OK ｜ <strong>301/302</strong> 重定向 ｜ <strong>404</strong> 未找到 ｜ <strong>500</strong> 服务器错；TCP <strong>3 次握手建连、4 次挥手释放</strong></td></tr>
             <tr><td>RIP 跳数上限</td><td><strong>1–15 跳可达</strong>，<strong>16 跳不可达</strong>；每 30s 发给邻居</td></tr>
             <tr><td>OSPF 骨干区域</td><td><strong>Area 0</strong>（链路状态协议）</td></tr>
             <tr><td>滑动窗口最大发送窗口</td><td>SW = <strong>1</strong>；GBN = <strong>2^k − 1</strong>（k=5→31）；SR = <strong>2^(k−1)</strong>（k=5→16）</td></tr>
@@ -803,6 +810,17 @@
           <div><span class="cli-cmd">quit</span> &nbsp;<span class="cli-comment">→ 返回上一级视图</span></div>
           <div><span class="cli-cmd">save</span> &nbsp;<span class="cli-comment">→ 在「用户视图」保存当前配置</span></div>
         </div>`
+      },
+      {
+        title: '⚡ 5. 集线器 vs 交换机 vs 路由器（层数 / 冲突域 / 广播域）',
+        html: `<div class="table-wrap"><table>
+          <thead><tr><th>设备</th><th>工作层</th><th>隔离冲突域？</th><th>隔离广播域？</th></tr></thead>
+          <tbody>
+            <tr><td><strong>集线器 (Hub)</strong></td><td>物理层（第 1 层）</td><td>❌ 不隔离（全口 1 个冲突域）</td><td>❌ 不隔离</td></tr>
+            <tr><td><strong>{{交换机}} (Switch)</strong></td><td>数据链路层（第 2 层）</td><td>✅ <strong>隔离</strong>（每口独立冲突域）</td><td>❌ 不隔离</td></tr>
+            <tr><td><strong>{{路由器}} (Router)</strong></td><td>网络层（第 3 层）</td><td>✅ <strong>隔离</strong></td><td>✅ <strong>隔离二层广播</strong></td></tr>
+          </tbody>
+        </table></div>`
       }
     ],
 

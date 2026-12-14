@@ -217,9 +217,9 @@
     ],
 
     sprintPlan: [
-      { day: 'Day 1', tag: '基础+串', title: '看懂第 1–3 讲 + 刷选择第 1–30 题', desc: '变量命名、eval、切片尺子、format 解包、列表/元组/字典/集合与推导式，顺手跑编程题 1–9。', tab: 'lessons', target: 'p1' },
-      { day: 'Day 2', tag: '防掉坑', title: '死磕第 4–5 讲 + 刷选择第 31–46 题', desc: '彻底搞懂默认参数 [] 陷阱、lambda、yield 生成器一次性消费、模块导入，跑编程题 10–15。', tab: 'lessons', target: 'p4' },
-      { day: 'Day 3', tag: '文件+循环', title: '看懂第 6–7 讲 + 刷选择第 47–60 题', desc: 'UTF-8 中文 3 字节、tell/seek 文件指针、r+/w+/a 区别、for...else，跑完编程题 16–21！', tab: 'labs', target: 'coding' },
+      { day: 'Day 1', tag: '先搭语法', title: '看懂第 1–3 讲 + 刷选择基础/循环/字符串', desc: '先拿下变量/eval/if-for-while 基础骨架和字符串切片，顺手跑编程题 1–6！', tab: 'lessons', target: 'p1' },
+      { day: 'Day 2', tag: '容器+函数', title: '死磕第 4–5 讲 + 刷选择第 19–39 题', desc: '列表/元组/字典/集合与推导式、默认参数 [] 陷阱、lambda 与 *args，跑编程题 7–15。', tab: 'lessons', target: 'p3' },
+      { day: 'Day 3', tag: '生成+文件', title: '看懂第 6–7 讲 + 刷选择第 40–55 题', desc: 'yield 生成器一次性消费、模块导入、UTF-8 中文 3 字节、tell/seek 文件指针，跑完编程题 16–21！', tab: 'labs', target: 'coding' },
       { day: 'Day 4', tag: '全通关', title: '清空 60 题错题本 + 挖空默写 7 大编程模板', desc: '用「自动评测」把 21 道编程题逐个跑绿 PASS，背一遍速记小抄，稳拿高分！', tab: 'practice', target: 'essay' }
     ],
 
@@ -232,10 +232,15 @@
     lessons: [
       {
         id: 'p1',
-        title: '第 1 讲：变量命名、eval() 与高频运算陷阱',
-        summary: '对应选择题 1–9 题：合法变量名、is None、eval() 传字符串、整除 // 与取余 %、幂右结合、or 短路',
-        scoreHint: '选择 1–9 题',
+        title: '第 1 讲：零基础语法速通、变量命名与高频运算陷阱',
+        summary: '零基础入门铁律 + 选择题 1–9 题：input() 转数字、合法变量名、is None、eval()、// 与 %、幂右结合、or 短路',
+        scoreHint: '零基础必看 + 选择 1–9',
         blocks: [
+          {
+            type: 'callout', style: 'analogy',
+            title: '🌱 零基础 3 分钟语法速通卡（先认清这 5 条，后面代码全能看懂！）',
+            text: '1. <strong><code>{{input()}}</code> 永远返回字符串！</strong>算数学题前必须转数字：整数用 <code>int(input())</code>，小数用 <code>float(input())</code>。<br>2. <strong><code>=</code> 是赋值，<code>==</code> 才是判断相等！</strong>（写 <code>if a = 1:</code> 会直接语法报错）。<br>3. <strong>冒号 <code>:</code> + 4 空格缩进</strong>决定代码归属（<code>if / for / while / def</code> 后面必跟冒号，下一行缩进 4 格）。<br>4. <strong><code>print(x, end="")</code></strong> 可让输出不换行；默认每次 <code>print()</code> 结尾自动换行。<br>5. <strong>假值清单：</strong><code>0</code>、<code>0.0</code>、<code>""</code>（空串）、<code>[]</code>（空列表）、<code>None</code>、<code>False</code> 都当“假”看，其余都当“真”看！'
+          },
           { type: 'svg', title: '变量命名铁律 & 三大必考运算坑', svg: SVG.varOps },
           { type: 'heading', text: '1. {{eval()}} 为什么经常把零基础坑惨？' },
           {
@@ -258,8 +263,35 @@
         ]
       },
       {
+        id: 'p7',
+        title: '第 2 讲：分支循环基础、range() 与 for...else',
+        summary: '零基础先学 if/for/while！对应选择题 56–60 题 + 编程 1–6、10–12、19–21 题：range 左闭右开、continue/break、for-else',
+        scoreHint: '选择 56–60 + 编程核心',
+        blocks: [
+          {
+            type: 'callout', style: 'analogy',
+            title: '🚦 零基础先分清三大流程控制（写大题 100% 用到！）',
+            text: '• <strong>分支 <code>if / elif / else</code></strong>：按条件多选一，从上往下匹配，<strong>命中第一条后后面的 elif 全跳过</strong>（编程第 1–3 题）。<br>• <strong>计次循环 <code>for i in range(...)</code></strong>：明确知道循环次数或要遍历列表/字符串时用它（编程第 4–6、11、19–21 题）。<br>• <strong>条件循环 <code>while 条件:</code></strong>：不知道要跑几轮、只知道“满足条件就继续跑”时用它（编程第 8、10、12 题）。'
+          },
+          { type: 'svg', title: 'for / while ... else 触发机制流程图', svg: SVG.forElse },
+          {
+            type: 'list',
+            items: [
+              '<strong><code>{{range()}}</code> 永远包头不包尾：</strong><code>range(2, 8, 2)</code> 是 <code>2, 4, 6</code>（不包含 8！）；<code>range(1, 6)</code> 是 <code>1, 2, 3, 4, 5</code>。',
+              '<strong><code>{{continue}}</code> vs <code>{{break}}</code>：</strong><code>continue</code> 只跳过<strong>本次循环</strong>剩下的代码，立刻开始下一轮（而且会消耗循环次数！）；<code>break</code> 直接<strong>彻底砸碎整层循环</strong>（且不会触发 <code>else</code>）。',
+              '<strong>{{for...else}} 规则：</strong>循环正常跑完（全程没遇到 <code>break</code>）才会执行 <code>else</code>；适合做“素数判定”和“3 次密码验证全错锁定”！',
+              '<strong>嵌套循环计数（第 60 题）：</strong><code>for i in range(3): for j in range(i): count += 1</code> → <code>i=0</code> 时 0 次，<code>i=1</code> 时 1 次，<code>i=2</code> 时 2 次，总计 <code>0+1+2 = 3</code>！'
+            ]
+          },
+          {
+            type: 'code', runnable: true,
+            code: 'for n in [2, 4, 6]:\n    if n % 2 == 1:\n        print(n)\n        break\nelse:\n    print("没有奇数")'
+          }
+        ]
+      },
+      {
         id: 'p2',
-        title: '第 2 讲：字符串切片、split/strip 与 format 解包',
+        title: '第 3 讲：字符串切片、split/strip 与 format 解包',
         summary: '对应选择题 10–18 题：正负索引切片尺子、max() 比 ASCII、split(",") 空串、format(*list / **dict)',
         scoreHint: '选择 10–18 题 + 编程 4–6',
         blocks: [
@@ -270,7 +302,7 @@
             items: [
               '<strong><code>max("python")</code>：</strong>按字母表顺序（ASCII 码）找最大字符：<code>y</code> 最大，所以返回 <code>\'y\'</code>！',
               '<strong><code>{{split()}}</code> 切字符串：</strong>不传参 <code>"python programming".split()</code> 按空白切返回列表；<strong>指定逗号 <code>"a,,b,".split(",")</code> 时，每个逗号两边都要切一刀，空的地方保留 <code>""</code></strong> → <code>[\'a\', \'\', \'b\', \'\']</code>！',
-              '<strong><code>{{strip()}}</code> 与 <code>lower()</code>：</strong><code>strip()</code> 去掉首尾空格/换行，<code>lower()</code> 全变小写。',
+              '<strong><code>{{strip()}}</code> 与 <code>lower()</code> / <code>{{join()}}</code>：</strong><code>strip()</code> 去掉首尾空格/换行；<code>lower()</code> 全变小写；<code>",".join(列表)</code> 把字符串列表用逗号拼回一整串（编程第 17 题必用！）；检查纯 ASCII 数字用 <code>{{isascii()}}</code> 和 <code>{{isdigit()}}</code>（编程第 19–21 题）。',
               '<strong><code>"{:.2f}".format(3.5)</code>：</strong>保留 2 位小数（不足补 0）→ <code>"3.50"</code>。'
             ]
           },
@@ -288,7 +320,7 @@
       },
       {
         id: 'p3',
-        title: '第 3 讲：列表、元组、字典、集合与推导式',
+        title: '第 4 讲：列表、元组、字典、集合与推导式',
         summary: '对应选择题 19–30 题：pop/len嵌套、a[:]切片副本、sorted不改原表、(5,)单元素元组、集合交集&、推导式',
         scoreHint: '选择 19–30 题 + 编程 7–9',
         blocks: [
@@ -312,8 +344,8 @@
       },
       {
         id: 'p4',
-        title: '第 4 讲：函数、lambda、*args 与默认参数 [] 大坑',
-        summary: '对应选择题 31–39 题：lambda 匿名函数、默认参数 [] 累积陷阱、*args 收集多余参数、局部变量作用域',
+        title: '第 5 讲：函数、递归、lambda、*args 与默认参数 [] 大坑',
+        summary: '对应选择题 31–39 题 + 编程 13–15 题：def/return、递归两步法、lambda、默认参数 [] 陷阱、*args、局部变量',
         scoreHint: '选择 31–39 题 + 编程 13–15',
         blocks: [
           { type: 'svg', title: '期末头号必考大坑：可变默认参数 fruits=[] 内存图解', svg: SVG.defaultArgTrap },
@@ -323,7 +355,8 @@
             items: [
               '<strong>{{lambda}} 匿名函数：</strong>就是“一行迷你函数”，<code>lambda x: x+10</code> 表示给它一个 <code>x</code> 就返回 <code>x+10</code>。放进字典 <code>d[\'add\'](0)</code> 或列表 <code>lst[1](5)</code> 里直接加括号传参调用！',
               '<strong><code>{{*args}}</code> 可变位置参数：</strong>把多余的位置参数打包成一个元组。例如 <code>def f(a, b=2, *args)</code>，调用 <code>f(1, 3, 4, 5)</code> 时：<code>a=1, b=3, args=(4, 5)</code>，总和 = <code>1+3+9 = 13</code>！注意：位置参数不能写在关键字参数后面（<code>func(a=1, 2, 3)</code> 报错）。',
-              '<strong>局部变量不改全局变量：</strong>函数里直接写 <code>x = 20</code>（没写 <code>global x</code>）只是新建了局部变量，外面的 <code>x = 10</code> 纹丝不动！'
+              '<strong>局部变量不改全局变量：</strong>函数里直接写 <code>x = 20</code>（没写 <code>global x</code>）只是新建了局部变量，外面的 <code>x = 10</code> 纹丝不动！',
+              '<strong>{{递归}}函数两步法（编程第 13、15 题必考）：</strong>① 先写<strong>终止出口</strong>（如 <code>if n < 10: return n</code>），否则死循环报错；② 再把大问题拆小调用自己（如 <code>n % 10 + digit_sum(n // 10)</code>）。'
             ]
           },
           {
@@ -334,7 +367,7 @@
       },
       {
         id: 'p5',
-        title: '第 5 讲：生成器 yield 与模块导入',
+        title: '第 6 讲：生成器 yield 与模块导入',
         summary: '对应选择题 40–46 题：yield 暂停执行、next() 推进、生成器一次性消费、__all__、import as 与 from import',
         scoreHint: '选择 40–46 题',
         blocks: [
@@ -361,7 +394,7 @@
       },
       {
         id: 'p6',
-        title: '第 6 讲：文件读写模式、UTF-8 字节与指针 tell/seek',
+        title: '第 7 讲：文件读写模式、UTF-8 字节与指针 tell/seek',
         summary: '对应选择题 47–55 题 + 编程 16–18 题：w/a/r+/w+、UTF-8 汉字 3 字节、tell()、seek(0)、readlines() 含 \\n',
         scoreHint: '选择 47–55 题 + 编程 16–18',
         blocks: [
@@ -378,29 +411,8 @@
           },
           {
             type: 'callout', style: 'trap',
-            title: '⚠️ 文件题必背三大数字规则',
-            text: '1. <strong>UTF-8 编码中：1 个中文汉字占 3 字节，1 个英文字母占 1 字节！</strong>所以 <code>"数据科学与大数据技术"</code>（10个汉字）写完后 <code>f.{{tell()}}</code> = <strong>30</strong>！<br>2. <code>f.tell()</code> 返回的是当前指针距文件开头的<strong>字节偏移量</strong>。<br>3. <code>f.{{readlines()}}</code> 读出来的每一行字符串<strong>末尾都带着换行符 <code>\\n</code></strong>！所以 <code>"a\\nb\\n"</code> 的 <code>lines[0]</code> 是 <code>"a\\n"</code>，长度为 <strong>2</strong>！'
-          }
-        ]
-      },
-      {
-        id: 'p7',
-        title: '第 7 讲：分支循环、range() 与 for...else',
-        summary: '对应选择题 56–60 题 + 编程 1–6、10–12、19–21 题：range 左闭右开、continue/break、for-else 机制',
-        scoreHint: '选择 56–60 题 + 编程 19–21',
-        blocks: [
-          { type: 'svg', title: 'for / while ... else 触发机制流程图', svg: SVG.forElse },
-          {
-            type: 'list',
-            items: [
-              '<strong><code>{{range()}}</code> 永远包头不包尾：</strong><code>range(2, 8, 2)</code> 是 <code>2, 4, 6</code>（不包含 8！）；<code>range(1, 6)</code> 是 <code>1, 2, 3, 4, 5</code>。',
-              '<strong><code>{{continue}}</code> vs <code>{{break}}</code>：</strong><code>continue</code> 只跳过<strong>本次循环</strong>剩下的代码，立刻开始下一轮（而且会消耗循环次数！）；<code>break</code> 直接<strong>彻底砸碎整层循环</strong>（且不会触发 <code>else</code>）。',
-              '<strong>嵌套循环计数（第 60 题）：</strong><code>for i in range(3): for j in range(i): count += 1</code> → <code>i=0</code> 时 0 次，<code>i=1</code> 时 1 次，<code>i=2</code> 时 2 次，总计 <code>0+1+2 = 3</code>！'
-            ]
-          },
-          {
-            type: 'code', runnable: true,
-            code: 'for n in [2, 4, 6]:\n    if n % 2 == 1:\n        print(n)\n        break\nelse:\n    print("没有奇数")'
+            title: '⚠️ 文件题必背三大数字规则 + with open 安全写法',
+            text: '1. <strong>编程大题统一用 <code>{{with open}}("文件名", "r", encoding="utf-8") as f:</code></strong>，缩进结束自动关闭文件，绝不会忘写 <code>f.close()</code>！<br>2. <strong>UTF-8 编码中：1 个中文汉字占 3 字节，1 个英文字母占 1 字节！</strong>所以 <code>"数据科学与大数据技术"</code>（10个汉字）写完后 <code>f.{{tell()}}</code> = <strong>30</strong>！<br>3. <code>f.tell()</code> 返回当前指针距文件开头的<strong>字节偏移量</strong>；<code>f.{{readlines()}}</code> 读出来的每行字符串<strong>末尾都带着换行符 <code>\\n</code></strong>（<code>"a\\nb\\n"</code> 的 <code>lines[0]</code> 是 <code>"a\\n"</code>，长度为 <strong>2</strong>）！'
           }
         ]
       }
@@ -413,7 +425,7 @@
         title: '模板 1：分支区间判断 & 分段计费（覆盖编程第 1、3 题）',
         mnemonic: '先用 float(input()) 转小数 → 第一条先拦「非法范围」→ 再从小到大用 elif 阶梯判断！',
         scoringTip: '边界等号（< 还是 <=）、非法输入拦截、保留两位小数 "{:.2f}".format(fee) 是核心踩分点。',
-        answer: '以快递分段计费为例：<br><code>w = [[float]](input())</code><br><code>if [[w <= 0]]:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>print("输入有误！")</code><br><code>elif w <= 1:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>fee = [[8]]</code><br><code>elif w <= 5:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>fee = [[8 + (w - 1) * 3]]</code><br><code>else:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>fee = [[8 + 4 * 3 + (w - 5) * 2]]</code><br>最后格式化输出两位小数：<code>print([["{:.2f}".format(fee)]])</code>'
+        answer: '以快递分段计费为例（注意 print 必须缩进在 else 里面，否则非法输入时 fee 未定义会报错！）：<br><code>w = [[float]](input())</code><br><code>if [[w <= 0]]:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>print("输入有误！")</code><br><code>else:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>if w <= 1:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<code>fee = [[8]]</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>elif w <= 5:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<code>fee = [[8 + (w - 1) * 3]]</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>else:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<code>fee = [[8 + 4 * 3 + (w - 5) * 2]]</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>print([["{:.2f}".format(fee)]])</code>'
       },
       {
         id: 'pe2',
@@ -426,7 +438,7 @@
         id: 'pe3',
         title: '模板 3：左下三角乘法表 / 加法表（覆盖编程第 4、5、6 题）',
         mnemonic: '外层 i 管行(1~n+1)，内层 j 管列(1~i+1)，算式用 format() + .ljust(8)，不换行 end=""，行末 print()！',
-        scoringTip: '题目明文要求用 format() 和 ljust(8)，千万别漏写 .ljust(8) 或忘了外层循环末尾的换行 print()！',
+        scoringTip: '题目明文要求用 format() 和 ljust(8)，别漏写行末换行 print()！⚠️ 审题注意：第 4 题标准版是 j×i，第 5 题要求「第 i 行从 i×1 到 i×i」则是 i×j！',
         answer: '<code>for i in range(1, [[10]]):</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>for j in range(1, [[i + 1]]):</code><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<code>s = [["{}×{}={}".format(i, j, i*j)]]</code><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<code>print(s.[[ljust(8)]], [[end=""]])</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>[[print()]]</code>  # 每行结束换行'
       },
       {
@@ -448,7 +460,7 @@
         title: '模板 6：递归函数 & UTF-8 文件清洗（覆盖编程第 13–18 题）',
         mnemonic: '递归先写「终止出口」，再写「拆小调用自己」；文件清洗永远用 with open(..., encoding="utf-8")！',
         scoringTip: '第 15 题明确禁止转字符串，必须用 n % 10 取末位 + n // 10 砍末位！第 17/18 题注意 strip() 只去首尾空格，保留内部空格。',
-        answer: '• <strong>数位和递归（第 15 题）</strong>：<br><code>def digit_sum(n):</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>if [[n < 10]]: return n</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>return [[n % 10 + digit_sum(n // 10)]]</code><br>• <strong>CSV 清洗核心（第 17 题）</strong>：<br><code>cleaned = [",".join([[field.strip()]] for field in line.rstrip("\\r\\n").split(",")) for line in lines]</code>'
+        answer: '• <strong>数位和递归（第 15 题）</strong>：<br><code>def digit_sum(n):</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>if [[n < 10]]: return n</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>return [[n % 10 + digit_sum(n // 10)]]</code><br>• <strong>CSV 清洗核心（第 17 题，保留原有换行！）</strong>：<br><code>for line in old_text.[[splitlines(keepends=True)]]:</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>has_nl = line.endswith("\\n")</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>body = line[:-1] if has_nl else line</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>cleaned = ",".join([[field.strip()]] for field in body.split(",")) + ("\\n" if has_nl else "")</code>'
       },
       {
         id: 'pe7',
