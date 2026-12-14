@@ -40,6 +40,7 @@ scripts = [
     "js/labs-math.js",
     "js/labs-marx.js",
     "js/engine.js",
+    "js/ai-tutor.js",
 ]
 for s in scripts:
     code = read_text(s).replace("</script>", "<\\/script>")

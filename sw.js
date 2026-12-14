@@ -1,27 +1,28 @@
-const CACHE_NAME = 'exam-sprint-v12';
+const CACHE_NAME = 'exam-sprint-v13';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=12',
-  './courses/registry.js?v=12',
-  './courses/net-2026.js?v=12',
-  './courses/net-2026-bank.js?v=12',
-  './courses/py-2026.js?v=12',
-  './courses/py-2026-bank.js?v=12',
-  './courses/pg-2026.js?v=12',
-  './courses/pg-2026-bank.js?v=12',
-  './courses/math-2026.js?v=12',
-  './courses/math-2026-bank.js?v=12',
-  './courses/marx-2026.js?v=12',
-  './courses/marx-2026-bank.js?v=12',
-  './courses/lesson-drills.js?v=12',
-  './js/labs-net.js?v=12',
-  './js/labs-py.js?v=12',
-  './js/labs-pg.js?v=12',
-  './js/labs-math.js?v=12',
-  './js/labs-marx.js?v=12',
-  './js/engine.js?v=12'
+  './css/style.css?v=13',
+  './courses/registry.js?v=13',
+  './courses/net-2026.js?v=13',
+  './courses/net-2026-bank.js?v=13',
+  './courses/py-2026.js?v=13',
+  './courses/py-2026-bank.js?v=13',
+  './courses/pg-2026.js?v=13',
+  './courses/pg-2026-bank.js?v=13',
+  './courses/math-2026.js?v=13',
+  './courses/math-2026-bank.js?v=13',
+  './courses/marx-2026.js?v=13',
+  './courses/marx-2026-bank.js?v=13',
+  './courses/lesson-drills.js?v=13',
+  './js/labs-net.js?v=13',
+  './js/labs-py.js?v=13',
+  './js/labs-pg.js?v=13',
+  './js/labs-math.js?v=13',
+  './js/labs-marx.js?v=13',
+  './js/engine.js?v=13',
+  './js/ai-tutor.js?v=13'
 ];
 
 self.addEventListener('install', (e) => {

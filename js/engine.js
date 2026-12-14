@@ -386,6 +386,10 @@
     if (item.trap) {
       bodyHtml += '<div class="callout trap"><div class="callout-title">⚠️ 零基础避坑</div><div>' + renderRichText(item.trap) + '</div></div>';
     }
+    bodyHtml += '<div class="term-ai-bar">' +
+      '<button type="button" class="btn btn-primary btn-sm" data-ai-ask-term="' + esc(item.term) + '" data-ai-kind="explain">✨ 问 AI 深度讲</button>' +
+      '<button type="button" class="btn btn-soft btn-sm" data-ai-ask-term="' + esc(item.term) + '" data-ai-kind="quiz">🎯 出道考题考我</button>' +
+    '</div>';
     if (item.related && item.related.length) {
       bodyHtml += '<div class="mt-12"><div class="muted" style="font-weight:700;margin-bottom:6px;">🔗 点下去继续搞懂相关词：</div><div class="related-terms">';
       item.related.forEach(function (r) {
@@ -930,6 +934,11 @@
     if (activeTab === 'labs') {
       mountActiveLab(course);
     }
+
+    // 同步右侧 AI 助教上下文（科目 / 章节 / 实操）
+    if (window.ExamSprint && window.ExamSprint.ai && typeof window.ExamSprint.ai.syncContext === 'function') {
+      window.ExamSprint.ai.syncContext();
+    }
   }
 
   // ================= 全局事件委托 =================
@@ -992,6 +1001,15 @@
     document.getElementById('term-modal').addEventListener('click', function (e) {
       if (e.target.id === 'term-modal') {
         closeTermModal();
+        return;
+      }
+      var aiTermBtn = e.target.closest('[data-ai-ask-term]');
+      if (aiTermBtn && window.ExamSprint && window.ExamSprint.ai) {
+        var tKey = aiTermBtn.getAttribute('data-ai-ask-term');
+        var tItem = findTerm(getCourse(), tKey);
+        if (tItem) {
+          window.ExamSprint.ai.askTerm(tItem, aiTermBtn.getAttribute('data-ai-kind') || 'explain');
+        }
         return;
       }
       var termEl = e.target.closest('[data-term]');
@@ -1367,7 +1385,131 @@
         }
       }
     });
+
+    // 电脑端填空/计算题 Enter 键流式跳转：跳到下一个输入框；若是最后一个则自动提交核对答案
+    document.getElementById('main-content').addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+      var el = e.target;
+      if (!el || !el.tagName) return;
+      var tag = el.tagName.toUpperCase();
+
+      // 1) 随堂巩固卡片填词：全部填满后在巩固卡内按 Enter 直接核对答案
+      var drillBox = el.closest && el.closest('#lesson-drill-box');
+      if (drillBox && tag === 'BUTTON') {
+        var dCheck = drillBox.querySelector('[data-drill-check="1"]:not([data-need-fill])');
+        if (dCheck && el !== dCheck) {
+          e.preventDefault();
+          dCheck.click();
+          return;
+        }
+      }
+
+      // 2) 仅处理填空/计算输入框（以及表格内已选值的下拉框，如 RIP 路由表下一跳）
+      var isEligible = false;
+      if (tag === 'INPUT') {
+        var iType = (el.getAttribute('type') || 'text').toLowerCase();
+        if (el.id !== 'glossary-search' && !el.hasAttribute('data-no-enter-jump') &&
+            ['text', 'number', 'decimal', 'tel', 'url', 'email'].indexOf(iType) >= 0) {
+          isEligible = true;
+        }
+      } else if (tag === 'SELECT') {
+        if (el.closest('table') && el.value !== '') {
+          isEligible = true;
+        }
+      }
+      if (!isEligible) return;
+
+      var scope = el.closest('[data-enter-scope]') || el.closest('.card');
+      if (!scope) return;
+
+      var candidates = Array.prototype.slice.call(
+        scope.querySelectorAll(
+          'input:not([type="hidden"]):not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="search"]):not([disabled]):not([data-no-enter-jump]), ' +
+          'table select:not([disabled]):not([data-no-enter-jump])'
+        )
+      ).filter(function (node) {
+        return node.offsetParent !== null;
+      });
+
+      var idx = candidates.indexOf(el);
+      if (idx < 0) return;
+
+      e.preventDefault();
+
+      // 还有下一个要填的窗口 → 聚焦到下一个窗口
+      if (idx < candidates.length - 1) {
+        var nextNode = candidates[idx + 1];
+        var nextSelector = nextNode.id
+          ? '#' + nextNode.id
+          : (nextNode.hasAttribute('data-mcell') ? '[data-mcell="' + nextNode.getAttribute('data-mcell') + '"]' : null);
+
+        var triggersRerender = el.hasAttribute('data-mcell') ||
+          el.id === 'pe-c' || el.id === 'pe-v' || el.id === 'pe-m' ||
+          el.id === 'in-cc-th' || el.id === 'in-cc-to';
+        if (triggersRerender) {
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        var focusTarget = (triggersRerender && nextSelector)
+          ? document.querySelector(nextSelector)
+          : nextNode;
+        if (focusTarget) {
+          focusTarget.focus();
+          if (focusTarget.tagName.toUpperCase() === 'INPUT' && typeof focusTarget.select === 'function') {
+            try { focusTarget.select(); } catch (err) {}
+          }
+        }
+        return;
+      }
+
+      // 已经是最后一个输入框 → 自动提交核对答案
+      var submitBtn = scope.querySelector('[data-enter-submit]:not([disabled])') ||
+        scope.querySelector('[data-drill-check="1"]:not([disabled])') ||
+        scope.querySelector('button[id*="check"]:not([disabled])');
+
+      if (!submitBtn) {
+        var primaryBtns = scope.querySelectorAll('button.btn-primary:not([disabled])');
+        for (var bi = 0; bi < primaryBtns.length; bi++) {
+          if (/核对|批改|检查|提交|验证/.test(primaryBtns[bi].textContent || '')) {
+            submitBtn = primaryBtns[bi];
+            break;
+          }
+        }
+      }
+
+      if (submitBtn) {
+        submitBtn.click();
+      } else {
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        el.blur();
+      }
+    });
   }
+
+  // 暴露只读上下文与工具函数给右侧 AI 助教模块
+  window.ExamSprint = window.ExamSprint || {};
+  window.ExamSprint.showToast = showToast;
+  window.ExamSprint.closeTermModal = closeTermModal;
+  window.ExamSprint.getContext = function () {
+    var c = getCourse();
+    var lesson = (c && activeLessonId && c.lessons)
+      ? c.lessons.find(function (l) { return l.id === activeLessonId; })
+      : null;
+    var lab = (c && activeLabId && c.labs)
+      ? c.labs.find(function (l) { return l.id === activeLabId; })
+      : null;
+    return {
+      courseId: c ? c.id : '',
+      courseName: c ? c.name : '',
+      courseSubtitle: c ? c.subtitle : '',
+      tab: activeTab,
+      lessonId: lesson ? lesson.id : '',
+      lessonTitle: lesson ? lesson.title : '',
+      lessonSummary: lesson ? lesson.summary : '',
+      labId: lab ? lab.id : '',
+      labTitle: lab ? (lab.shortTitle || lab.title || '') : ''
+    };
+  };
 
   window.addEventListener('DOMContentLoaded', function () {
     applyTheme();
