@@ -247,7 +247,7 @@
 
     var fmtDrill = function (s) {
       var e = esc(s);
-      return course.id === 'math-2026' ? formatMathFractions(e) : e;
+      return course.id === 'math-2026' ? formatMathExpression(e) : e;
     };
 
     if (drill.type === 'cloze') {
@@ -391,161 +391,744 @@
       .replace(/"/g, '&quot;');
   }
 
-  // 零依赖数学上下叠式分数渲染器（仅对高数科目生效，自动跳过 HTML 标签、SVG 与非分数斜杠）
-  function isMathSupChar(ch) {
-    return /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿᵖˣᵗᵧₓ₀₁₂₃₄₅₆₇₈₉'′\u2080-\u209c\u1d62-\u1d6a]/.test(ch);
+  // 零依赖原生 HTML5 MathML (<math>) 试卷级公式排版引擎（高数科目自动启用）
+  // 使用浏览器原生 MathML Core + STIX Two Math / Cambria Math 字体渲染：
+  // 极限下标正下方、高挑积分号与上下限、无缝横线根号、真正缩小右上角次方、上下叠式分数、真 2D 矩阵/行列式
+  var MATH_SUB_MAP = {
+    '₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9',
+    '₊':'+','₋':'-','₌':'=','₍':'(','₎':')',
+    'ₐ':'a','ₑ':'e','ₕ':'h','ᵢ':'i','ⱼ':'j','ₖ':'k','ₗ':'l','ₘ':'m','ₙ':'n',
+    'ₒ':'o','ₚ':'p','ᵣ':'r','ₛ':'s','ₜ':'t','ᵤ':'u','ᵥ':'v','ₓ':'x','ᵧ':'y'
+  };
+  var MATH_SUP_MAP = {
+    '⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9',
+    '⁺':'+','⁻':'-','⁼':'=','⁽':'(','⁾':')',
+    'ᵃ':'a','ᵇ':'b','ᶜ':'c','ᵈ':'d','ᵉ':'e','ᶠ':'f','ᵍ':'g','ʰ':'h','ⁱ':'i','ʲ':'j',
+    'ᵏ':'k','ˡ':'l','ᵐ':'m','ⁿ':'n','ᵒ':'o','ᵖ':'p','ʳ':'r','ˢ':'s','ᵗ':'t','ᵘ':'u',
+    'ᵛ':'v','ʷ':'w','ˣ':'x','ʸ':'y','ᶻ':'z','ᵀ':'T'
+  };
+  var UNI_SUB_RE = /^[₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓᵧ]+/;
+  var UNI_SUP_RE = /^[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻᵀ]+/;
+
+  function decodeMathSub(str) {
+    return String(str || '').replace(/./g, function (c) { return MATH_SUB_MAP[c] || c; });
+  }
+  function decodeMathSup(str) {
+    return String(str || '').replace(/./g, function (c) { return MATH_SUP_MAP[c] || c; });
   }
   function isMathAtomChar(ch) {
-    return /[0-9a-zA-ZπξαμΔδ∞□△|√'′²³⁴⁵⁶⁷⁸⁹⁰¹ⁿᵖˣᵗᵧₓ₀₁₂₃₄₅₆₇₈₉^._\u2080-\u209c\u1d62-\u1d6a]/.test(ch);
+    return /[0-9a-zA-ZπξαβμλΔδφψτη∞□△|√'′²³⁴⁵⁶⁷⁸⁹⁰¹ⁿᵖˣᵗᵧₓ₀₁₂₃₄₅₆₇₈₉^._\u2080-\u209c\u1d62-\u1d6a]/.test(ch);
   }
-  function convertTextFractions(text) {
-    var s = text;
-    for (var guard = 0; guard < 28; guard++) {
-      var replaced = false;
-      var inTag = false;
-      for (var i = 0; i < s.length; i++) {
-        if (s[i] === '<') { inTag = true; continue; }
-        if (s[i] === '>') { inTag = false; continue; }
-        if (inTag || s[i] !== '/') continue;
-        // 跳过表格里双空格分隔符（如 "sin x  /  cos x"）
-        if ((i >= 2 && s[i - 1] === ' ' && s[i - 2] === ' ') || (i + 2 < s.length && s[i + 1] === ' ' && s[i + 2] === ' ')) continue;
+  function findBalancedClose(s, openIdx, openCh, closeCh) {
+    var depth = 0;
+    for (var i = openIdx; i < s.length; i++) {
+      if (s[i] === openCh) depth++;
+      else if (s[i] === closeCh) {
+        depth--;
+        if (depth === 0) return i;
+      }
+    }
+    return -1;
+  }
+  function findBalancedOpen(s, closeIdx, openCh, closeCh) {
+    var depth = 0;
+    for (var i = closeIdx; i >= 0; i--) {
+      if (s[i] === closeCh) depth++;
+      else if (s[i] === openCh) {
+        depth--;
+        if (depth === 0) return i;
+      }
+    }
+    return -1;
+  }
 
-        // 向左扫描分子
-        var lEnd = i;
-        if (lEnd > 0 && s[lEnd - 1] === ' ') lEnd--;
-        if (lEnd <= 0) continue;
-        var lStart = lEnd;
-        var numText = '';
-        var prevCh = s[lEnd - 1];
-
-        if (prevCh === ']' || prevCh === ')') {
-          var closeB = prevCh, openB = prevCh === ']' ? '[' : '(';
-          var depth = 0, p = lEnd - 1;
-          while (p >= 0) {
-            if (s[p] === closeB) depth++;
-            else if (s[p] === openB) { depth--; if (depth === 0) break; }
-            p--;
+  // 把纯数学片段（可含 \uE000/\uE002 占位令牌）转为标准 MathML 元素序列
+  function mlNodesFromFrag(frag, tokens) {
+    var out = [];
+    var i = 0;
+    while (i < frag.length) {
+      var ch = frag[i];
+      if (ch === '\uE000' || ch === '\uE002') {
+        var endCh = ch === '\uE000' ? '\uE001' : '\uE003';
+        var endIdx = frag.indexOf(endCh, i + 1);
+        if (endIdx > i) {
+          var tid = parseInt(frag.slice(i + 1, endIdx), 10);
+          if (!isNaN(tid) && tokens[tid]) out.push(tokens[tid]);
+          i = endIdx + 1;
+          continue;
+        }
+      }
+      if (/\s/.test(ch)) { i++; continue; }
+      // HTML 实体（如 &lt; &gt; &amp;）保持完整
+      if (ch === '&') {
+        var entM = frag.slice(i).match(/^&(lt|gt|amp|quot|#\d+|#x[0-9a-fA-F]+);/);
+        if (entM) {
+          out.push('<mo>' + entM[0] + '</mo>');
+          i += entM[0].length;
+          continue;
+        }
+      }
+      // 数字
+      var numM = frag.slice(i).match(/^\d+(?:\.\d+)?/);
+      if (numM) {
+        out.push('<mn>' + numM[0] + '</mn>');
+        i += numM[0].length;
+        continue;
+      }
+      // 常见正体数学函数名（MathML Core 多字符 <mi> 自动排正体）
+      var fnM = frag.slice(i).match(/^(arcsin|arccos|arctan|sin|cos|tan|cot|sec|csc|ln|log|lim)(?![a-zA-Z])/);
+      if (fnM) {
+        out.push('<mi>' + fnM[1] + '</mi>');
+        i += fnM[1].length;
+        var restAfterFn = frag.slice(i);
+        if (/^\s*[0-9a-zA-Zα-ωΑ-Ωπξ□△\uE000]/.test(restAfterFn)) {
+          out.push('<mspace width="0.14em"/>');
+        }
+        continue;
+      }
+      // 微分算子 dx / dy / dt / du / dv（必须拆成独立元素，确保 <mfrac> 的 <mrow> 包装永远精准）
+      var diffM = frag.slice(i).match(/^d([xytuv])(?![a-zA-Z])/);
+      if (diffM) {
+        if (out.length > 0) {
+          var prevEl = out[out.length - 1];
+          if (prevEl !== '<mo>(</mo>' && prevEl !== '<mo>[</mo>' && prevEl !== '<mo>=</mo>' && prevEl !== '<mo>+</mo>' && prevEl !== '<mo>−</mo>') {
+            out.push('<mspace width="0.16em"/>');
           }
-          if (depth !== 0) continue;
-          var fnStart = p;
-          while (fnStart > 0 && /[a-zA-Z√]/.test(s[fnStart - 1])) fnStart--;
-          var fnName = s.slice(fnStart, p);
-          if (openB === '(' && /^(sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|ln|log|f|g|φ|ψ|√)$/i.test(fnName)) {
-            lStart = fnStart;
-            numText = s.slice(lStart, lEnd);
-          } else {
-            lStart = p;
-            numText = s.slice(p + 1, lEnd - 1).trim();
+        }
+        out.push('<mi>d</mi>');
+        out.push('<mi>' + diffM[1] + '</mi>');
+        i += 2;
+        continue;
+      }
+      // 中文下标/说明词（如 y上、y下）
+      var cnM = frag.slice(i).match(/^[\u4e00-\u9fff]+/);
+      if (cnM) {
+        out.push('<mtext>' + cnM[0] + '</mtext>');
+        i += cnM[0].length;
+        continue;
+      }
+      // 单个数学字母 / 希腊字母 / 占位方块
+      if (/[a-zA-Zα-ωΑ-ΩπξμλΔδφψτη□△]/.test(ch)) {
+        out.push('<mi>' + ch + '</mi>');
+        i++;
+        continue;
+      }
+      // 运算符与界定符
+      if (ch === '-') {
+        out.push('<mo>−</mo>');
+        i++;
+        continue;
+      }
+      if (ch === 'Σ' || ch === '∑') {
+        out.push('<mo largeop="true">∑</mo>');
+        i++;
+        continue;
+      }
+      out.push('<mo>' + ch + '</mo>');
+      i++;
+    }
+    return out;
+  }
+
+  function mlWrap(nodes) {
+    if (!nodes || !nodes.length) return '<mrow></mrow>';
+    if (nodes.length === 1) return nodes[0];
+    return '<mrow>' + nodes.join('') + '</mrow>';
+  }
+
+  // 把一段纯数学文本编译为单个 MathML 元素（共享 tokens 数组，防止嵌套根号/上标丢失）
+  function compileMathSubExpr(rawStr, inScript, sharedTokens) {
+    var res = parseMathPasses(rawStr, !!inScript, sharedTokens);
+    var nodes = mlNodesFromFrag(res.text, res.tokens);
+    return mlWrap(nodes);
+  }
+
+  // 在当前字符串 s 的 pos 位置向左扫描一个紧邻的底数（供上标/下标使用）
+  function scanScriptBase(s, pos) {
+    if (pos <= 0) return null;
+    var ch = s[pos - 1];
+    // 1. 刚生成的 MathML 值令牌 \uE000id\uE001
+    if (ch === '\uE001') {
+      var ts = s.lastIndexOf('\uE000', pos - 1);
+      if (ts >= 0) return { start: ts, raw: s.slice(ts, pos), isWrapped: false };
+    }
+    // 2. 括号组 (...) 或 [...]
+    if (ch === ')' || ch === ']') {
+      var openB = ch === ')' ? '(' : '[';
+      var oIdx = findBalancedOpen(s, pos - 1, openB, ch);
+      if (oIdx >= 0) {
+        // 如果括号前紧跟单字母函数名如 u(x)^v(x)，连同函数名一起作为底数
+        var fStart = oIdx;
+        if (openB === '(' && fStart > 0 && /[a-zA-Zφψ]/.test(s[fStart - 1])) {
+          var prevFnStart = fStart - 1;
+          while (prevFnStart > 0 && /[a-zA-Z]/.test(s[prevFnStart - 1])) prevFnStart--;
+          var fname = s.slice(prevFnStart, fStart);
+          if (/^(u|v|f|g|φ|ψ|sin|cos|tan|ln|arcsin|arctan)$/i.test(fname)) {
+            return { start: prevFnStart, raw: s.slice(prevFnStart, pos), isWrapped: false };
+          }
+        }
+        return { start: oIdx, raw: s.slice(oIdx, pos), isWrapped: true, openB: openB, closeB: ch };
+      }
+    }
+    // 3. 短绝对值/行列式 |A|^(n-1)
+    if (ch === '|') {
+      var barOpen = s.lastIndexOf('|', pos - 2);
+      if (barOpen >= 0 && pos - barOpen <= 10 && !/[\u4e00-\u9fff]/.test(s.slice(barOpen, pos))) {
+        return { start: barOpen, raw: s.slice(barOpen, pos), isWrapped: false };
+      }
+    }
+    // 4. 三角/对数函数名带幂，如 sin²x、cos²x、sec²x、csc²x
+    var beforeStr = s.slice(Math.max(0, pos - 7), pos);
+    var fnBase = beforeStr.match(/(arcsin|arccos|arctan|sin|cos|tan|cot|sec|csc|ln|log)$/);
+    if (fnBase) {
+      return { start: pos - fnBase[1].length, raw: fnBase[1], isWrapped: false };
+    }
+    // 5. 带撇号导数底数如 f'₋(0)、y'ₜ、x'ₜ
+    if (ch === "'" || ch === '′') {
+      var pStart = pos - 1;
+      while (pStart > 0 && (s[pStart - 1] === "'" || s[pStart - 1] === '′')) pStart--;
+      if (pStart > 0 && /[a-zA-Zα-ωΑ-Ω]/.test(s[pStart - 1])) {
+        return { start: pStart - 1, raw: s.slice(pStart - 1, pos), isWrapped: false };
+      }
+    }
+    // 6. 汉字底数（极少数如 y上² → 取 上 或整个 y上）
+    if (ch === '上' || ch === '下' || ch === '左' || ch === '右') {
+      if (pos >= 2 && /[xy]/.test(s[pos - 2])) {
+        return { start: pos - 2, raw: s.slice(pos - 2, pos), isWrapped: false };
+      }
+    }
+    // 7. 数字底数（如 10、3、1、5、0）
+    if (/[0-9]/.test(ch)) {
+      var dStart = pos - 1;
+      while (dStart > 0 && /[0-9.]/.test(s[dStart - 1])) dStart--;
+      return { start: dStart, raw: s.slice(dStart, pos), isWrapped: false };
+    }
+    // 8. 单个数学字母 / 希腊字母 / 占位方块
+    if (/[a-zA-Zα-ωΑ-ΩπξμλΔδφψτη□△∞]/.test(ch)) {
+      return { start: pos - 1, raw: ch, isWrapped: false };
+    }
+    return null;
+  }
+
+  function parseMathPasses(rawText, inScript, sharedTokens) {
+    var tokens = sharedTokens || [];
+    // \uE000<id>\uE001 = 值原子（可参与分数/上下标）；\uE002<id>\uE003 = 算符边界（lim / ∫ 等，不被吞进分数）
+    function holdVal(ml) {
+      var id = tokens.length;
+      tokens.push(ml);
+      return '\uE000' + id + '\uE001';
+    }
+    function holdOp(ml) {
+      var id = tokens.length;
+      tokens.push(ml);
+      return '\uE002' + id + '\uE003';
+    }
+    function buildBaseML(baseInfo) {
+      if (baseInfo.isWrapped) {
+        var innerRaw = baseInfo.raw.slice(1, -1);
+        var innerRes = parseMathPasses(innerRaw, inScript, tokens);
+        var innerNodes = mlNodesFromFrag(innerRes.text, tokens);
+        return '<mrow><mo>' + baseInfo.openB + '</mo>' + innerNodes.join('') + '<mo>' + baseInfo.closeB + '</mo></mrow>';
+      }
+      var nodes = mlNodesFromFrag(baseInfo.raw, tokens);
+      return mlWrap(nodes);
+    }
+
+    var s = rawText;
+
+    // Pass 1：行内分号 2D 矩阵 [...] 与行列式 |...|
+    if (!inScript && s.indexOf(';') >= 0) {
+      s = s.replace(/(\[[^\[\]\u4e00-\u9fff;<>]+;[^\[\]\u4e00-\u9fff<>]+\]|\|[^|\u4e00-\u9fff;<>]+;[^|\u4e00-\u9fff<>]+\|)/g, function (m) {
+        var isDet = m[0] === '|';
+        var inner = m.slice(1, -1).trim();
+        var rawRows = inner.split(/\s*;\s*/).filter(Boolean);
+        if (rawRows.length < 2) return m;
+        var parsed = rawRows.map(function (r) {
+          return r.indexOf(',') >= 0 ? r.split(/\s*,\s*/) : r.trim().split(/\s+/);
+        });
+        var cols = parsed[0].length;
+        if (cols < 2 || !parsed.every(function (r) { return r.length === cols; })) return m;
+        var rowsML = parsed.map(function (row) {
+          return '<mtr>' + row.map(function (cell) {
+            return '<mtd>' + compileMathSubExpr(cell.trim(), true, tokens) + '</mtd>';
+          }).join('') + '</mtr>';
+        }).join('');
+        var lDel = isDet ? '|' : '[';
+        var rDel = isDet ? '|' : ']';
+        return holdVal('<mrow><mo>' + lDel + '</mo><mtable>' + rowsML + '</mtable><mo>' + rDel + '</mo></mrow>');
+      });
+    }
+
+    // Pass 2：不定积分与定积分（高挑原生 ∫ + 上下限 <msubsup>）
+    if (s.indexOf('∫') >= 0) {
+      var outInt = '';
+      var iInt = 0;
+      while (iInt < s.length) {
+        if (s[iInt] !== '∫') { outInt += s[iInt++]; continue; }
+        var p = iInt + 1;
+        var loML = '', upML = '';
+        if (s.slice(p, p + 2) === '_{') {
+          var endLo = findBalancedClose(s, p + 1, '{', '}');
+          if (endLo > 0) {
+            loML = compileMathSubExpr(s.slice(p + 2, endLo), true, tokens);
+            p = endLo + 1;
+            if (s.slice(p, p + 2) === '^{') {
+              var endUp = findBalancedClose(s, p + 1, '{', '}');
+              if (endUp > 0) {
+                upML = compileMathSubExpr(s.slice(p + 2, endUp), true, tokens);
+                p = endUp + 1;
+              }
+            }
           }
         } else {
-          var p2 = lEnd;
-          while (p2 > 0 && isMathSupChar(s[p2 - 1])) p2--;
-          if (p2 < lEnd && p2 > 0 && s[p2 - 1] === ')') {
-            var d2 = 0, q2 = p2 - 1;
-            while (q2 >= 0) {
-              if (s[q2] === ')') d2++;
-              else if (s[q2] === '(') { d2--; if (d2 === 0) break; }
-              q2--;
+          var subM = s.slice(p).match(UNI_SUB_RE);
+          if (subM) {
+            loML = compileMathSubExpr(decodeMathSub(subM[0]), true, tokens);
+            p += subM[0].length;
+            if (s.slice(p, p + 2) === '^(') {
+              var endU2 = findBalancedClose(s, p + 1, '(', ')');
+              if (endU2 > 0) {
+                upML = compileMathSubExpr(s.slice(p + 2, endU2), true, tokens);
+                p = endU2 + 1;
+              }
+            } else {
+              var supM = s.slice(p).match(/^([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ]+∞|[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ]+|∞)/);
+              if (supM) {
+                upML = compileMathSubExpr(decodeMathSup(supM[1]), true, tokens);
+                p += supM[1].length;
+              }
             }
-            if (d2 === 0) {
-              lStart = q2;
-              numText = s.slice(lStart, lEnd);
-            } else continue;
+          }
+        }
+        var intML = (loML || upML)
+          ? '<msubsup><mo largeop="true">∫</mo>' + (loML || '<mrow></mrow>') + (upML || '<mrow></mrow>') + '</msubsup><mspace width="0.16em"/>'
+          : '<mo largeop="true">∫</mo><mspace width="0.12em"/>';
+        outInt += holdOp(intML);
+        iInt = p;
+      }
+      s = outInt;
+    }
+
+    // Pass 3：极限 lim(x→0⁺) 把趋近条件用 <munder> 精准排到 lim 正下方
+    if (s.indexOf('lim') >= 0) {
+      var outLim = '';
+      var iLim = 0;
+      while (iLim < s.length) {
+        if (
+          s.slice(iLim, iLim + 3) === 'lim' &&
+          (iLim === 0 || !/[a-zA-Z]/.test(s[iLim - 1])) &&
+          (iLim + 3 >= s.length || !/[a-zA-Z]/.test(s[iLim + 3]))
+        ) {
+          var q = iLim + 3;
+          while (q < s.length && s[q] === ' ') q++;
+          if (s[q] === '(') {
+            var endP = findBalancedClose(s, q, '(', ')');
+            if (endP > q) {
+              var subRaw = s.slice(q + 1, endP).trim();
+              if (subRaw.indexOf('→') >= 0 || subRaw.indexOf('->') >= 0) {
+                var subNorm = subRaw.replace(/->/g, '→');
+                var subML = compileMathSubExpr(subNorm, true, tokens);
+                outLim += holdOp('<munder><mo movablelimits="false">lim</mo>' + subML + '</munder><mspace width="0.18em"/>');
+                iLim = endP + 1;
+                continue;
+              }
+            }
+          }
+          outLim += holdOp('<mo>lim</mo><mspace width="0.14em"/>');
+          iLim += 3;
+          continue;
+        }
+        outLim += s[iLim++];
+      }
+      s = outLim;
+    }
+
+    // Pass 4：牛顿-莱布尼茨括号上下限 [expr]₀² / [uv]ₐᵇ
+    if (s.indexOf(']') >= 0) {
+      var outBrk = '';
+      var iBrk = 0;
+      while (iBrk < s.length) {
+        if (s[iBrk] === '[') {
+          var endBrk = findBalancedClose(s, iBrk, '[', ']');
+          if (endBrk > iBrk) {
+            var afterBrk = s.slice(endBrk + 1);
+            var bSub = afterBrk.match(UNI_SUB_RE);
+            if (bSub) {
+              var afterBSub = afterBrk.slice(bSub[0].length);
+              var bSup = afterBSub.match(UNI_SUP_RE);
+              if (bSup) {
+                var innerBrkML = compileMathSubExpr(s.slice(iBrk + 1, endBrk), false, tokens);
+                var loBML = compileMathSubExpr(decodeMathSub(bSub[0]), true, tokens);
+                var upBML = compileMathSubExpr(decodeMathSup(bSup[0]), true, tokens);
+                outBrk += holdVal('<msubsup><mrow><mo>[</mo>' + innerBrkML + '<mo>]</mo></mrow>' + loBML + upBML + '</msubsup>');
+                iBrk = endBrk + 1 + bSub[0].length + bSup[0].length;
+                continue;
+              }
+            }
+          }
+        }
+        outBrk += s[iBrk++];
+      }
+      s = outBrk;
+    }
+
+    // Pass 5：根号 √(...) / √x / ∛(...)（原生 <msqrt> 与 <mroot> 无缝横线）
+    if (s.indexOf('√') >= 0 || s.indexOf('∛') >= 0) {
+      var outRt = '';
+      var iRt = 0;
+      while (iRt < s.length) {
+        var chR = s[iRt];
+        if (chR !== '√' && chR !== '∛') { outRt += chR; iRt++; continue; }
+        var isCube = chR === '∛';
+        if (s[iRt + 1] === '(') {
+          var endR = findBalancedClose(s, iRt + 1, '(', ')');
+          if (endR > iRt + 1) {
+            var bodyML = compileMathSubExpr(s.slice(iRt + 2, endR), inScript, tokens);
+            outRt += holdVal(isCube ? ('<mroot>' + bodyML + '<mn>3</mn></mroot>') : ('<msqrt>' + bodyML + '</msqrt>'));
+            iRt = endR + 1;
+            continue;
+          }
+        }
+        var atomR = s.slice(iRt + 1).match(/^([0-9a-zA-Zπ□]+(?:[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?)/);
+        if (atomR) {
+          var atomML = compileMathSubExpr(atomR[1], inScript, tokens);
+          outRt += holdVal(isCube ? ('<mroot>' + atomML + '<mn>3</mn></mroot>') : ('<msqrt>' + atomML + '</msqrt>'));
+          iRt += 1 + atomR[1].length;
+          continue;
+        }
+        outRt += chR;
+        iRt++;
+      }
+      s = outRt;
+    }
+
+    // Pass 6：显式下标 _{...} 与 Unicode 下标（如 x₀、aᵢⱼ、Vₓ、y'ₜ、A_{m×n}）
+    if (s.indexOf('_{') >= 0 || /[₀₁₂₃₄₅₆₇₈₉₊₋ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓᵧ]/.test(s)) {
+      var outSub = '';
+      var iSub = 0;
+      while (iSub < s.length) {
+        // 跳过 |_{...} 留给 Pass 8 求值竖线处理
+        if (s.slice(iSub, iSub + 2) === '_{' && (iSub === 0 || s[iSub - 1] !== '|')) {
+          var endS = findBalancedClose(s, iSub + 1, '{', '}');
+          var baseS = endS > 0 ? scanScriptBase(outSub, outSub.length) : null;
+          if (endS > 0 && baseS) {
+            var subML = compileMathSubExpr(s.slice(iSub + 2, endS), true, tokens);
+            outSub = outSub.slice(0, baseS.start) + holdVal('<msub>' + buildBaseML(baseS) + subML + '</msub>');
+            iSub = endS + 1;
+            continue;
+          }
+        }
+        var uSubM = s.slice(iSub).match(UNI_SUB_RE);
+        if (uSubM) {
+          var baseUS = scanScriptBase(outSub, outSub.length);
+          if (baseUS) {
+            var uSubML = compileMathSubExpr(decodeMathSub(uSubM[0]), true, tokens);
+            outSub = outSub.slice(0, baseUS.start) + holdVal('<msub>' + buildBaseML(baseUS) + uSubML + '</msub>');
+            iSub += uSubM[0].length;
+            continue;
+          }
+        }
+        outSub += s[iSub++];
+      }
+      s = outSub;
+    }
+
+    // Pass 7：全部次方 / 上标（同时覆盖 ^(...)、^{...}、^atom 以及 Unicode 上标 x²、x⁵、eˣ、A⁻¹、Bᵀ、(5x-2)¹²）
+    if (s.indexOf('^') >= 0 || /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻᵀ]/.test(s)) {
+      var outSup = '';
+      var iSup = 0;
+      while (iSup < s.length) {
+        if (s[iSup] === '^') {
+          var baseP = scanScriptBase(outSup, outSup.length);
+          if (baseP) {
+            var nCh = s[iSup + 1];
+            var expRaw = null, nextIdx = iSup + 1;
+            if (nCh === '(' || nCh === '{') {
+              var endE = findBalancedClose(s, iSup + 1, nCh, nCh === '(' ? ')' : '}');
+              if (endE > iSup + 1) {
+                expRaw = s.slice(iSup + 2, endE);
+                nextIdx = endE + 1;
+              }
+            } else {
+              var fnE = s.slice(iSup + 1).match(/^([a-zA-Z]\([a-zA-Z0-9]\))/);
+              if (fnE) {
+                expRaw = fnE[1];
+                nextIdx = iSup + 1 + fnE[1].length;
+              } else {
+                var atE = s.slice(iSup + 1).match(/^([+-]?(?:∞|□|△|[a-zA-Zα-ωΑ-Ω]|[0-9]+))/);
+                if (atE) {
+                  expRaw = atE[1];
+                  nextIdx = iSup + 1 + atE[1].length;
+                }
+              }
+            }
+            if (expRaw !== null) {
+              var expML = compileMathSubExpr(expRaw, true, tokens);
+              outSup = outSup.slice(0, baseP.start) + holdVal('<msup>' + buildBaseML(baseP) + expML + '</msup>');
+              iSup = nextIdx;
+              continue;
+            }
+          }
+        }
+        var uSupM = s.slice(iSup).match(UNI_SUP_RE);
+        if (uSupM) {
+          var baseUP = scanScriptBase(outSup, outSup.length);
+          if (baseUP) {
+            var decSup = decodeMathSup(uSupM[0]);
+            var uSupML = compileMathSubExpr(decSup, true, tokens);
+            outSup = outSup.slice(0, baseUP.start) + holdVal('<msup>' + buildBaseML(baseUP) + uSupML + '</msup>');
+            iSup += uSupM[0].length;
+            continue;
+          }
+        }
+        outSup += s[iSup++];
+      }
+      s = outSup;
+    }
+
+    // Pass 8：上下叠式分数（<mfrac>）
+    if (!inScript && s.indexOf('/') >= 0) {
+      for (var guard = 0; guard < 28; guard++) {
+        var replaced = false;
+        for (var i = 0; i < s.length; i++) {
+          if (s[i] !== '/') continue;
+          // 跳过表格双空格分隔符（如 "sin x  /  cos x"）
+          if ((i >= 2 && s[i - 1] === ' ' && s[i - 2] === ' ') || (i + 2 < s.length && s[i + 1] === ' ' && s[i + 2] === ' ')) continue;
+
+          // 向左扫描分子
+          var lEnd = i;
+          if (lEnd > 0 && s[lEnd - 1] === ' ') lEnd--;
+          if (lEnd <= 0) continue;
+          var lStart = lEnd;
+          var numRaw = '';
+          var prevCh = s[lEnd - 1];
+
+          if (prevCh === ']' || prevCh === ')') {
+            var closeB = prevCh, openB = prevCh === ']' ? '[' : '(';
+            var oL = findBalancedOpen(s, lEnd - 1, openB, closeB);
+            if (oL < 0) continue;
+            var fnStart = oL;
+            while (fnStart > 0 && /[a-zA-Z√]/.test(s[fnStart - 1])) fnStart--;
+            var fnName = s.slice(fnStart, oL);
+            if (openB === '(' && /^(sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|ln|log|f|g|φ|ψ|√)$/i.test(fnName)) {
+              lStart = fnStart;
+              numRaw = s.slice(lStart, lEnd);
+            } else {
+              lStart = oL;
+              numRaw = s.slice(oL + 1, lEnd - 1).trim();
+            }
           } else {
             var p3 = lEnd;
-            while (p3 > 0 && isMathAtomChar(s[p3 - 1])) p3--;
+            while (p3 > 0) {
+              if (s[p3 - 1] === '\uE001') {
+                var ts3 = s.lastIndexOf('\uE000', p3 - 1);
+                if (ts3 >= 0) { p3 = ts3; continue; }
+                break;
+              }
+              if (isMathAtomChar(s[p3 - 1])) { p3--; continue; }
+              break;
+            }
             if (p3 === lEnd) continue;
-            if (p3 > 0 && s[p3 - 1] === '-' && (p3 === 1 || /[\s=,(（\[【：:;，、~]/.test(s[p3 - 2]))) {
+            if (p3 > 0 && s[p3 - 1] === '-' && (p3 === 1 || /[\s=,(（\[【：:;，、~\uE003]/.test(s[p3 - 2]))) {
               p3--;
             }
             lStart = p3;
-            numText = s.slice(lStart, lEnd);
+            numRaw = s.slice(lStart, lEnd);
           }
-        }
 
-        // 向右扫描分母
-        var rStart = i + 1;
-        if (rStart < s.length && s[rStart] === ' ') rStart++;
-        if (rStart >= s.length) continue;
-        var rEnd = rStart;
-        var denText = '';
-        var nextCh = s[rStart];
+          // 向右扫描分母
+          var rStart = i + 1;
+          if (rStart < s.length && s[rStart] === ' ') rStart++;
+          if (rStart >= s.length) continue;
+          var rEnd = rStart;
+          var denRaw = '';
+          var nextCh = s[rStart];
 
-        if (nextCh === '[' || nextCh === '(') {
-          var openR = nextCh, closeR = nextCh === '[' ? ']' : ')';
-          var depthR = 0, pr = rStart;
-          while (pr < s.length) {
-            if (s[pr] === openR) depthR++;
-            else if (s[pr] === closeR) { depthR--; if (depthR === 0) { pr++; break; } }
-            pr++;
-          }
-          if (depthR !== 0) continue;
-          var supEnd = pr;
-          while (supEnd < s.length && isMathSupChar(s[supEnd])) supEnd++;
-          if (supEnd > pr) {
-            rEnd = supEnd;
-            denText = s.slice(rStart, rEnd);
+          if (nextCh === '[' || nextCh === '(') {
+            var openR = nextCh, closeR = nextCh === '[' ? ']' : ')';
+            var endR2 = findBalancedClose(s, rStart, openR, closeR);
+            if (endR2 < 0) continue;
+            rEnd = endR2 + 1;
+            denRaw = s.slice(rStart + 1, endR2).trim();
           } else {
-            rEnd = pr;
-            denText = s.slice(rStart + 1, pr - 1).trim();
-          }
-        } else {
-          var pr2 = rStart;
-          while (pr2 < s.length && isMathAtomChar(s[pr2])) pr2++;
-          if (pr2 < s.length && s[pr2] === '(' && /(?:√|ln|sin|cos|tan|arcsin|arctan|f'|f|g)$/i.test(s.slice(rStart, pr2))) {
-            var dr2 = 0, qr2 = pr2;
-            while (qr2 < s.length) {
-              if (s[qr2] === '(') dr2++;
-              else if (s[qr2] === ')') { dr2--; if (dr2 === 0) { qr2++; break; } }
-              qr2++;
+            var pr2 = rStart;
+            while (pr2 < s.length) {
+              if (s.slice(pr2, pr2 + 3) === '|_{') break;
+              if (s[pr2] === '\uE000') {
+                var te2 = s.indexOf('\uE001', pr2 + 1);
+                if (te2 > pr2) { pr2 = te2 + 1; continue; }
+                break;
+              }
+              if (isMathAtomChar(s[pr2])) { pr2++; continue; }
+              break;
             }
-            if (dr2 === 0) pr2 = qr2;
+            if (pr2 < s.length && s[pr2] === '(' && /(?:√|ln|sin|cos|tan|arcsin|arctan|f'|f|g)$/i.test(s.slice(rStart, pr2))) {
+              var endFn = findBalancedClose(s, pr2, '(', ')');
+              if (endFn > pr2) pr2 = endFn + 1;
+            }
+            if (pr2 === rStart) continue;
+            rEnd = pr2;
+            denRaw = s.slice(rStart, rEnd);
           }
-          if (pr2 === rStart) continue;
-          rEnd = pr2;
-          denText = s.slice(rStart, rEnd);
-        }
 
-        if (!numText || !denText) continue;
-        if (/[<>]/.test(numText) || /[<>]/.test(denText)) continue;
-        if ((numText === '0' && denText === '0') || (numText === '∞' && denText === '∞')) continue;
-        if (/^(p|X|A)$/i.test(numText) && /^(q|Y|B)$/i.test(denText)) continue;
-        if (/[\u4e00-\u9fff]/.test(numText) || /[\u4e00-\u9fff]/.test(denText)) continue;
+          if (!numRaw || !denRaw) continue;
+          if (/[<>]/.test(numRaw) || /[<>]/.test(denRaw)) continue;
+          if ((numRaw === '0' && denRaw === '0') || (numRaw === '∞' && denRaw === '∞')) continue;
+          if (/^(p|X|A)$/i.test(numRaw) && /^(q|Y|B)$/i.test(denRaw)) continue;
+          if (/^(sin|cos|tan|cot|sec|csc|ln|log|arcsin|arccos|arctan|lim)$/i.test(denRaw)) continue;
+          if (/[\u4e00-\u9fff]/.test(numRaw) || /[\u4e00-\u9fff]/.test(denRaw)) continue;
 
-        var afterCtx = s.slice(rEnd, rEnd + 3);
-        var beforeCtx = s.slice(Math.max(0, lStart - 4), lStart);
-        if (/^\s*(阶|题|讲|分|项)/.test(afterCtx) || /(第|共|对|错|如)\s*$/.test(beforeCtx)) continue;
+          var afterCtx = s.slice(rEnd, rEnd + 3);
+          var beforeCtx = s.slice(Math.max(0, lStart - 5), lStart);
+          if (/^\s*(阶|题|讲|分|项)/.test(afterCtx) || /(第|共|对|错|如|填空|大题|练习|习题)\s*$/.test(beforeCtx)) continue;
 
-        // 若单分数外围包了一对冗余括号如 (1/2)□²（且不是函数参数或指数），顺手去掉外括号更美观
-        if (lStart > 0 && s[lStart - 1] === '(' && rEnd < s.length && s[rEnd] === ')') {
-          var chBeforeParen = lStart >= 2 ? s[lStart - 2] : '';
-          var chAfterParen = rEnd + 1 < s.length ? s[rEnd + 1] : '';
-          if (!/[a-zA-Z√^]/.test(chBeforeParen) && !isMathSupChar(chAfterParen) && chAfterParen !== '^') {
-            lStart -= 1;
-            rEnd += 1;
+          var numML = mlWrap(mlNodesFromFrag(numRaw, tokens));
+          var denML = mlWrap(mlNodesFromFrag(denRaw, tokens));
+          var fracML = '<mfrac>' + numML + denML + '</mfrac>';
+
+          // 外围多余括号如 (1/2)□² 去掉外括号；函数参数如 arctan(x/2) 保留原生伸缩括号
+          if (lStart > 0 && rEnd < s.length && ((s[lStart - 1] === '(' && s[rEnd] === ')') || (s[lStart - 1] === '[' && s[rEnd] === ']'))) {
+            var oWrap = s[lStart - 1], cWrap = s[rEnd];
+            var chBeforeParen = lStart >= 2 ? s[lStart - 2] : '';
+            var isFnArg = oWrap === '(' && /[a-zA-Z√]$/.test(chBeforeParen);
+            if (oWrap === '(' && !isFnArg) {
+              lStart -= 1;
+              rEnd += 1;
+            } else if (isFnArg) {
+              lStart -= 1;
+              rEnd += 1;
+              fracML = '<mrow><mo>' + oWrap + '</mo>' + fracML + '<mo>' + cWrap + '</mo></mrow>';
+            }
           }
-        }
 
-        var fracHtml = '<span class="mfrac"><span class="mnum">' + numText + '</span><span class="mden">' + denText + '</span></span>';
-        s = s.slice(0, lStart) + fracHtml + s.slice(rEnd);
-        replaced = true;
-        break;
+          s = s.slice(0, lStart) + holdVal(fracML) + s.slice(rEnd);
+          replaced = true;
+          break;
+        }
+        if (!replaced) break;
       }
-      if (!replaced) break;
     }
-    return s;
+
+    // Pass 9：求值竖线 dy/dx|_{x=0}（自动与前方的分数或表达式组合成等高竖线）
+    if (s.indexOf('|_{') >= 0) {
+      var outEv = '';
+      var iEv = 0;
+      while (iEv < s.length) {
+        if (s.slice(iEv, iEv + 3) === '|_{') {
+          var endEv = findBalancedClose(s, iEv + 2, '{', '}');
+          if (endEv > 0) {
+            var evSubML = compileMathSubExpr(s.slice(iEv + 3, endEv), true, tokens);
+            var prevTok = scanScriptBase(outEv, outEv.length);
+            if (prevTok && prevTok.raw[0] === '\uE000') {
+              outEv = outEv.slice(0, prevTok.start) + holdVal('<msub><mrow>' + buildBaseML(prevTok) + '<mo stretchy="true">|</mo></mrow>' + evSubML + '</msub>');
+            } else {
+              outEv += holdOp('<msub><mo stretchy="true">|</mo>' + evSubML + '</msub>');
+            }
+            iEv = endEv + 1;
+            continue;
+          }
+        }
+        outEv += s[iEv++];
+      }
+      s = outEv;
+    }
+
+    return { text: s, tokens: tokens };
   }
 
-  function formatMathFractions(html) {
-    if (!html || html.indexOf('/') < 0) return html;
-    var parts = String(html).split(/(<svg[\s\S]*?<\/svg>|<[^>]+>)/g);
+  function formatMathText(rawText) {
+    if (!rawText) return '';
+    var res = parseMathPasses(rawText, false);
+    var s = res.text;
+    var tokens = res.tokens;
+    if (!tokens.length) {
+      // 无结构令牌时，仅顺手把连加号 Σ 转为标准数学符号
+      return s.replace(/Σ(?=\s|[a-zA-Z0-9])/g, '<math class="m-inline"><mo largeop="true">∑</mo></math>');
+    }
+
+    // 把文本拆成「普通文字」与「MathML 令牌」片段，相邻令牌之间若仅夹杂纯数学粘连（空格、+ - = · dx 等）则合并入同一个 <math> 保证中轴线严丝合缝对齐！
+    var segs = s.split(/([\uE000\uE002]\d+[\uE001\uE003])/g);
+    var isMathGlue = function (str) {
+      if (!str) return true;
+      if (/[\u4e00-\u9fff。，；：！？（）【】「」《》、…]/.test(str)) return false;
+      if (str.length > 26) return false;
+      return /^[\s0-9a-zA-Zα-ωΑ-ΩπξμλΔδφψτη∞□△+\-−=≠≤≥<>·×÷~≈→⇒⇔±,()\[\]|'′*?!&lt;gt;]+$/.test(str);
+    };
+
+    var outHtml = '';
+    var pendingPrefix = '';
+    var i = 0;
+    while (i < segs.length) {
+      var seg = segs[i];
+      if (!seg) { i++; continue; }
+      if (seg[0] === '\uE000' || seg[0] === '\uE002') {
+        var groupFrag = pendingPrefix + seg;
+        pendingPrefix = '';
+        var j = i + 1;
+        while (j + 1 < segs.length && isMathGlue(segs[j]) && (segs[j + 1][0] === '\uE000' || segs[j + 1][0] === '\uE002')) {
+          groupFrag += segs[j] + segs[j + 1];
+          j += 2;
+        }
+        // 若 groupFrag 内部有未闭合的 ( 或 [，先把紧随的闭合括号及微分尾巴一并吸收进同一个 <math>
+        if (j < segs.length && segs[j]) {
+          var openP = (groupFrag.match(/\(/g) || []).length - (groupFrag.match(/\)/g) || []).length;
+          var openB = (groupFrag.match(/\[/g) || []).length - (groupFrag.match(/\]/g) || []).length;
+          while ((openP > 0 || openB > 0) && segs[j]) {
+            var closeM = segs[j].match(/^([^\u4e00-\u9fff。，；：！？（）【】]*?[\)\]])/);
+            if (!closeM) break;
+            var chunk = closeM[1];
+            var lastCh = chunk[chunk.length - 1];
+            if ((lastCh === ')' && openP > 0) || (lastCh === ']' && openB > 0)) {
+              groupFrag += chunk;
+              segs[j] = segs[j].slice(chunk.length);
+              if (lastCh === ')') openP--;
+              else openB--;
+            } else {
+              break;
+            }
+          }
+          // 顺手吸收紧跟在公式后面的完整被积函数/微分尾巴（如 " sin t dt"、" f(t)dt"、" dx"、" + e + ln 3"、" + C"、" = ?"）
+          var tailM = segs[j].match(/^(\s*(?:(?:(?:arcsin|arccos|arctan|sin|cos|tan|ln|log)\s*[0-9a-zA-Z()]+|[a-zA-Z]\([a-zA-Z0-9]\))\s*d[xytuv](?![a-zA-Z])|d[xytuv](?![a-zA-Z])|(?:[+\-−]\s*(?:(?:arcsin|arccos|arctan|sin|cos|tan|ln|log)\s*[0-9a-zA-Z]+|[0-9a-zA-Z]+))+|\s*=\s*\?)(?:\s*(?:d[xytuv](?![a-zA-Z])|\+\s*C(?![a-zA-Z])|=\s*\?))*)/);
+          if (tailM && tailM[1] && !/[\u4e00-\u9fff]/.test(tailM[1])) {
+            groupFrag += tailM[1];
+            segs[j] = segs[j].slice(tailM[1].length);
+          }
+        }
+        var mlBody = mlNodesFromFrag(groupFrag, tokens).join('');
+        outHtml += '<math class="m-inline">' + mlBody + '</math>';
+        i = j;
+      } else {
+        // 检查该文本末尾是否紧挨着数学公式前缀（如 "y = "、"2"、"π"、"cos "、"ln"）可顺滑并入下一个 <math>
+        var nextIsTok = i + 1 < segs.length && segs[i + 1] && (segs[i + 1][0] === '\uE000' || segs[i + 1][0] === '\uE002');
+        if (nextIsTok) {
+          var prefM = seg.match(/((?:arcsin|arccos|arctan|sin|cos|tan|ln|log)\s*|[0-9]+(?:\.[0-9]+)?|π|[+\-−]\s*)$/);
+          if (prefM && prefM[1] && !/(?:第|共|章|讲|题|填|选|例|式|为|是|如)\s*$/.test(seg.slice(0, seg.length - prefM[1].length))) {
+            var keep = seg.slice(0, seg.length - prefM[1].length);
+            pendingPrefix = prefM[1];
+            outHtml += keep;
+            i++;
+            continue;
+          }
+        }
+        outHtml += seg.replace(/Σ(?=\s|[a-zA-Z0-9])/g, '<math class="m-inline"><mo largeop="true">∑</mo></math>');
+        i++;
+      }
+    }
+    return outHtml;
+  }
+
+  function formatMathExpression(html) {
+    if (!html) return html;
+    var str = String(html);
+    if (!/[\/∫√∛^_Σ⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻᵀ₀₁₂₃₄₅₆₇₈₉₊₋ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓᵧ]|lim/.test(str) && str.indexOf(';') < 0) return html;
+    var parts = str.split(/(<svg[\s\S]*?<\/svg>|<[^>]+>)/g);
     return parts.map(function (seg) {
       if (!seg || seg[0] === '<') return seg;
-      return convertTextFractions(seg);
+      return formatMathText(seg);
     }).join('');
   }
 
-  // 把文本里的 {{术语}} 渲染成可点击的气泡按钮（高数科目自动启用上下叠式分数）
+  // 把文本里的 {{术语}} 渲染成可点击的气泡按钮（高数科目自动启用试卷级公式排版）
   function renderRichText(htmlOrText) {
     if (!htmlOrText) return '';
     var out = String(htmlOrText).replace(/\{\{([^}|]+)(?:\|([^}]+))?\}\}/g, function (_, termKey, display) {
@@ -554,7 +1137,7 @@
       return '<button type="button" class="term-link" data-term="' + esc(key) + '">' + esc(label) + '</button>';
     });
     if (state && state.courseId === 'math-2026') {
-      out = formatMathFractions(out);
+      out = formatMathExpression(out);
     }
     return out;
   }
@@ -847,7 +1430,8 @@
         });
         html += '</ul>';
       } else if (b.type === 'callout') {
-        html += '<div class="callout ' + esc(b.style || '') + '"><div class="callout-title">' + esc(b.title) + '</div><div>' + renderRichText(b.text) + '</div></div>';
+        var calloutTitle = state.courseId === 'math-2026' ? formatMathExpression(esc(b.title)) : esc(b.title);
+        html += '<div class="callout ' + esc(b.style || '') + '"><div class="callout-title">' + calloutTitle + '</div><div>' + renderRichText(b.text) + '</div></div>';
       } else if (b.type === 'svg') {
         html += '<div class="diagram-box" data-zoomable-svg="1" data-svg-title="' + esc(b.title) + '"><div class="diagram-title"><span>' + esc(b.title) + '</span></div><div class="diagram-svg-wrap">' + b.svg + '</div>' + (b.caption ? '<div class="muted" style="margin-top:8px;font-size:12.5px;">' + renderRichText(b.caption) + '</div>' : '') + '</div>';
       } else if (b.type === 'table') {
@@ -1233,7 +1817,10 @@
             '<span class="badge">' + esc(g.category || '术语') + '</span>' +
           '</div>' +
           (g.en ? '<div class="term-en" style="margin:2px 0 5px;">' + esc(g.en) + '</div>' : '') +
-          '<div style="font-size:14px;">' + esc(g.plain.replace(/\{\{([^}|]+)(?:\|([^}]+))?\}\}/g, function (_, a, b) { return b || a; })) + '</div>' +
+          '<div style="font-size:14px;">' + (function () {
+            var plainEsc = esc(g.plain.replace(/\{\{([^}|]+)(?:\|([^}]+))?\}\}/g, function (_, a, b) { return b || a; }));
+            return course.id === 'math-2026' ? formatMathExpression(plainEsc) : plainEsc;
+          })() + '</div>' +
         '</div>';
       });
     }
@@ -2351,7 +2938,7 @@
   window.ExamSprint.showToast = showToast;
   window.ExamSprint.closeTermModal = closeTermModal;
   window.ExamSprint.renderRichText = renderRichText;
-  window.ExamSprint.formatMath = formatMathFractions;
+  window.ExamSprint.formatMath = formatMathExpression;
   window.ExamSprint.logActivity = logActivity;
   window.ExamSprint.getState = function () { return state; };
   window.ExamSprint.saveState = saveState;

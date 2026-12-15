@@ -778,9 +778,9 @@
         '</div>' +
         (fcFlipped ? (
           '<div class="fc-back">' +
-            '<div class="fc-answer">' + esc(card.backMain) + '</div>' +
-            (card.backAnalogy ? '<div class="fc-extra analogy">' + esc(card.backAnalogy) + '</div>' : '') +
-            (card.backExam ? '<div class="fc-extra exam">' + esc(card.backExam) + '</div>' : '') +
+            '<div class="fc-answer">' + (course.id === 'math-2026' && ES.formatMath ? ES.formatMath(esc(card.backMain)) : esc(card.backMain)) + '</div>' +
+            (card.backAnalogy ? '<div class="fc-extra analogy">' + (course.id === 'math-2026' && ES.formatMath ? ES.formatMath(esc(card.backAnalogy)) : esc(card.backAnalogy)) + '</div>' : '') +
+            (card.backExam ? '<div class="fc-extra exam">' + (course.id === 'math-2026' && ES.formatMath ? ES.formatMath(esc(card.backExam)) : esc(card.backExam)) + '</div>' : '') +
           '</div>' +
           '<div class="fc-grade-row">' +
             '<button type="button" class="fc-grade-btn g1" data-fc-grade="1"><strong>1 · 忘了</strong><span>10分钟</span></button>' +

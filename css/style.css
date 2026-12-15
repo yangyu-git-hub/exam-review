@@ -2805,28 +2805,39 @@ body.ai-open .ai-drawer {
   margin-top: 4px;
 }
 
-/* 零依赖数学上下叠式分数（高数精讲 / 刷题 / 模拟考 / 速算通用） */
-.mfrac {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  vertical-align: middle;
-  margin: 2px 3px;
-  line-height: 1.18;
-  font-size: 0.86em;
-  font-weight: inherit;
+/* 零依赖原生 HTML5 MathML (<math>) 试卷级数学公式样式 */
+.math-exam-stem {
+  font-size: 16.5px;
+  font-weight: 600;
+  margin: 12px 0 10px;
+  line-height: 2.25;
+  letter-spacing: 0.01em;
 }
-.mfrac .mnum {
-  display: block;
-  padding: 0 4px 2px;
-  border-bottom: 1.4px solid currentColor;
-  text-align: center;
+math.m-inline {
+  font-family: 'STIX Two Math', 'Cambria Math', 'Latin Modern Math', 'STIXGeneral', math, 'Times New Roman', serif;
+  math-style: normal;
+  font-size: 1.1em;
+  font-weight: 400;
+  vertical-align: baseline;
+  margin: 0 2px;
+  color: inherit;
 }
-.mfrac .mden {
-  display: block;
-  padding: 2px 4px 0;
-  text-align: center;
+math.m-inline mtable {
+  row-gap: 0.28em;
+  column-gap: 0.55em;
+  margin: 0 0.16em;
+}
+math.m-inline mtd {
+  padding: 0.06em 0.25em;
+}
+.math-exam-stem math.m-inline {
+  font-size: 1.16em;
+}
+code math.m-inline {
+  font-size: 1.06em;
+}
+.quiz-option math.m-inline {
+  font-size: 1.08em;
 }
 @media (max-width: 600px) {
   .pg-schema-grid { grid-template-columns: 1fr; }

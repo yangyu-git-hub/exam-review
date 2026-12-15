@@ -186,9 +186,11 @@
       } else if (kind === 3) {
         var p = pick([-4, -3, -2, 2, 3, 4]);
         var q = pick([2, 3, 5]);
+        var signStr = p > 0 ? ' + ' : ' - ';
+        var absP = Math.abs(p);
         return {
           tag: '随机生成 · 1^∞ 第二重要极限',
-          prompt: '计算极限：lim(x→0) (1 + ' + (p > 0 ? p : '(' + p + ')') + 'x / ' + q + ')^(1/x) = e^k，求指数 k = ?',
+          prompt: '计算极限：lim(x→0) (1' + signStr + (absP === 1 ? '' : absP) + 'x/' + q + ')^(1/x) = e^k，求指数 k = ?',
           answer: p / q,
           answerText: fmtFrac(p, q),
           hint: '套口诀「底数减 1 乘指数」：□ · (1/x)！',
@@ -225,8 +227,8 @@
             '<button type="button" class="btn btn-sm ' + (mode === 'orig' ? 'btn-primary' : 'btn-outline') + '" data-lm-mode="orig">📌 教材练习原题 (' + (origIdx + 1) + '/' + ORIG_LIST.length + ')</button>' +
             '<button type="button" class="btn btn-sm ' + (mode === 'rand' ? 'btn-primary' : 'btn-outline') + '" data-lm-mode="rand">🎲 随机生成新题</button>' +
           '</div>' +
-          '<span class="badge badge-warn">' + esc(cur.tag) + '</span>' +
-          '<div style="font-size:16px;font-weight:800;margin:10px 0 8px;line-height:1.8;">' + fmt(cur.prompt) + '</div>' +
+          '<span class="badge badge-warn">' + fmt(cur.tag) + '</span>' +
+          '<div class="math-exam-stem">' + fmt(cur.prompt) + '</div>' +
           '<div class="muted" style="font-size:13px;margin-bottom:10px;">💡 思路提示：' + fmt(cur.hint) + '</div>' +
           '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
             '<input type="text" id="lm-input" class="search-bar" style="flex:1;min-width:150px;margin:0;" placeholder="输入数字或分数，如 18、-6/5、0.5" value="' + esc(userVal) + '" />' +
@@ -373,7 +375,7 @@
         '</div>';
       }
 
-      html += '<div style="font-size:16px;font-weight:800;margin-bottom:12px;line-height:1.8;">' + fmt(t.q) + '</div>';
+      html += '<div class="math-exam-stem">' + fmt(t.q) + '</div>';
       t.opts.forEach(function (op, oi) {
         var cls = 'quiz-option';
         if (picked !== null) {
@@ -552,8 +554,8 @@
 
         '<div class="card">' +
           '<div class="section-title"><span>⚡ 行列式与伴随公式速算（模拟卷 24 分高频）</span><span class="badge badge-ok">' + fScore.ok + '/' + fScore.total + '</span></div>' +
-          '<span class="badge badge-warn">' + esc(curQ.tag) + '</span>' +
-          '<div style="font-size:15.5px;font-weight:800;margin:10px 0;line-height:1.8;">' + fmt(curQ.q) + '</div>' +
+          '<span class="badge badge-warn">' + fmt(curQ.tag) + '</span>' +
+          '<div class="math-exam-stem">' + fmt(curQ.q) + '</div>' +
           '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
             '<input type="text" id="dm-ans" class="search-bar" style="flex:1;min-width:140px;margin:0;" placeholder="输入数值或分数（如 125/16）" value="' + esc(fUser) + '" />' +
             '<button type="button" class="btn btn-primary btn-sm" id="dm-check">核对答案</button>' +
@@ -707,7 +709,7 @@
         '<div class="section-title"><span>🧩 秩与线性方程组判解训练</span><span class="badge badge-ok">答对 ' + score.ok + ' / ' + score.total + '</span></div>' +
         '<span class="badge badge-warn">' + esc(s.tag) + '（' + (idx + 1) + '/' + SCENARIOS.length + '）</span>' +
         '<div class="code-block" style="margin:10px 0;font-size:13px;line-height:1.65;">' + esc(s.matrix) + '</div>' +
-        '<div style="font-size:15.5px;font-weight:800;margin-bottom:10px;line-height:1.8;">' + fmt(s.q) + '</div>';
+        '<div class="math-exam-stem">' + fmt(s.q) + '</div>';
 
       s.opts.forEach(function (op, oi) {
         var cls = 'quiz-option';
