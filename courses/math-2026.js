@@ -373,10 +373,10 @@
     ],
 
     sprintPlan: [
-      { day: 'Day 1', tag: '微积分上', title: '吃透极限、连续与求导（第 1–2 讲）', desc: '背熟等价无穷小表 + 基本导数表，搞定复合求导、隐函数求导与间断点判断', tab: 'lessons', target: 'm1' },
-      { day: 'Day 2', tag: '微积分下', title: '拿下洛必达、极值与四大积分法（第 3–4 讲）', desc: '背熟「反对幂指三」与「换元必换限」，去速算营刷极限与积分题', tab: 'lessons', target: 'm3' },
-      { day: 'Day 3', tag: '线代上', title: '攻克行列式、伴随阵与初等行变换（第 5–6 讲）', desc: '掌握 |kA|=kⁿ|A|、A*=|A|A⁻¹、(A|E)→(E|A⁻¹) 与矩阵方程一步解', tab: 'lessons', target: 'm5' },
-      { day: 'Day 4', tag: '线代下+总冲刺', title: '行最简形通杀极大无关组与方程组通解（第 7–8 讲）', desc: '搞懂 R(A) vs R(Ā) 判解 + 刷完 48 道真题母题与错题清零', tab: 'practice', target: 'quiz' }
+      { day: 'Day 1', tag: '微积分上', title: '吃透极限、连续与求导（第 1–2 讲）', desc: '背熟等价无穷小表 + 基本导数表，搞定复合求导、隐函数求导与间断点判断', tab: 'lessons', target: 'm1', lessons: ['m1', 'm2'] },
+      { day: 'Day 2', tag: '微积分下', title: '拿下洛必达、极值与四大积分法（第 3–4 讲）', desc: '背熟「反对幂指三」与「换元必换限」，去速算营刷极限与积分题', tab: 'lessons', target: 'm3', lessons: ['m3', 'm4'] },
+      { day: 'Day 3', tag: '线代上', title: '攻克行列式、伴随阵与初等行变换（第 5–6 讲）', desc: '掌握 |kA|=kⁿ|A|、A*=|A|A⁻¹、(A|E)→(E|A⁻¹) 与矩阵方程一步解', tab: 'lessons', target: 'm5', lessons: ['m5', 'm6'] },
+      { day: 'Day 4', tag: '线代下+总冲刺', title: '行最简形通杀极大无关组与方程组通解（第 7–8 讲）', desc: '搞懂 R(A) vs R(Ā) 判解 + 刷完 48 道真题母题与错题清零', tab: 'practice', target: 'quiz', lessons: ['m7', 'm8'] }
     ],
 
     labs: [
@@ -440,7 +440,7 @@
         summary: '覆盖第三章 PPT 与练习 PDF：导数几何意义、可导与连续关系、基本导数表、复合/隐函数/对数求导与微分凑空。',
         scoreHint: '微积分 · 第 3 章核心',
         blocks: [
-          { type: 'svg', title: '导数几何意义 + 复合/隐函数/对数求导全图', svg: SVG.derivativeChain, caption: '点图可放大：左边记住切线/法线斜率互为负倒数，右边掌握期末三大求导套路！' },
+          { type: 'svg', title: '导数几何意义 + 复合/隐函数/对数求导全图', svg: SVG.derivativeChain, caption: '左边记住切线/法线斜率互为负倒数，右边掌握期末三大求导套路。' },
           { type: 'heading', text: '1. 概念铁律与切线/法线' },
           {
             type: 'list',

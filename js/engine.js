@@ -26,7 +26,9 @@
       quizAnswers: {},      // { courseId: { qId: { selected, correct } } }
       wrongIds: {},         // { courseId: [qId, ...] }
       masteredEssays: {},   // { courseId: { essayId: true } }
-      labStats: {}          // { courseId: { labId: { correct: 0, total: 0 } } }
+      labStats: {},         // { courseId: { labId: { correct: 0, total: 0 } } }
+      lastLesson: {},       // { courseId: lessonId }
+      lastSprintLesson: {}  // { 'courseId:sprintIdx': lessonId }
     };
   }
 
@@ -66,6 +68,48 @@
     if (!state.wrongIds[cid]) state.wrongIds[cid] = [];
     if (!state.masteredEssays[cid]) state.masteredEssays[cid] = {};
     if (!state.labStats[cid]) state.labStats[cid] = {};
+    if (!state.lastLesson) state.lastLesson = {};
+    if (!state.lastSprintLesson) state.lastSprintLesson = {};
+  }
+
+  function recordLastLesson(course, lessonId) {
+    if (!course || !lessonId) return;
+    ensureCourseBuckets(course.id);
+    state.lastLesson[course.id] = lessonId;
+    (course.sprintPlan || []).forEach(function (d, idx) {
+      if (d.lessons && d.lessons.indexOf(lessonId) >= 0) {
+        state.lastSprintLesson[course.id + ':' + idx] = lessonId;
+      }
+    });
+    saveState();
+  }
+
+  function getSprintStatus(course, d) {
+    ensureCourseBuckets(course.id);
+    if (d.lessons && d.lessons.length) {
+      var doneMap = state.doneLessons[course.id] || {};
+      var done = d.lessons.filter(function (lid) { return !!doneMap[lid]; }).length;
+      var total = d.lessons.length;
+      var isDone = done >= total;
+      return {
+        isDone: isDone,
+        badge: isDone ? '已学完' : (done > 0 ? done + '/' + total : '')
+      };
+    }
+    if (d.checkType === 'mastery') {
+      var totalEssays = (course.essays || []).length;
+      var essayDone = Object.keys(state.masteredEssays[course.id] || {}).filter(function (k) {
+        return state.masteredEssays[course.id][k];
+      }).length;
+      var answered = Object.keys(state.quizAnswers[course.id] || {}).length;
+      var wrongCount = (state.wrongIds[course.id] || []).length;
+      var ok = totalEssays > 0 && essayDone >= totalEssays && answered > 0 && wrongCount === 0;
+      return {
+        isDone: ok,
+        badge: ok ? '已学完' : (essayDone > 0 ? '简答 ' + essayDone + '/' + totalEssays : '')
+      };
+    }
+    return { isDone: false, badge: '' };
   }
 
   // ================= 随堂巩固练习（卡片填词 / 是非判断 / 速测单选） =================
@@ -197,7 +241,7 @@
 
       // 词卡池
       html += '<div class="drill-bank-label">' +
-        (draft.checked ? '核对结果如下：' : '点击下方词卡自动填入高亮空位（点已填空位可退回）：') +
+        (draft.checked ? '核对结果' : '选词填空') +
       '</div>';
       html += '<div class="word-bank">';
       bank.forEach(function (item, cIdx) {
@@ -391,7 +435,7 @@
       '<button type="button" class="btn btn-soft btn-sm" data-ai-ask-term="' + esc(item.term) + '" data-ai-kind="quiz">🎯 出道考题考我</button>' +
     '</div>';
     if (item.related && item.related.length) {
-      bodyHtml += '<div class="mt-12"><div class="muted" style="font-weight:700;margin-bottom:6px;">🔗 点下去继续搞懂相关词：</div><div class="related-terms">';
+      bodyHtml += '<div class="mt-12"><div class="muted" style="font-weight:700;margin-bottom:6px;">相关术语</div><div class="related-terms">';
       item.related.forEach(function (r) {
         bodyHtml += '<button type="button" class="chip" data-term="' + esc(r) + '">' + esc(r) + '</button>';
       });
@@ -415,7 +459,7 @@
   function openCourseModal() {
     var courses = window.ExamSprint.courses || [];
     var cur = getCourse();
-    var html = '<p class="muted" style="margin-top:0;">本 App 采用「引擎 + 课程包」分离架构。以后复习别的科目，只需往 <code>courses/</code> 加一个数据文件，这里就会自动出现！</p>';
+    var html = '';
     courses.forEach(function (c) {
       var active = cur && c.id === cur.id;
       html += '<div class="lesson-item ' + (active ? 'done' : '') + '" data-switch-course="' + esc(c.id) + '">' +
@@ -426,7 +470,6 @@
         '</div>' +
       '</div>';
     });
-    html += '<div class="callout analogy"><div class="callout-title">➕ 如何添加下一门期末课？</div><div>把新科目的 PPT/讲义发给 AI，让它按 <code>courses/net-2026.js</code> 的格式生成一个新文件并引入即可，3–5 天冲刺套路直接复用！</div></div>';
     document.getElementById('course-modal-body').innerHTML = html;
     document.getElementById('course-modal').classList.remove('hidden');
   }
@@ -503,19 +546,22 @@
       html += '</div>';
     } else {
       html += '<div class="card">' +
-        '<div class="section-title"><span>👩‍🏫 老师给零基础的 3 条叮嘱</span></div>' +
-        '<div class="callout analogy" style="margin:6px 0;"><div class="callout-title">👆 看到带虚线的蓝词就点它！</div><div>比如 {{分组交换}}、{{子网掩码}}、{{TTL}}、{{DORA}} —— 不用怕看不懂专业名词，点一下原地弹出大白话解释，看完点空白处继续读。</div></div>' +
-        '<div class="callout exam" style="margin:8px 0 0;"><div class="callout-title">🔥 42 分计算题最稳、提分最快！</div><div>时延、IPv4 子网划分、RIP 填表、TCP 慢开始都是<strong>固定套路题</strong>，去底部「🧮 计算」反复练 20 分钟，42 分能稳拿 35+！</div></div>' +
+        '<div class="section-title"><span>重点提醒</span></div>' +
+        '<div class="callout exam" style="margin:6px 0 0;"><div class="callout-title">🔥 42 分计算题最稳、提分最快</div><div>时延、IPv4 子网划分、RIP 填表、TCP 慢开始都是<strong>固定套路题</strong>，去底部「计算」反复练 20 分钟，42 分能稳拿 35+。</div></div>' +
       '</div>';
     }
 
     // 4天速通路线图
     if (course.sprintPlan && course.sprintPlan.length) {
-      html += '<div class="card"><div class="section-title"><span>4 天零基础速通路线图</span><span class="muted">点卡片直达</span></div>';
-      course.sprintPlan.forEach(function (d) {
-        html += '<div class="day-card stagger-item" data-jump-tab="' + esc(d.tab) + '" data-jump-target="' + esc(d.target || '') + '">' +
-          '<div class="day-badge"><span>' + esc(d.day) + '</span><span style="font-size:11px;font-weight:500;">' + esc(d.tag) + '</span></div>' +
-          '<div class="day-body"><h4>' + esc(d.title) + '</h4><p>' + esc(d.desc) + '</p></div>' +
+      html += '<div class="card"><div class="section-title"><span>4 天速通路线图</span></div>';
+      course.sprintPlan.forEach(function (d, sIdx) {
+        var st = getSprintStatus(course, d);
+        html += '<div class="day-card stagger-item' + (st.isDone ? ' done' : '') + '" data-sprint-idx="' + sIdx + '" data-jump-tab="' + esc(d.tab) + '" data-jump-target="' + esc(d.target || '') + '">' +
+          '<div class="day-badge"><span>' + (st.isDone ? '✓ ' : '') + esc(d.day) + '</span><span style="font-size:11px;font-weight:500;">' + esc(d.tag) + '</span></div>' +
+          '<div class="day-body">' +
+            '<div class="day-head-row"><h4>' + esc(d.title) + '</h4>' + (st.badge ? '<span class="badge ' + (st.isDone ? 'badge-ok' : '') + '">' + esc(st.badge) + '</span>' : '') + '</div>' +
+            '<p>' + esc(d.desc) + '</p>' +
+          '</div>' +
         '</div>';
       });
       html += '</div>';
@@ -523,8 +569,7 @@
 
     // 重置进度
     html += '<div class="card" style="text-align:center;">' +
-      '<p class="muted" style="margin:0 0 8px;">所有进度、错题自动保存在本机浏览器中（支持离线）。</p>' +
-      '<button type="button" class="btn btn-outline btn-sm" id="btn-reset-progress">清空本科目刷题与进度记录</button>' +
+      '<button type="button" class="btn btn-outline btn-sm" id="btn-reset-progress">清空本科目进度与错题</button>' +
     '</div></div>';
 
     return html;
@@ -538,9 +583,7 @@
       if (lesson) return renderLessonDetail(course, lesson);
     }
 
-    var ui = course.uiLabels || {};
-    var html = '<div class="card"><div class="section-title"><span>📖 零基础保姆级精讲</span><span class="badge">' + course.lessons.length + ' 讲</span></div>' +
-      '<p class="muted" style="margin:0 0 12px;">' + (ui.lessonsIntro || '严格按期末复习讲义 + 5 章 PPT + 课本整理。每一讲都有<strong>高清图解</strong>和<strong>生活类比</strong>，正文蓝词随时可点！') + '</p>';
+    var html = '<div class="card"><div class="section-title"><span>📖 章节精讲</span><span class="badge">' + course.lessons.length + ' 讲</span></div>';
 
     course.lessons.forEach(function (l, idx) {
       var isDone = !!state.doneLessons[course.id][l.id];
@@ -595,7 +638,7 @@
       } else if (b.type === 'callout') {
         html += '<div class="callout ' + esc(b.style || '') + '"><div class="callout-title">' + esc(b.title) + '</div><div>' + renderRichText(b.text) + '</div></div>';
       } else if (b.type === 'svg') {
-        html += '<div class="diagram-box" data-zoomable-svg="1" data-svg-title="' + esc(b.title) + '"><div class="diagram-title"><span>🖼️ ' + esc(b.title) + '</span><span class="badge">🔍 点图放大</span></div><div class="diagram-svg-wrap">' + b.svg + '</div>' + (b.caption ? '<div class="muted" style="margin-top:8px;font-size:12.5px;">' + renderRichText(b.caption) + '</div>' : '') + '</div>';
+        html += '<div class="diagram-box" data-zoomable-svg="1" data-svg-title="' + esc(b.title) + '"><div class="diagram-title"><span>' + esc(b.title) + '</span></div><div class="diagram-svg-wrap">' + b.svg + '</div>' + (b.caption ? '<div class="muted" style="margin-top:8px;font-size:12.5px;">' + renderRichText(b.caption) + '</div>' : '') + '</div>';
       } else if (b.type === 'table') {
         html += '<div class="table-wrap"><table><thead><tr>';
         b.headers.forEach(function (h) { html += '<th>' + esc(h) + '</th>'; });
@@ -782,7 +825,6 @@
     var ui = course.uiLabels || {};
     var html = '<div class="card">' +
       '<div class="section-title"><span>' + esc(ui.essayTitle || '🗣️ 六类必考简答题（18 分稳拿）') + '</span></div>' +
-      '<p class="muted" style="margin:0 0 10px;">点下方按钮进入「挖空背诵模式」：把得分关键词藏起来，自己心里默背一遍，再点黑块核对！</p>' +
       '<div class="btn-row" style="margin-top:0;">' +
         '<button type="button" class="btn btn-primary btn-sm" id="btn-mask-all">🙈 一键挖空背诵</button>' +
         '<button type="button" class="btn btn-outline btn-sm" id="btn-unmask-all">👀 全部显示原文</button>' +
@@ -1080,12 +1122,57 @@
         return;
       }
 
-      // 2. 首页快捷跳转
+      // 2. 首页快捷跳转（冲刺卡片智能续学：优先回上次学到/下一节未学完的讲）
       var jump = e.target.closest('[data-jump-tab]');
       if (jump) {
+        var sprintIdxAttr = jump.getAttribute('data-sprint-idx');
+        if (sprintIdxAttr !== null && course.sprintPlan) {
+          var sIdx = parseInt(sprintIdxAttr, 10);
+          var sp = course.sprintPlan[sIdx];
+          if (sp && sp.lessons && sp.lessons.length) {
+            var doneMap = state.doneLessons[course.id] || {};
+            var unfinished = sp.lessons.filter(function (lid) { return !doneMap[lid]; });
+            var savedInSprint = state.lastSprintLesson[course.id + ':' + sIdx];
+            var savedGlobal = state.lastLesson[course.id];
+            if (unfinished.length > 0) {
+              activeTab = 'lessons';
+              if (savedInSprint && unfinished.indexOf(savedInSprint) >= 0) {
+                activeLessonId = savedInSprint;
+              } else if (savedGlobal && unfinished.indexOf(savedGlobal) >= 0) {
+                activeLessonId = savedGlobal;
+              } else {
+                activeLessonId = unfinished[0];
+              }
+              recordLastLesson(course, activeLessonId);
+              render();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              return;
+            }
+            // 本阶段精讲已全部学完：若附带实操/刷题目标则直达；否则回到本阶段上次学到的章节
+            if (sp.tab === 'labs' && sp.target) {
+              activeTab = 'labs';
+              activeLabId = sp.target;
+            } else if (sp.tab === 'practice' && sp.target) {
+              activeTab = 'practice';
+              activePracticeSub = sp.target;
+            } else {
+              activeTab = 'lessons';
+              activeLessonId = (savedInSprint && sp.lessons.indexOf(savedInSprint) >= 0)
+                ? savedInSprint
+                : sp.lessons[sp.lessons.length - 1];
+              recordLastLesson(course, activeLessonId);
+            }
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+        }
         activeTab = jump.getAttribute('data-jump-tab');
         var target = jump.getAttribute('data-jump-target');
-        if (activeTab === 'lessons' && target) activeLessonId = target;
+        if (activeTab === 'lessons' && target) {
+          activeLessonId = target;
+          recordLastLesson(course, activeLessonId);
+        }
         if (activeTab === 'labs' && target) activeLabId = target;
         if (activeTab === 'practice' && target) activePracticeSub = target;
         render();
@@ -1097,6 +1184,7 @@
       var openL = e.target.closest('[data-open-lesson]');
       if (openL) {
         activeLessonId = openL.getAttribute('data-open-lesson');
+        recordLastLesson(course, activeLessonId);
         render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
@@ -1363,6 +1451,10 @@
           state.wrongIds[course.id] = [];
           state.masteredEssays[course.id] = {};
           state.labStats[course.id] = {};
+          delete state.lastLesson[course.id];
+          Object.keys(state.lastSprintLesson || {}).forEach(function (k) {
+            if (k.indexOf(course.id + ':') === 0) delete state.lastSprintLesson[k];
+          });
           drillSessions = {};
           saveState();
           showToast('已重置本科目进度');

@@ -878,7 +878,6 @@
       var checkedCount = t.rubric.filter(function (_, i) { return !!checks[t.id + ':' + i]; }).length;
       var html = '<div class="card">' +
         '<div class="section-title"><span>📝 34 分压轴分析题拆解工坊</span><span class="badge badge-warn">全卷最大分值</span></div>' +
-        '<p class="muted" style="margin:0 0 10px;">点下方切换 6 大最高概率压轴专题：先看材料默想答题要点，逐项勾选自检得分点，再展开满分参考范文核对！</p>' +
         '<div class="pill-tabs" style="margin-bottom:0;">';
 
       TOPICS.forEach(function (item, idx) {

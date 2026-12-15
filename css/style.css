@@ -861,8 +861,25 @@ h1, h2, h3, h4 {
 [data-theme="dark"] .day-badge { color: var(--color-accent); }
 
 .day-body { flex: 1; min-width: 0; }
-.day-body h4 { margin: 0 0 3px; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.day-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+.day-head-row .badge { flex-shrink: 0; }
+.day-body h4 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
 .day-body p { margin: 0; font-size: 13.5px; color: var(--color-muted); line-height: 1.55; }
+
+.day-card.done {
+  border-color: rgba(29, 122, 95, 0.32);
+  background: var(--color-green-soft);
+}
+.day-card.done .day-badge {
+  background: rgba(29, 122, 95, 0.14);
+  color: var(--color-green);
+}
 
 /* 课程章节列表（保留手机端红线：.lesson-tags 仍在 .lesson-meta 内） */
 .lesson-item {
@@ -891,7 +908,7 @@ h1, h2, h3, h4 {
     transform: translateY(-2px);
     box-shadow: var(--shadow-card);
   }
-  .lesson-item.done:hover { background: var(--color-green-soft); }
+  .lesson-item.done:hover, .day-card.done:hover { background: var(--color-green-soft); }
 }
 
 .lesson-num {
@@ -2273,9 +2290,10 @@ body.ai-open .ai-drawer {
   margin-bottom: 8px;
 }
 
-.ai-empty h4 {
-  margin: 0 0 8px;
-  font-size: 15px;
+.ai-empty-sub {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--color-muted);
 }
 
 .ai-empty-tips {

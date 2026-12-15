@@ -512,13 +512,8 @@
       var ctx = getAppContext();
       var courseName = ctx.courseName || '当前科目';
       return '<div class="ai-empty">' +
-        '<div class="ai-empty-badge">' + (cfg.mode === 'api' ? '🔑 本机 API 直连模式' : '🌐 网页并排联动模式') + '</div>' +
-        '<h4>随时划词 / 点术语，边学边问</h4>' +
-        '<ul class="ai-empty-tips">' +
-          '<li><strong>点蓝字术语</strong>：术语弹窗里点「✨ 问 AI 深度讲」</li>' +
-          '<li><strong>鼠标划词</strong>：选中任意名词或句子，浮窗一键提问</li>' +
-          '<li><strong>填完回车</strong>：填空/计算题按 <code>Enter</code> 自动跳下一空并交卷</li>' +
-        '</ul>' +
+        '<div class="ai-empty-badge">' + (cfg.mode === 'api' ? '🔑 本机 API 直连' : '🌐 网页并排联动') + '</div>' +
+        '<p class="ai-empty-sub">选中正文文字或点击术语即可直接提问</p>' +
         (cfg.mode === 'api' && !cfg.apiKey ? (
           '<div class="ai-empty-cta">' +
             '<button type="button" class="btn btn-primary btn-sm" id="ai-open-settings-inline">填入我的 DeepSeek / Gemini Key</button>' +

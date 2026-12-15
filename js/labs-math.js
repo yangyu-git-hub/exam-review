@@ -529,7 +529,7 @@
       container.innerHTML =
         '<div class="card">' +
           '<div class="section-title"><span>🔢 3 阶行列式 &amp; 逆矩阵实时验算器</span><span class="badge">改数即时算</span></div>' +
-          '<div class="muted" style="font-size:12.5px;margin-bottom:8px;">当前预设：<strong>' + esc(presetName) + '</strong>（点击下方按钮一键切换模拟卷原题矩阵，或手动改任意数字）</div>' +
+          '<div class="muted" style="font-size:12.5px;margin-bottom:8px;">当前矩阵：<strong>' + esc(presetName) + '</strong></div>' +
           '<div class="btn-row" style="margin:0 0 8px;">' +
             PRESETS.map(function (p, i) {
               return '<button type="button" class="mini-btn" data-mpreset="' + i + '">' + esc(p.name) + '</button>';

@@ -217,10 +217,10 @@
     ],
 
     sprintPlan: [
-      { day: 'Day 1', tag: '先搭语法', title: '看懂第 1–3 讲 + 刷选择基础/循环/字符串', desc: '先拿下变量/eval/if-for-while 基础骨架和字符串切片，顺手跑编程题 1–6！', tab: 'lessons', target: 'p1' },
-      { day: 'Day 2', tag: '容器+函数', title: '死磕第 4–5 讲 + 刷选择第 19–39 题', desc: '列表/元组/字典/集合与推导式、默认参数 [] 陷阱、lambda 与 *args，跑编程题 7–15。', tab: 'lessons', target: 'p3' },
-      { day: 'Day 3', tag: '生成+文件', title: '看懂第 6–7 讲 + 刷选择第 40–55 题', desc: 'yield 生成器一次性消费、模块导入、UTF-8 中文 3 字节、tell/seek 文件指针，跑完编程题 16–21！', tab: 'labs', target: 'coding' },
-      { day: 'Day 4', tag: '全通关', title: '清空 60 题错题本 + 挖空默写 7 大编程模板', desc: '用「自动评测」把 21 道编程题逐个跑绿 PASS，背一遍速记小抄，稳拿高分！', tab: 'practice', target: 'essay' }
+      { day: 'Day 1', tag: '先搭语法', title: '看懂第 1–3 讲 + 刷选择基础/循环/字符串', desc: '先拿下变量/eval/if-for-while 基础骨架和字符串切片，顺手跑编程题 1–6！', tab: 'lessons', target: 'p1', lessons: ['p1', 'p2', 'p3'] },
+      { day: 'Day 2', tag: '容器+函数', title: '死磕第 4–5 讲 + 刷选择第 19–39 题', desc: '列表/元组/字典/集合与推导式、默认参数 [] 陷阱、lambda 与 *args，跑编程题 7–15。', tab: 'lessons', target: 'p4', lessons: ['p4', 'p5'] },
+      { day: 'Day 3', tag: '生成+文件', title: '看懂第 6–7 讲 + 刷选择第 40–55 题', desc: 'yield 生成器一次性消费、模块导入、UTF-8 中文 3 字节、tell/seek 文件指针，跑完编程题 16–21！', tab: 'labs', target: 'coding', lessons: ['p6', 'p7'] },
+      { day: 'Day 4', tag: '全通关', title: '清空 60 题错题本 + 挖空默写 7 大编程模板', desc: '用「自动评测」把 21 道编程题逐个跑绿 PASS，背一遍速记小抄，稳拿高分！', tab: 'practice', target: 'essay', checkType: 'mastery' }
     ],
 
     labs: [
