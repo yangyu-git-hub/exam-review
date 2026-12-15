@@ -27,6 +27,7 @@
       wrongIds: {},         // { courseId: [qId, ...] }
       masteredEssays: {},   // { courseId: { essayId: true } }
       labStats: {},         // { courseId: { labId: { correct: 0, total: 0 } } }
+      labSolved: {},        // { courseId: { labId: { keys: { itemKey: true }, total: N } } }
       lastLesson: {},       // { courseId: lessonId }
       lastSprintLesson: {}  // { 'courseId:sprintIdx': lessonId }
     };
@@ -68,8 +69,36 @@
     if (!state.wrongIds[cid]) state.wrongIds[cid] = [];
     if (!state.masteredEssays[cid]) state.masteredEssays[cid] = {};
     if (!state.labStats[cid]) state.labStats[cid] = {};
+    if (!state.labSolved) state.labSolved = {};
+    if (!state.labSolved[cid]) state.labSolved[cid] = {};
     if (!state.lastLesson) state.lastLesson = {};
     if (!state.lastSprintLesson) state.lastSprintLesson = {};
+  }
+
+  function getLabProgress(courseId, labId) {
+    ensureCourseBuckets(courseId);
+    var rec = state.labSolved[courseId][labId];
+    if (!rec || !rec.keys) return { count: 0, total: 0, allDone: false };
+    var count = Object.keys(rec.keys).filter(function (k) { return !!rec.keys[k]; }).length;
+    var total = rec.total || 0;
+    return { count: count, total: total, allDone: total > 0 && count >= total };
+  }
+
+  function syncLabTabPills(course) {
+    if (!course || !course.labs) return;
+    course.labs.forEach(function (l) {
+      var btn = document.querySelector('.pill-tab[data-select-lab="' + l.id + '"]');
+      if (!btn) return;
+      var prog = getLabProgress(course.id, l.id);
+      btn.classList.toggle('done', prog.allDone);
+      if (prog.allDone) {
+        btn.textContent = '✓ ' + l.shortTitle;
+      } else if (prog.total > 0 && prog.count > 0) {
+        btn.textContent = l.shortTitle + ' (' + prog.count + '/' + prog.total + ')';
+      } else {
+        btn.textContent = l.shortTitle;
+      }
+    });
   }
 
   function recordLastLesson(course, lessonId) {
@@ -696,7 +725,11 @@
 
     var html = '<div class="pill-tabs">';
     labSpecs.forEach(function (l) {
-      html += '<button type="button" class="pill-tab ' + (l.id === activeLabId ? 'active' : '') + '" data-select-lab="' + esc(l.id) + '">' + esc(l.shortTitle) + '</button>';
+      var prog = getLabProgress(course.id, l.id);
+      var label = prog.allDone
+        ? ('✓ ' + l.shortTitle)
+        : (prog.total > 0 && prog.count > 0 ? (l.shortTitle + ' (' + prog.count + '/' + prog.total + ')') : l.shortTitle);
+      html += '<button type="button" class="pill-tab' + (l.id === activeLabId ? ' active' : '') + (prog.allDone ? ' done' : '') + '" data-select-lab="' + esc(l.id) + '">' + esc(label) + '</button>';
     });
     html += '</div>';
 
@@ -719,6 +752,24 @@
           if (ok) s.correct += 1;
           state.labStats[course.id][labId] = s;
           saveState();
+        },
+        markSolved: function (labId, itemKey, totalCount) {
+          ensureCourseBuckets(course.id);
+          var rec = state.labSolved[course.id][labId] || { keys: {}, total: totalCount || 0 };
+          if (!rec.keys) rec.keys = {};
+          if (itemKey != null) rec.keys[String(itemKey)] = true;
+          if (totalCount) rec.total = totalCount;
+          state.labSolved[course.id][labId] = rec;
+          saveState();
+          syncLabTabPills(course);
+        },
+        isSolved: function (labId, itemKey) {
+          ensureCourseBuckets(course.id);
+          var rec = state.labSolved[course.id][labId];
+          return !!(rec && rec.keys && rec.keys[String(itemKey)]);
+        },
+        getLabProgress: function (labId) {
+          return getLabProgress(course.id, labId);
         }
       });
     } else {
@@ -1451,6 +1502,7 @@
           state.wrongIds[course.id] = [];
           state.masteredEssays[course.id] = {};
           state.labStats[course.id] = {};
+          state.labSolved[course.id] = {};
           delete state.lastLesson[course.id];
           Object.keys(state.lastSprintLesson || {}).forEach(function (k) {
             if (k.indexOf(course.id + ':') === 0) delete state.lastSprintLesson[k];

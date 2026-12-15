@@ -881,6 +881,36 @@ h1, h2, h3, h4 {
   color: var(--color-green);
 }
 
+/* 计算训练营：已完成题卡 / 预设题按钮 / 顶部标签页海玻璃绿反馈 */
+.card.card-done {
+  border-color: rgba(29, 122, 95, 0.42);
+  background: linear-gradient(180deg, var(--color-green-soft) 0%, var(--color-light) 110px);
+}
+
+.btn.btn-done.btn-outline {
+  background: var(--color-green-soft);
+  border-color: rgba(29, 122, 95, 0.42);
+  color: var(--color-green);
+}
+
+.btn.btn-done.btn-primary {
+  background: var(--color-green);
+  border-color: var(--color-green);
+  color: #ffffff;
+}
+
+.pill-tab.done {
+  background: var(--color-green-soft);
+  border-color: rgba(29, 122, 95, 0.42);
+  color: var(--color-green);
+}
+
+.pill-tab.done.active {
+  background: var(--color-green);
+  border-color: var(--color-green);
+  color: #ffffff;
+}
+
 /* 课程章节列表（保留手机端红线：.lesson-tags 仍在 .lesson-meta 内） */
 .lesson-item {
   display: flex;

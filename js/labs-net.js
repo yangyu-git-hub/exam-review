@@ -677,12 +677,17 @@
       var b = bitChoice[Math.floor(Math.random() * bitChoice.length)];
       var r = rateChoice[Math.floor(Math.random() * rateChoice.length)];
       var useBytes = Math.random() < 0.35;
-      var bitsLabel = useBytes ? (b / 8 / 1e6) + ' MB（注意：先 ×8 变 bit！）' : (b / 1e6) + '×10⁶ bit';
+      var mbVal = b / 8 / 1e6;
+      var mbitVal = b / 1e6;
+      var bitsLabel = useBytes ? mbVal + ' MB' : mbitVal + '×10⁶ bit';
+      var bitsFormula = useBytes
+        ? ('(' + mbVal + ' MB × 10⁶ × 8 = ' + mbitVal + '×10⁶ bit)')
+        : (mbitVal + '×10⁶ bit');
       return {
         label: '🎲 随机变式题',
         desc: '数据长度为 ' + bitsLabel + '，链路发送速率为 ' + r.txt + '，传播距离为 ' + distKm + ' km，信号传播速率为 2×10⁸ m/s。',
         bits: b, rateBps: r.v, distM: distKm * 1000, propSpeed: 2e8,
-        bitsText: b.toLocaleString() + ' bit', rateText: r.raw, distText: (distKm * 1000).toLocaleString() + ' m', propText: '2×10⁸ m/s'
+        bitsText: bitsFormula, rateText: r.raw, distText: (distKm * 1000).toLocaleString() + ' m', propText: '2×10⁸ m/s'
       };
     }
 
@@ -690,6 +695,8 @@
       var sendMs = (cur.bits / cur.rateBps) * 1000;
       var propMs = (cur.distM / cur.propSpeed) * 1000;
       var totalMs = sendMs + propMs;
+      var isSolved = function (i) { return api.isSolved && api.isSolved('delay', 'p' + i); };
+      var curDone = curIdx >= 0 && isSolved(curIdx);
 
       stage.innerHTML =
         '<div class="card">' +
@@ -701,14 +708,17 @@
           '</div>' +
           '<div class="btn-row">' +
             presets.map(function (p, i) {
-              return '<button type="button" class="btn btn-sm ' + (curIdx === i ? 'btn-primary' : 'btn-outline') + '" data-delay-preset="' + i + '">' + p.label + '</button>';
+              var done = isSolved(i);
+              return '<button type="button" class="btn btn-sm ' + (curIdx === i ? 'btn-primary' : 'btn-outline') + (done ? ' btn-done' : '') + '" data-delay-preset="' + i + '">' + (done ? '✓ ' : '') + p.label + '</button>';
             }).join('') +
             '<button type="button" class="btn btn-sm ' + (curIdx === -1 ? 'btn-primary' : 'btn-soft') + '" id="btn-delay-rand">🎲 随机出题</button>' +
           '</div>' +
         '</div>' +
 
-        '<div class="card">' +
-          '<span class="badge badge-warn">' + esc(cur.label) + '</span>' +
+        '<div class="card' + (curDone ? ' card-done' : '') + '" id="delay-q-card">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+            '<span class="badge ' + (curDone ? 'badge-ok' : 'badge-warn') + '" id="delay-q-badge">' + (curDone ? '✓ 已完成 · ' : '') + esc(cur.label) + '</span>' +
+          '</div>' +
           '<p style="font-size:15.5px;font-weight:700;margin:8px 0 14px;">' + esc(cur.desc) + ' 请分别计算发送时延、传播时延和两者总时延（单位：ms）：</p>' +
           '<div class="grid-2">' +
             '<div class="input-group"><label>发送时延 (ms)</label><input type="number" step="any" class="text-input" id="in-delay-send" placeholder="例如 20" /></div>' +
@@ -762,7 +772,18 @@
         i3.className = 'text-input ' + (ok3 ? 'input-ok' : 'input-err');
         var allOk = ok1 && ok2 && ok3;
         api.recordResult('delay', allOk);
-        showSolution('<div class="callout ' + (allOk ? 'exam' : 'trap') + '"><div class="callout-title">' + (allOk ? '🎉 全对！这题稳拿满分！' : '💡 有几项算偏了，对照下面步骤检查一下单位（是不是忘了 ×8 或 ÷1000）') + '</div></div>');
+        if (allOk) {
+          var qCard = document.getElementById('delay-q-card');
+          var qBadge = document.getElementById('delay-q-badge');
+          if (qCard) qCard.classList.add('card-done');
+          if (qBadge) { qBadge.className = 'badge badge-ok'; qBadge.textContent = '✓ 已完成 · ' + cur.label; }
+          if (curIdx >= 0) {
+            if (api.markSolved) api.markSolved('delay', 'p' + curIdx, presets.length);
+            var pBtn = stage.querySelector('[data-delay-preset="' + curIdx + '"]');
+            if (pBtn) { pBtn.classList.add('btn-done'); pBtn.textContent = '✓ ' + presets[curIdx].label; }
+          }
+        }
+        showSolution('<div class="callout ' + (allOk ? 'exam' : 'trap') + '"><div class="callout-title">' + (allOk ? '🎉 全对！本题已完成' : '💡 有几项算偏了，对照下面步骤检查一下单位（是不是忘了 ×8 或 ÷1000）') + '</div></div>');
       });
     }
 
@@ -838,6 +859,9 @@
         blocksHtml += '</div>';
       }
 
+      var isSubSolved = function (i) { return api.isSolved && api.isSolved('subnet', 'p' + i); };
+      var subDone = curIdx >= 0 && isSubSolved(curIdx);
+
       stage.innerHTML =
         '<div class="card">' +
           '<div class="section-title"><span>🌐 必考计算 ②：IPv4 子网划分（块长速算法）</span><span class="badge badge-danger">10–14 分大头</span></div>' +
@@ -849,14 +873,15 @@
           '</div>' +
           '<div class="btn-row">' +
             presets.map(function (p, i) {
-              return '<button type="button" class="btn btn-sm ' + (curIdx === i ? 'btn-primary' : 'btn-outline') + '" data-sub-preset="' + i + '">' + p.label + '</button>';
+              var done = isSubSolved(i);
+              return '<button type="button" class="btn btn-sm ' + (curIdx === i ? 'btn-primary' : 'btn-outline') + (done ? ' btn-done' : '') + '" data-sub-preset="' + i + '">' + (done ? '✓ ' : '') + p.label + '</button>';
             }).join('') +
             '<button type="button" class="btn btn-sm ' + (curIdx === -1 ? 'btn-primary' : 'btn-soft') + '" id="btn-sub-rand">🎲 随机练一题</button>' +
           '</div>' +
         '</div>' +
 
-        '<div class="card">' +
-          '<span class="badge badge-warn">' + esc(cur.label) + '</span>' +
+        '<div class="card' + (subDone ? ' card-done' : '') + '" id="sub-q-card">' +
+          '<span class="badge ' + (subDone ? 'badge-ok' : 'badge-warn') + '" id="sub-q-badge">' + (subDone ? '✓ 已完成 · ' : '') + esc(cur.label) + '</span>' +
           '<div style="font-size:17px;font-weight:800;margin:8px 0 4px;" class="mono">IP：' + res.ip + ' &nbsp;|&nbsp; 掩码：' + res.mask + ' (/' + res.prefix + ')</div>' +
           '<div class="muted" style="margin-bottom:10px;">' + esc(cur.note) + '</div>' +
           blocksHtml +
@@ -921,7 +946,18 @@
         iFirst.className = 'text-input ' + (ok4 ? 'input-ok' : 'input-err');
         var allOk = ok1 && ok2 && ok3 && ok4;
         api.recordResult('subnet', allOk);
-        showSol('<div class="callout ' + (allOk ? 'exam' : 'trap') + '"><div class="callout-title">' + (allOk ? '🎉 漂亮！子网划分彻底拿捏！' : '💡 标红的地方再核对一下块起点和末尾！') + '</div></div>');
+        if (allOk) {
+          var sCard = document.getElementById('sub-q-card');
+          var sBadge = document.getElementById('sub-q-badge');
+          if (sCard) sCard.classList.add('card-done');
+          if (sBadge) { sBadge.className = 'badge badge-ok'; sBadge.textContent = '✓ 已完成 · ' + cur.label; }
+          if (curIdx >= 0) {
+            if (api.markSolved) api.markSolved('subnet', 'p' + curIdx, presets.length);
+            var spBtn = stage.querySelector('[data-sub-preset="' + curIdx + '"]');
+            if (spBtn) { spBtn.classList.add('btn-done'); spBtn.textContent = '✓ ' + presets[curIdx].label; }
+          }
+        }
+        showSol('<div class="callout ' + (allOk ? 'exam' : 'trap') + '"><div class="callout-title">' + (allOk ? '🎉 漂亮！本题已完成' : '💡 标红的地方再核对一下块起点和末尾！') + '</div></div>');
       });
     }
 
@@ -1032,6 +1068,9 @@
         '</tr>';
       }).join('');
 
+      var isRipSolved = function (i) { return api.isSolved && api.isSolved('rip', 'p' + i); };
+      var ripDone = curIdx >= 0 && isRipSolved(curIdx);
+
       stage.innerHTML =
         '<div class="card">' +
           '<div class="section-title"><span>🗺️ 必考计算 ③：RIP 路由表更新（逐行填表批改）</span><span class="badge badge-danger">10–12 分必考</span></div>' +
@@ -1044,14 +1083,15 @@
           '</div>' +
           '<div class="btn-row">' +
             presets.map(function (p, i) {
-              return '<button type="button" class="btn btn-sm ' + (curIdx === i ? 'btn-primary' : 'btn-outline') + '" data-rip-preset="' + i + '">' + p.label + '</button>';
+              var done = isRipSolved(i);
+              return '<button type="button" class="btn btn-sm ' + (curIdx === i ? 'btn-primary' : 'btn-outline') + (done ? ' btn-done' : '') + '" data-rip-preset="' + i + '">' + (done ? '✓ ' : '') + p.label + '</button>';
             }).join('') +
             '<button type="button" class="btn btn-sm ' + (curIdx === -1 ? 'btn-primary' : 'btn-soft') + '" id="btn-rip-rand">🎲 随机换表</button>' +
           '</div>' +
         '</div>' +
 
-        '<div class="card">' +
-          '<span class="badge badge-warn">' + esc(cur.label) + '</span>' +
+        '<div class="card' + (ripDone ? ' card-done' : '') + '" id="rip-q-card">' +
+          '<span class="badge ' + (ripDone ? 'badge-ok' : 'badge-warn') + '" id="rip-q-badge">' + (ripDone ? '✓ 已完成 · ' : '') + esc(cur.label) + '</span>' +
           '<p style="font-weight:700;margin:8px 0 10px;">' + esc(cur.title) + '</p>' +
           '<div class="table-wrap"><table>' +
             '<thead><tr><th>目的</th><th>原距离,下一跳</th><th>邻居 ' + cur.sender + ' 通告</th><th>新距离</th><th>新下一跳</th></tr></thead>' +
@@ -1102,7 +1142,18 @@
         });
         var allOk = rightRows === cur.rows.length;
         api.recordResult('rip', allOk);
-        showSol('<div class="callout ' + (allOk ? 'exam' : 'trap') + '"><div class="callout-title">' + (allOk ? '🎉 全部 ' + cur.rows.length + ' 行完美答对！RIP 大题稳拿满分！' : '💡 对了 ' + rightRows + '/' + cur.rows.length + ' 行，标红行重点看「原下一跳是否相同」以及「是否忘了给通告 +1」！') + '</div></div>');
+        if (allOk) {
+          var rCard = document.getElementById('rip-q-card');
+          var rBadge = document.getElementById('rip-q-badge');
+          if (rCard) rCard.classList.add('card-done');
+          if (rBadge) { rBadge.className = 'badge badge-ok'; rBadge.textContent = '✓ 已完成 · ' + cur.label; }
+          if (curIdx >= 0) {
+            if (api.markSolved) api.markSolved('rip', 'p' + curIdx, presets.length);
+            var rpBtn = stage.querySelector('[data-rip-preset="' + curIdx + '"]');
+            if (rpBtn) { rpBtn.classList.add('btn-done'); rpBtn.textContent = '✓ ' + presets[curIdx].label; }
+          }
+        }
+        showSol('<div class="callout ' + (allOk ? 'exam' : 'trap') + '"><div class="callout-title">' + (allOk ? '🎉 全部 ' + cur.rows.length + ' 行答对！本题已完成' : '💡 对了 ' + rightRows + '/' + cur.rows.length + ' 行，标红行重点看「原下一跳是否相同」以及「是否忘了给通告 +1」！') + '</div></div>');
       });
     }
 
@@ -1228,10 +1279,14 @@
       var dynamicHide = timeoutPt ? Math.min(rounds, timeoutPt.round + 1) : Math.min(rounds, 10);
       var hideStart = quizMode ? dynamicHide : 0;
 
+      var isTcpWSolved = function (i) { return api.isSolved && api.isSolved('tcp', 'w' + i); };
+      var tcpWDone = wIdx >= 0 && isTcpWSolved(wIdx);
+      var tcpCcDone = !!(api.isSolved && api.isSolved('tcp', 'cc_seq'));
+
       stage.innerHTML =
         // 第一部分：TCP 窗口上限与利用率
-        '<div class="card">' +
-          '<div class="section-title"><span>🚀 必考计算 ④-A：TCP 窗口上限与信道利用率</span><span class="badge badge-danger">高频公式</span></div>' +
+        '<div class="card' + (tcpWDone ? ' card-done' : '') + '" id="tcpw-q-card">' +
+          '<div class="section-title"><span>🚀 必考计算 ④-A：TCP 窗口上限与信道利用率</span><span class="badge ' + (tcpWDone ? 'badge-ok' : 'badge-danger') + '" id="tcpw-q-badge">' + (tcpWDone ? '✓ 已完成' : '高频公式') + '</span></div>' +
           '<div class="formula-box">' +
             '<strong>最大吞吐量</strong> = min(信道带宽, 发送窗口bit数 ÷ RTT)<br>' +
             '<strong>信道利用率</strong> = 最大吞吐量 ÷ 信道带宽 × 100%<br>' +
@@ -1239,7 +1294,8 @@
           '</div>' +
           '<div class="btn-row">' +
             winPresets.map(function (p, i) {
-              return '<button type="button" class="btn btn-sm ' + (wIdx === i ? 'btn-primary' : 'btn-outline') + '" data-tcpw-preset="' + i + '">' + p.label + '</button>';
+              var done = isTcpWSolved(i);
+              return '<button type="button" class="btn btn-sm ' + (wIdx === i ? 'btn-primary' : 'btn-outline') + (done ? ' btn-done' : '') + '" data-tcpw-preset="' + i + '">' + (done ? '✓ ' : '') + p.label + '</button>';
             }).join('') +
             '<button type="button" class="btn btn-sm ' + (wIdx === -1 ? 'btn-primary' : 'btn-soft') + '" id="btn-tcpw-rand">🎲 随机题</button>' +
           '</div>' +
@@ -1256,8 +1312,8 @@
         '</div>' +
 
         // 第二部分：TCP 慢开始与拥塞避免
-        '<div class="card">' +
-          '<div class="section-title"><span>📈 必考计算 ④-B：TCP 慢开始与拥塞避免动态曲线</span><span class="badge badge-danger">10 分压轴</span></div>' +
+        '<div class="card' + (tcpCcDone ? ' card-done' : '') + '" id="tcpcc-q-card">' +
+          '<div class="section-title"><span>📈 必考计算 ④-B：TCP 慢开始与拥塞避免动态曲线</span><span class="badge ' + (tcpCcDone ? 'badge-ok' : 'badge-danger') + '" id="tcpcc-q-badge">' + (tcpCcDone ? '✓ 已通关' : '10 分压轴') + '</span></div>' +
           '<div class="btn-row" style="margin-top:0;">' +
             '<button type="button" class="btn btn-sm ' + (ccMode === 'handout' ? 'btn-primary' : 'btn-outline') + '" id="btn-cc-handout">讲义课堂模型(默认·可跨阈值翻倍)</button>' +
             '<button type="button" class="btn btn-sm ' + (ccMode === 'textbook' ? 'btn-primary' : 'btn-outline') + '" id="btn-cc-book">25版课本模型(触线即停)</button>' +
@@ -1320,8 +1376,20 @@
         var ok2 = nearlyEqual(parseFloat(iU.value), utilPct, 0.15);
         iT.className = 'text-input ' + (ok1 ? 'input-ok' : 'input-err');
         iU.className = 'text-input ' + (ok2 ? 'input-ok' : 'input-err');
-        api.recordResult('tcp', ok1 && ok2);
-        showWinSol('<div class="callout ' + (ok1 && ok2 ? 'exam' : 'trap') + '"><div class="callout-title">' + (ok1 && ok2 ? '🎉 算得太准了！' : '💡 检查一下是不是忘了把字节 ×8，或者 ms 换算成 s！') + '</div></div>');
+        var allOk = ok1 && ok2;
+        api.recordResult('tcp', allOk);
+        if (allOk) {
+          var twCard = document.getElementById('tcpw-q-card');
+          var twBadge = document.getElementById('tcpw-q-badge');
+          if (twCard) twCard.classList.add('card-done');
+          if (twBadge) { twBadge.className = 'badge badge-ok'; twBadge.textContent = '✓ 已完成'; }
+          if (wIdx >= 0) {
+            if (api.markSolved) api.markSolved('tcp', 'w' + wIdx, winPresets.length + 1);
+            var twBtn = stage.querySelector('[data-tcpw-preset="' + wIdx + '"]');
+            if (twBtn) { twBtn.classList.add('btn-done'); twBtn.textContent = '✓ ' + winPresets[wIdx].label; }
+          }
+        }
+        showWinSol('<div class="callout ' + (allOk ? 'exam' : 'trap') + '"><div class="callout-title">' + (allOk ? '🎉 算得太准了！本题已完成' : '💡 检查一下是不是忘了把字节 ×8，或者 ms 换算成 s！') + '</div></div>');
       });
 
       // 下半场事件
@@ -1340,6 +1408,13 @@
           var userNums = (document.getElementById('in-cc-seq').value.match(/\d+/g) || []).map(Number);
           var ok = expected.length === userNums.length && expected.every(function (v, idx) { return v === userNums[idx]; });
           api.recordResult('tcp', ok);
+          if (ok) {
+            var ccCard = document.getElementById('tcpcc-q-card');
+            var ccBadge = document.getElementById('tcpcc-q-badge');
+            if (ccCard) ccCard.classList.add('card-done');
+            if (ccBadge) { ccBadge.className = 'badge badge-ok'; ccBadge.textContent = '✓ 已通关'; }
+            if (api.markSolved) api.markSolved('tcp', 'cc_seq', winPresets.length + 1);
+          }
           document.getElementById('cc-seq-fb').innerHTML =
             '<div class="callout ' + (ok ? 'exam' : 'trap') + '">' +
               '<div class="callout-title">' + (ok ? '🎉 完全正确！慢开始和拥塞避免你已经彻底通关！' : '❌ 差一点点！正确序列是：' + expected.join(', ')) + '</div>' +
