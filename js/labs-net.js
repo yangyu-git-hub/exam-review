@@ -20,195 +20,616 @@
   }
 
   // =========================================================================
-  // 精讲内嵌小组件 1：五层封装/拆箱互动演示
+  // 精讲内嵌小组件 1：五层封装/拆箱循环动画演示（纯 JS/SVG，零外部资源）
   // =========================================================================
   function encapWidget(container) {
     var step = 0;
+    var playing = true;
+    var timer = null;
     var steps = [
       {
         layer: '5. 应用层', color: '#2563EB', unit: '报文 (Message)',
-        box: '<span style="background:#2563EB;color:#fff;padding:6px 14px;border-radius:8px;font-weight:800;">应用数据（如网页 HTML / 微信文字）</span>',
-        desc: '你的 App 生成原始数据，交到下一层。比如浏览器写好一句 HTTP GET 请求。'
+        box: '<span style="background:#2563EB;color:#fff;padding:6px 14px;border-radius:8px;font-weight:800;">应用数据（HTTP / 微信文字）</span>',
+        desc: '应用程序生成原始数据，交给下一层。'
       },
       {
         layer: '4. 传输层', color: '#7C3AED', unit: '报文段 (Segment)',
         box: '<span style="background:#7C3AED;color:#fff;padding:6px 8px;border-radius:8px 0 0 8px;font-weight:800;">TCP头(端口)</span><span style="background:#2563EB;color:#fff;padding:6px 12px;border-radius:0 8px 8px 0;">应用数据</span>',
-        desc: '贴上「源端口 + 目的端口」标签，标明要交给对方电脑上的哪个具体软件进程（端到端通信）。'
+        desc: '加上源/目的端口，标识不同主机上的具体应用进程（端到端通信）。'
       },
       {
-        layer: '3. 网络层', color: '#059669', unit: 'IP 分组 / 数据报 (Packet)',
+        layer: '3. 网络层', color: '#059669', unit: 'IP 分组 (Packet)',
         box: '<span style="background:#059669;color:#fff;padding:6px 8px;border-radius:8px 0 0 8px;font-weight:800;">IP头(IP+TTL)</span><span style="background:#7C3AED;color:#fff;padding:6px 7px;">TCP头</span><span style="background:#2563EB;color:#fff;padding:6px 10px;border-radius:0 8px 8px 0;">数据</span>',
-        desc: '贴上「源 IP + 目的 IP + TTL」快递大面单！路由器就靠它按最长前缀匹配全国指路。'
+        desc: '加上源/目的 IP 与 TTL，路由器据此按最长前缀匹配选路转发。'
       },
       {
         layer: '2. 数据链路层', color: '#D97706', unit: '帧 (Frame)',
         box: '<span style="background:#D97706;color:#fff;padding:6px 7px;border-radius:8px 0 0 8px;font-weight:800;">帧头(MAC)</span><span style="background:#059669;color:#fff;padding:6px 6px;">IP头</span><span style="background:#7C3AED;color:#fff;padding:6px 6px;">TCP</span><span style="background:#2563EB;color:#fff;padding:6px 8px;">数据</span><span style="background:#D97706;color:#fff;padding:6px 7px;border-radius:0 8px 8px 0;font-weight:800;">帧尾(CRC)</span>',
-        desc: '唯一同时加「头」又加「尾」的一层！帧头写相邻下一站的 MAC 地址，帧尾贴 CRC 检验码防传输出错。'
+        desc: '唯一同时加「头（MAC）」和「尾（CRC 校验）」的一层。'
       },
       {
         layer: '1. 物理层', color: '#475569', unit: '比特流 (Bits)',
         box: '<span style="font-family:monospace;font-size:14px;font-weight:800;letter-spacing:1.5px;color:#059669;background:var(--surface);padding:6px 12px;border-radius:8px;border:1.5px solid #475569;">01001101 10110010 00111011 ...</span>',
-        desc: '把整个帧变成一串 0 和 1 的电信号或光脉冲，顺着网线、光纤或无线电波飞向下一站！'
+        desc: '将帧转为 0/1 电信号或光脉冲，通过传输介质发出。'
       }
     ];
+
+    function stopTimer() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
+
+    function startTimer() {
+      stopTimer();
+      if (!playing) return;
+      timer = setInterval(function () {
+        if (!document.body.contains(container)) { stopTimer(); return; }
+        step = (step + 1) % steps.length;
+        draw();
+      }, 2200);
+    }
 
     function draw() {
       var s = steps[step];
       container.innerHTML =
-        '<div class="diagram-title"><span>📦 互动演示：点下一步看数据怎么“一层层装箱”</span><span class="badge" style="background:' + s.color + ';color:#fff;">' + s.layer + '</span></div>' +
+        '<div class="diagram-title"><span>📦 五层封装动态演示</span><span class="badge" style="background:' + s.color + ';color:#fff;">' + s.layer + '</span></div>' +
         '<div style="text-align:center;padding:16px 6px;overflow-x:auto;white-space:nowrap;">' + s.box + '</div>' +
         '<div style="background:var(--surface);border-radius:10px;padding:10px 12px;font-size:13.5px;">' +
           '<div><strong>本层数据单位：</strong><span style="color:' + s.color + ';font-weight:800;">' + s.unit + '</span></div>' +
           '<div class="muted" style="margin-top:4px;">' + s.desc + '</div>' +
         '</div>' +
         '<div class="stepper-controls">' +
-          '<button type="button" class="btn btn-outline btn-sm" data-encap="-1"' + (step === 0 ? ' disabled' : '') + '>← 上一层</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" data-encap="-1">← 上一层</button>' +
           '<div class="step-dots">' + steps.map(function (_, i) { return '<span class="step-dot ' + (i === step ? 'active' : '') + '"></span>'; }).join('') + '</div>' +
-          '<button type="button" class="btn btn-primary btn-sm" data-encap="1">' + (step === steps.length - 1 ? '重头演示 ↺' : '往下封装 →') + '</button>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="btn btn-soft btn-sm" data-encap-play="1">' + (playing ? '⏸ 暂停' : '▶ 自动') + '</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" data-encap="1">' + (step === steps.length - 1 ? '重头 ↺' : '下一层 →') + '</button>' +
+          '</div>' +
         '</div>';
     }
 
     container.addEventListener('click', function (e) {
+      if (e.target.closest('[data-encap-play]')) {
+        playing = !playing;
+        if (playing) startTimer(); else stopTimer();
+        draw();
+        return;
+      }
       var b = e.target.closest('[data-encap]');
       if (!b) return;
+      playing = false;
+      stopTimer();
       var d = parseInt(b.getAttribute('data-encap'), 10);
-      if (d > 0 && step === steps.length - 1) step = 0;
-      else step = Math.max(0, Math.min(steps.length - 1, step + d));
+      step = (step + d + steps.length) % steps.length;
       draw();
     });
+
     draw();
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      playing = false;
+      draw();
+    } else {
+      startTimer();
+    }
   }
 
   // =========================================================================
-  // 精讲内嵌小组件 2：SW / GBN / SR 滑动窗口模拟 + k 位窗口速算
+  // 精讲内嵌小组件 2：SW / GBN / SR 实时循环丢帧动画 + k 位窗口速算（纯 SVG/rAF）
   // =========================================================================
   function windowWidget(container) {
     var proto = 'GBN';
     var kBits = 5;
+    var playing = true;
+    var rafId = null;
+    var elapsed = 0; // 当前动画时间（秒）
+    var lastTs = 0;
 
-    function draw() {
-      var maxSW = 1;
+    // 各协议的完整循环动画剧本（单位：秒）
+    // slots: 0..4 对应 5 帧的列位置；packets: { id, type:'data'|'ack'|'dup', fromT, toT, loseAt?, dropAtEnd?, retransmit? }
+    var SCENES = {
+      SW: {
+        title: '停止等待 (SW)：一次只发 1 帧，2 号丢了原地超时重传',
+        note: '发送窗口 = 1，接收窗口 = 1。2 号没确认前 3、4 号根本不发，超时只重传 2 号。',
+        duration: 10.6,
+        sendWin: 1,
+        recvWin: 1,
+        packets: [
+          { f: 0, kind: 'data', t0: 0.2, t1: 1.0 },
+          { f: 0, kind: 'ack',  t0: 1.05, t1: 1.8 },
+          { f: 1, kind: 'data', t0: 1.9, t1: 2.7 },
+          { f: 1, kind: 'ack',  t0: 2.75, t1: 3.5 },
+          { f: 2, kind: 'data', t0: 3.6, t1: 4.4, lose: true },
+          { f: 2, kind: 'data', t0: 5.5, t1: 6.3, retry: true },
+          { f: 2, kind: 'ack',  t0: 6.35, t1: 7.1 },
+          { f: 3, kind: 'data', t0: 7.2, t1: 8.0 },
+          { f: 3, kind: 'ack',  t0: 8.05, t1: 8.8 },
+          { f: 4, kind: 'data', t0: 8.9, t1: 9.6 },
+          { f: 4, kind: 'ack',  t0: 9.65, t1: 10.2 }
+        ],
+        timeout: { f: 2, t0: 4.5, t1: 5.45 },
+        captions: [
+          [0.0, 1.85, '发送 0 号帧 → 收到 ACK 0，窗口前进 1 格'],
+          [1.85, 3.55, '发送 1 号帧 → 收到 ACK 1，继续发 2 号'],
+          [3.55, 4.5, '💥 2 号帧在信道中丢失！（此时 3、4 号并未发送）'],
+          [4.5, 5.5, '⏱ 发送方等待 ACK 2 超时，准备重传 2 号帧'],
+          [5.5, 7.15, '🔁 重传 2 号帧成功到达 → 收到 ACK 2'],
+          [7.15, 10.6, '依次逐帧发送 3 号、4 号并确认完成']
+        ],
+        slotState: function (t, i) {
+          var s = 'idle', r = 'idle';
+          if (i === 0) { s = t >= 1.8 ? 'ok' : (t >= 0.2 ? 'sent' : 'idle'); r = t >= 1.0 ? 'ok' : 'idle'; }
+          if (i === 1) { s = t >= 3.5 ? 'ok' : (t >= 1.9 ? 'sent' : 'idle'); r = t >= 2.7 ? 'ok' : 'idle'; }
+          if (i === 2) {
+            if (t >= 7.1) s = 'ok';
+            else if (t >= 5.5) s = 'retry';
+            else if (t >= 4.4) s = 'lost';
+            else if (t >= 3.6) s = 'sent';
+            r = t >= 6.3 ? 'ok' : 'idle';
+          }
+          if (i === 3) { s = t >= 8.8 ? 'ok' : (t >= 7.2 ? 'sent' : 'idle'); r = t >= 8.0 ? 'ok' : 'idle'; }
+          if (i === 4) { s = t >= 10.2 ? 'ok' : (t >= 8.9 ? 'sent' : 'idle'); r = t >= 9.6 ? 'ok' : 'idle'; }
+          return { s: s, r: r };
+        }
+      },
+
+      GBN: {
+        title: '回退 N 帧 (GBN)：2 号丢了，3、4 号失序被扔，全部重传！',
+        note: 'GBN 接收窗口 = 1，看到 3、4 号乱序到达直接丢弃！超时后发送方退回 2 号，把 <strong>2、3、4 号全部重传</strong>。',
+        duration: 10.2,
+        sendWin: 4,
+        recvWin: 1,
+        packets: [
+          { f: 0, kind: 'data', t0: 0.2, t1: 1.0 },
+          { f: 1, kind: 'data', t0: 0.55, t1: 1.35 },
+          { f: 0, kind: 'ack',  t0: 1.05, t1: 1.8 },
+          { f: 1, kind: 'ack',  t0: 1.4, t1: 2.15 },
+          { f: 2, kind: 'data', t0: 2.2, t1: 3.1, lose: true },
+          { f: 3, kind: 'data', t0: 2.6, t1: 3.5, discard: true },
+          { f: 4, kind: 'data', t0: 3.0, t1: 3.9, discard: true },
+          { f: 2, kind: 'data', t0: 5.2, t1: 6.1, retry: true },
+          { f: 3, kind: 'data', t0: 5.6, t1: 6.5, retry: true },
+          { f: 4, kind: 'data', t0: 6.0, t1: 6.9, retry: true },
+          { f: 2, kind: 'ack',  t0: 6.15, t1: 7.0 },
+          { f: 3, kind: 'ack',  t0: 6.55, t1: 7.4 },
+          { f: 4, kind: 'ack',  t0: 6.95, t1: 7.8 }
+        ],
+        timeout: { f: 2, t0: 4.05, t1: 5.15 },
+        captions: [
+          [0.0, 2.2, '流水线连续发 0、1 号帧 → 依次到达并确认'],
+          [2.2, 3.3, '💥 连续发出 2、3、4 号帧，但 2 号半路丢失！'],
+          [3.3, 4.15, '🗑️ 接收窗口 = 1，3 号与 4 号失序到达被直接丢弃'],
+          [4.15, 5.2, '⏱ 2 号帧超时！GBN 触发回退，准备重传 2、3、4 号'],
+          [5.2, 7.85, '🔁 退回 2 号，一口气把 2、3、4 号全部重传并确认'],
+          [7.85, 10.2, '✅ 全部确认完成（可见 GBN 丢 1 帧连累后面全重传）']
+        ],
+        slotState: function (t, i) {
+          var s = 'idle', r = 'idle';
+          if (i === 0) { s = t >= 1.8 ? 'ok' : (t >= 0.2 ? 'sent' : 'idle'); r = t >= 1.0 ? 'ok' : 'idle'; }
+          if (i === 1) { s = t >= 2.15 ? 'ok' : (t >= 0.55 ? 'sent' : 'idle'); r = t >= 1.35 ? 'ok' : 'idle'; }
+          if (i === 2) {
+            if (t >= 7.0) s = 'ok';
+            else if (t >= 5.2) s = 'retry';
+            else if (t >= 3.1) s = 'lost';
+            else if (t >= 2.2) s = 'sent';
+            r = t >= 6.1 ? 'ok' : 'idle';
+          }
+          if (i === 3) {
+            if (t >= 7.4) s = 'ok';
+            else if (t >= 5.6) s = 'retry';
+            else if (t >= 2.6) s = 'sent';
+            if (t >= 6.5) r = 'ok';
+            else if (t >= 3.5 && t < 5.6) r = 'drop';
+          }
+          if (i === 4) {
+            if (t >= 7.8) s = 'ok';
+            else if (t >= 6.0) s = 'retry';
+            else if (t >= 3.0) s = 'sent';
+            if (t >= 6.9) r = 'ok';
+            else if (t >= 3.9 && t < 6.0) r = 'drop';
+          }
+          return { s: s, r: r };
+        }
+      },
+
+      SR: {
+        title: '选择重传 (SR)：3、4 号先缓存起来，超时只补发 2 号！',
+        note: 'SR 接收窗口 > 1，先把失序的 3、4 号缓存并单独确认；超时后<strong>只重传 2 号这一帧</strong>，最省带宽！',
+        duration: 9.2,
+        sendWin: 4,
+        recvWin: 4,
+        packets: [
+          { f: 0, kind: 'data', t0: 0.2, t1: 1.0 },
+          { f: 1, kind: 'data', t0: 0.55, t1: 1.35 },
+          { f: 0, kind: 'ack',  t0: 1.05, t1: 1.8 },
+          { f: 1, kind: 'ack',  t0: 1.4, t1: 2.15 },
+          { f: 2, kind: 'data', t0: 2.2, t1: 3.1, lose: true },
+          { f: 3, kind: 'data', t0: 2.6, t1: 3.5 },
+          { f: 4, kind: 'data', t0: 3.0, t1: 3.9 },
+          { f: 3, kind: 'ack',  t0: 3.55, t1: 4.35 },
+          { f: 4, kind: 'ack',  t0: 3.95, t1: 4.75 },
+          { f: 2, kind: 'data', t0: 5.5, t1: 6.4, retry: true },
+          { f: 2, kind: 'ack',  t0: 6.45, t1: 7.25 }
+        ],
+        timeout: { f: 2, t0: 4.45, t1: 5.45 },
+        captions: [
+          [0.0, 2.2, '流水线发 0、1 号帧 → 依次到达并确认'],
+          [2.2, 3.4, '💥 连续发 2、3、4 号帧，2 号半路丢失'],
+          [3.4, 4.5, '📥 接收窗口 > 1：3、4 号先缓存并各自发回 ACK 3、ACK 4'],
+          [4.5, 5.5, '⏱ 2 号超时：发送方已知 3、4 已收到，准备只补发 2 号'],
+          [5.5, 7.3, '🎯 仅重传 2 号帧 → 到达后与缓存的 3、4 号一起交付！'],
+          [7.3, 9.2, '✅ 全部确认完成（3、4 号零浪费，最省带宽）']
+        ],
+        slotState: function (t, i) {
+          var s = 'idle', r = 'idle';
+          if (i === 0) { s = t >= 1.8 ? 'ok' : (t >= 0.2 ? 'sent' : 'idle'); r = t >= 1.0 ? 'ok' : 'idle'; }
+          if (i === 1) { s = t >= 2.15 ? 'ok' : (t >= 0.55 ? 'sent' : 'idle'); r = t >= 1.35 ? 'ok' : 'idle'; }
+          if (i === 2) {
+            if (t >= 7.25) s = 'ok';
+            else if (t >= 5.5) s = 'retry';
+            else if (t >= 3.1) s = 'lost';
+            else if (t >= 2.2) s = 'sent';
+            r = t >= 6.4 ? 'ok' : 'idle';
+          }
+          if (i === 3) {
+            s = t >= 4.35 ? 'ok' : (t >= 2.6 ? 'sent' : 'idle');
+            r = t >= 6.4 ? 'ok' : (t >= 3.5 ? 'buf' : 'idle');
+          }
+          if (i === 4) {
+            s = t >= 4.75 ? 'ok' : (t >= 3.0 ? 'sent' : 'idle');
+            r = t >= 6.4 ? 'ok' : (t >= 3.9 ? 'buf' : 'idle');
+          }
+          return { s: s, r: r };
+        }
+      }
+    };
+
+    var COL_X = [122, 224, 326, 428, 530];
+    var SENDER_Y = 38;
+    var RECV_Y = 178;
+
+    function stateStyle(st, isRecv) {
+      if (st === 'ok')    return { fill: 'var(--success-soft)', stroke: 'var(--success)', text: 'var(--success)', label: '✓ 确认' };
+      if (st === 'buf')   return { fill: 'var(--primary-soft)', stroke: 'var(--primary)', text: 'var(--primary)', label: '📥 缓存' };
+      if (st === 'drop')  return { fill: 'var(--danger-soft)',  stroke: 'var(--danger)',  text: 'var(--danger)',  label: '🗑 丢弃' };
+      if (st === 'lost')  return { fill: 'var(--danger-soft)',  stroke: 'var(--danger)',  text: 'var(--danger)',  label: '✕ 丢失' };
+      if (st === 'retry') return { fill: 'var(--accent-soft)',  stroke: 'var(--accent)',  text: 'var(--accent)',  label: '🔁 重传' };
+      if (st === 'sent')  return { fill: 'var(--surface-warm)', stroke: 'var(--accent)',  text: 'var(--text)',    label: '已发' };
+      return { fill: 'var(--surface)', stroke: 'var(--border)', text: 'var(--text-muted)', label: isRecv ? '等待' : '待发' };
+    }
+
+    function renderFrameSvg(t) {
+      var sc = SCENES[proto];
+      var svg = '<rect x="6" y="6" width="588" height="206" rx="14" fill="var(--surface)" stroke="var(--border)"/>' +
+        '<text x="20" y="42" font-size="12" font-weight="700" fill="var(--text)">发送方</text>' +
+        '<text x="20" y="57" font-size="10" fill="var(--text-muted)">窗=' + sc.sendWin + '</text>' +
+        '<text x="20" y="180" font-size="12" font-weight="700" fill="var(--text)">接收方</text>' +
+        '<text x="20" y="195" font-size="10" fill="var(--text-muted)">窗=' + sc.recvWin + '</text>';
+
+      // 5 条垂直虚线轨道 + 顶部发送方槽位 + 底部接收方槽位
+      for (var i = 0; i < 5; i++) {
+        var cx = COL_X[i];
+        var st = sc.slotState(t, i);
+        var ss = stateStyle(st.s, false);
+        var rs = stateStyle(st.r, true);
+
+        svg += '<line x1="' + cx + '" y1="62" x2="' + cx + '" y2="154" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="4,4"/>';
+        // 发送方格子
+        svg += '<rect x="' + (cx - 42) + '" y="18" width="84" height="40" rx="9" fill="' + ss.fill + '" stroke="' + ss.stroke + '" stroke-width="1.6"/>' +
+          '<text x="' + cx + '" y="35" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--text)">' + i + ' 号帧</text>' +
+          '<text x="' + cx + '" y="50" text-anchor="middle" font-size="10" font-weight="600" fill="' + ss.text + '">' + ss.label + '</text>';
+        // 接收方格子
+        svg += '<rect x="' + (cx - 42) + '" y="158" width="84" height="40" rx="9" fill="' + rs.fill + '" stroke="' + rs.stroke + '" stroke-width="1.6"/>' +
+          '<text x="' + cx + '" y="175" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--text)">收 ' + i + ' 号</text>' +
+          '<text x="' + cx + '" y="190" text-anchor="middle" font-size="10" font-weight="600" fill="' + rs.text + '">' + rs.label + '</text>';
+      }
+
+      // 超时计时器动画提示
+      if (sc.timeout && t >= sc.timeout.t0 && t <= sc.timeout.t1) {
+        var tx = COL_X[sc.timeout.f];
+        var tp = (t - sc.timeout.t0) / (sc.timeout.t1 - sc.timeout.t0);
+        svg += '<rect x="' + (tx - 46) + '" y="88" width="92" height="30" rx="15" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="1.6"/>' +
+          '<text x="' + tx + '" y="107" text-anchor="middle" font-size="11" font-weight="800" fill="var(--danger)">⏱ 超时 ' + Math.round(tp * 100) + '%</text>';
+      }
+
+      // 飞行中的数据帧与 ACK 气泡
+      sc.packets.forEach(function (pk) {
+        if (t < pk.t0 || t > pk.t1 + 0.55) return;
+        var cx = COL_X[pk.f];
+        var rawP = (t - pk.t0) / (pk.t1 - pk.t0);
+        var p = Math.max(0, Math.min(1, rawP));
+
+        if (pk.kind === 'data') {
+          if (pk.lose) {
+            // 飞到一半（y=108）丢失并闪烁红叉
+            var loseP = Math.min(1, rawP / 0.58);
+            var ly = 64 + loseP * 44;
+            if (rawP < 0.58) {
+              svg += '<rect x="' + (cx - 26) + '" y="' + (ly - 11) + '" width="52" height="22" rx="11" fill="#0f7699"/>' +
+                '<text x="' + cx + '" y="' + (ly + 4) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">帧 ' + pk.f + ' ↓</text>';
+            } else if (rawP <= 1.35) {
+              var fade = Math.max(0, 1 - (rawP - 0.58) / 0.8);
+              svg += '<g opacity="' + fade.toFixed(2) + '">' +
+                '<circle cx="' + cx + '" cy="108" r="16" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="2"/>' +
+                '<text x="' + cx + '" y="112" text-anchor="middle" font-size="12" font-weight="800" fill="var(--danger)">✕ 丢</text>' +
+              '</g>';
+            }
+            return;
+          }
+          if (rawP > 1) {
+            if (pk.discard && rawP <= 1.45) {
+              var df = Math.max(0, 1 - (rawP - 1) / 0.45);
+              svg += '<g opacity="' + df.toFixed(2) + '">' +
+                '<rect x="' + (cx - 34) + '" y="128" width="68" height="20" rx="10" fill="var(--danger-soft)" stroke="var(--danger)"/>' +
+                '<text x="' + cx + '" y="142" text-anchor="middle" font-size="10" font-weight="700" fill="var(--danger)">失序丢弃</text>' +
+              '</g>';
+            }
+            return;
+          }
+          var dy = 64 + p * 86;
+          var dFill = pk.retry ? '#d97706' : '#0f7699';
+          svg += '<rect x="' + (cx - 28) + '" y="' + (dy - 11) + '" width="56" height="22" rx="11" fill="' + dFill + '"/>' +
+            '<text x="' + cx + '" y="' + (dy + 4) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">' + (pk.retry ? '重传' : '帧 ') + pk.f + ' ↓</text>';
+        } else if (pk.kind === 'ack') {
+          if (rawP > 1) return;
+          var ay = 150 - p * 86;
+          svg += '<rect x="' + (cx - 28) + '" y="' + (ay - 11) + '" width="56" height="22" rx="11" fill="#1d7a5f"/>' +
+            '<text x="' + cx + '" y="' + (ay + 4) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">ACK ' + pk.f + ' ↑</text>';
+        }
+      });
+
+      // 底部细进度条
+      var progW = Math.round((t / sc.duration) * 572);
+      svg += '<rect x="14" y="205" width="572" height="3" rx="1.5" fill="var(--border)"/>' +
+        '<rect x="14" y="205" width="' + progW + '" height="3" rx="1.5" fill="var(--primary)"/>';
+      return svg;
+    }
+
+    function getCaption(t) {
+      var caps = SCENES[proto].captions;
+      for (var i = 0; i < caps.length; i++) {
+        if (t >= caps[i][0] && t < caps[i][1]) return caps[i][2];
+      }
+      return caps[caps.length - 1][2];
+    }
+
+    function updateAnimDom() {
+      var svgEl = container.querySelector('[data-win-svg]');
+      var capEl = container.querySelector('[data-win-cap]');
+      if (svgEl) svgEl.innerHTML = renderFrameSvg(elapsed);
+      if (capEl) capEl.textContent = getCaption(elapsed);
+    }
+
+    function updateKDom() {
+      var kVal = container.querySelector('[data-win-kval]');
+      var gbnVal = container.querySelector('[data-win-gbn]');
+      var srVal = container.querySelector('[data-win-sr]');
+      if (kVal) kVal.textContent = String(kBits);
+      if (gbnVal) gbnVal.textContent = String(Math.pow(2, kBits) - 1);
+      if (srVal) srVal.textContent = String(Math.pow(2, kBits - 1));
+    }
+
+    function tick(ts) {
+      if (!document.body.contains(container)) {
+        rafId = null;
+        return;
+      }
+      if (!lastTs) lastTs = ts;
+      var dt = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (playing) {
+        elapsed = (elapsed + dt) % SCENES[proto].duration;
+        updateAnimDom();
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function drawShell() {
+      var sc = SCENES[proto];
       var maxGBN = Math.pow(2, kBits) - 1;
       var maxSR = Math.pow(2, kBits - 1);
-      var sim = {
-        SW: {
-          title: '停止等待 (SW)：一次只发 1 帧',
-          frames: [
-            { id: '0号', st: '✅ 已确认', bg: 'var(--success-soft)', bd: 'var(--success)' },
-            { id: '1号', st: '✅ 已确认', bg: 'var(--success-soft)', bd: 'var(--success)' },
-            { id: '2号', st: '❌ 丢失→重传2号', bg: 'var(--danger-soft)', bd: 'var(--danger)' },
-            { id: '3号', st: '⏸️ 还没发', bg: 'var(--surface)', bd: 'var(--border)' },
-            { id: '4号', st: '⏸️ 还没发', bg: 'var(--surface)', bd: 'var(--border)' }
-          ],
-          note: '发送窗口 = 1，接收窗口 = 1。2号没确认前，3号和4号根本还没发，超时只重传 2 号。'
-        },
-        GBN: {
-          title: '回退 N 帧 (GBN)：2号丢了，后面全跟着重传！',
-          frames: [
-            { id: '0号', st: '✅ 已确认', bg: 'var(--success-soft)', bd: 'var(--success)' },
-            { id: '1号', st: '✅ 已确认', bg: 'var(--success-soft)', bd: 'var(--success)' },
-            { id: '2号', st: '❌ 丢失→重传', bg: 'var(--danger-soft)', bd: 'var(--danger)' },
-            { id: '3号', st: '🗑️ 失序丢弃→重传', bg: 'var(--accent-soft)', bd: 'var(--accent)' },
-            { id: '4号', st: '🗑️ 失序丢弃→重传', bg: 'var(--accent-soft)', bd: 'var(--accent)' }
-          ],
-          note: 'GBN 接收窗口 = 1，看到 3、4 号乱序到达直接扔掉！超时后发送方退回 2 号，把 <strong>2、3、4 号全部重传</strong>。'
-        },
-        SR: {
-          title: '选择重传 (SR)：3、4号先存起来，只补发 2 号！',
-          frames: [
-            { id: '0号', st: '✅ 已确认', bg: 'var(--success-soft)', bd: 'var(--success)' },
-            { id: '1号', st: '✅ 已确认', bg: 'var(--success-soft)', bd: 'var(--success)' },
-            { id: '2号', st: '❌ 丢失→仅重传2号', bg: 'var(--danger-soft)', bd: 'var(--danger)' },
-            { id: '3号', st: '📥 缓存起来！', bg: 'var(--primary-soft)', bd: 'var(--primary)' },
-            { id: '4号', st: '📥 缓存起来！', bg: 'var(--primary-soft)', bd: 'var(--primary)' }
-          ],
-          note: 'SR 接收窗口 > 1，把 3、4 号先缓存着；超时后发送方<strong>只重传 2 号这一帧</strong>，最省带宽！'
-        }
-      }[proto];
 
       container.innerHTML =
-        '<div class="diagram-title"><span>🎮 互动实验：假设连续发 0~4 号帧，第 2 帧丢了怎么办？</span></div>' +
-        '<div class="btn-row" style="margin-top:0;margin-bottom:10px;">' +
-          ['SW', 'GBN', 'SR'].map(function (p) {
-            return '<button type="button" class="btn btn-sm ' + (proto === p ? 'btn-primary' : 'btn-outline') + '" data-win-proto="' + p + '">' + p + '</button>';
-          }).join('') +
+        '<div class="diagram-title"><span>🎮 滑动窗口丢帧实时动画（0~4 号帧，第 2 帧丢失）</span></div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+          '<div class="btn-row" style="margin:0;">' +
+            ['SW', 'GBN', 'SR'].map(function (p) {
+              return '<button type="button" class="btn btn-sm ' + (proto === p ? 'btn-primary' : 'btn-outline') + '" data-win-proto="' + p + '">' + p + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="btn btn-soft btn-sm" data-win-play="1">' + (playing ? '⏸ 暂停' : '▶ 播放') + '</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" data-win-reset="1">↺ 重播</button>' +
+          '</div>' +
         '</div>' +
-        '<div style="font-weight:800;font-size:13.5px;margin-bottom:8px;">' + sim.title + '</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:10px;">' +
-          sim.frames.map(function (f) {
-            return '<div style="padding:7px 4px;border-radius:8px;text-align:center;border:1.5px solid ' + f.bd + ';background:' + f.bg + ';font-size:11.5px;"><div style="font-weight:800;">' + f.id + '</div><div style="font-size:10.5px;margin-top:2px;">' + f.st + '</div></div>';
-          }).join('') +
-        '</div>' +
-        '<div style="font-size:13px;background:var(--surface);padding:9px 11px;border-radius:9px;">' + sim.note + '</div>' +
+        '<div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">' + sc.title + '</div>' +
+        '<svg viewBox="0 0 600 216" style="width:100%;height:auto;display:block;" data-win-svg="1"></svg>' +
+        '<div data-win-cap="1" style="margin-top:6px;padding:7px 11px;border-radius:9px;background:var(--accent-soft);color:var(--accent);font-size:12.5px;font-weight:600;"></div>' +
+        '<div style="font-size:13px;background:var(--surface);padding:8px 11px;border-radius:9px;margin-top:6px;">' + sc.note + '</div>' +
         '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-            '<strong style="font-size:13px;">🔢 拖一拖算考题：编号位数 k = <span style="color:var(--primary);font-size:16px;">' + kBits + '</span> 位</strong>' +
+            '<strong style="font-size:13px;">编号位数 k = <span data-win-kval="1" style="color:var(--primary);font-size:16px;">' + kBits + '</span> 位</strong>' +
             '<input type="range" min="2" max="8" value="' + kBits + '" data-win-k="1" style="width:140px;" />' +
           '</div>' +
           '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;text-align:center;font-size:12.5px;">' +
-            '<div style="background:var(--surface);padding:7px;border-radius:8px;border:1px solid var(--border);"><div class="muted" style="font-size:11px;">SW 发送窗口</div><strong>' + maxSW + '</strong></div>' +
-            '<div style="background:var(--surface);padding:7px;border-radius:8px;border:1px solid var(--border);"><div class="muted" style="font-size:11px;">GBN (2^k−1)</div><strong style="color:var(--primary);">' + maxGBN + '</strong></div>' +
-            '<div style="background:var(--surface);padding:7px;border-radius:8px;border:1px solid var(--border);"><div class="muted" style="font-size:11px;">SR (2^(k−1))</div><strong style="color:var(--success);">' + maxSR + '</strong></div>' +
+            '<div style="background:var(--surface);padding:7px;border-radius:8px;border:1px solid var(--border);"><div class="muted" style="font-size:11px;">SW 发送窗口</div><strong>1</strong></div>' +
+            '<div style="background:var(--surface);padding:7px;border-radius:8px;border:1px solid var(--border);"><div class="muted" style="font-size:11px;">GBN (2^k−1)</div><strong data-win-gbn="1" style="color:var(--primary);">' + maxGBN + '</strong></div>' +
+            '<div style="background:var(--surface);padding:7px;border-radius:8px;border:1px solid var(--border);"><div class="muted" style="font-size:11px;">SR (2^(k−1))</div><strong data-win-sr="1" style="color:var(--success);">' + maxSR + '</strong></div>' +
           '</div>' +
         '</div>';
+
+      updateAnimDom();
     }
 
     container.addEventListener('click', function (e) {
       var b = e.target.closest('[data-win-proto]');
-      if (!b) return;
-      proto = b.getAttribute('data-win-proto');
-      draw();
+      if (b) {
+        proto = b.getAttribute('data-win-proto');
+        elapsed = 0;
+        lastTs = 0;
+        playing = true;
+        drawShell();
+        return;
+      }
+      if (e.target.closest('[data-win-play]')) {
+        playing = !playing;
+        lastTs = 0;
+        var btn = container.querySelector('[data-win-play]');
+        if (btn) btn.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+        return;
+      }
+      if (e.target.closest('[data-win-reset]')) {
+        elapsed = 0;
+        lastTs = 0;
+        playing = true;
+        var btn2 = container.querySelector('[data-win-play]');
+        if (btn2) btn2.textContent = '⏸ 暂停';
+        updateAnimDom();
+      }
     });
+
     container.addEventListener('input', function (e) {
       if (e.target.getAttribute('data-win-k')) {
         kBits = parseInt(e.target.value, 10);
-        draw();
+        updateKDom();
       }
     });
-    draw();
+
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      playing = false;
+      elapsed = 3.6;
+    }
+    drawShell();
+    rafId = requestAnimationFrame(tick);
   }
 
   // =========================================================================
-  // 精讲内嵌小组件 3：DHCP DORA 四步交互图
+  // 精讲内嵌小组件 3：DHCP DORA 实时循环飞包动画（纯 SVG/rAF）
   // =========================================================================
   function doraWidget(container) {
     var step = 0;
+    var playing = true;
+    var rafId = null;
+    var stepElapsed = 0;
+    var lastTs = 0;
+    var STEP_DUR = 2.6;
+
     var dora = [
-      { letter: 'D', name: 'Discover（发现）', dir: 'right', mode: '📢 广播', color: '#2563EB', say: '客户端大喊：“网里有 DHCP 服务器吗？我刚开机还没 IP，请给我分一个！”' },
-      { letter: 'O', name: 'Offer（提供）', dir: 'left', mode: '📩 提供方案', color: '#059669', say: 'DHCP 服务器回应：“有！我这儿有空闲 IP 192.168.1.50、掩码和网关，你要不要？”' },
-      { letter: 'R', name: 'Request（请求）', dir: 'right', mode: '📢 广播', color: '#D97706', say: '客户端广播宣布：“我决定接受 A 服务器的 192.168.1.50 啦！（顺便通知其他没被选中的服务器把地址收回）”' },
-      { letter: 'A', name: 'ACK（确认）', dir: 'left', mode: '✅ 确认租约', color: '#7C3AED', say: '被选中的服务器最终盖章：“成交！租约生效，你可以正式用这个配置上网啦！”' }
+      { letter: 'D', name: 'Discover（发现）', dir: 'right', broadcast: true, mode: '广播', color: '#0f7699', say: '客户端广播寻找 DHCP 服务器：“我刚开机还没 IP，谁能分给我一个？”' },
+      { letter: 'O', name: 'Offer（提供）', dir: 'left', broadcast: false, mode: '提供方案', color: '#1d7a5f', say: 'DHCP 服务器回复可用 IP、子网掩码、默认网关与 DNS 等配置参数。' },
+      { letter: 'R', name: 'Request（请求）', dir: 'right', broadcast: true, mode: '广播', color: '#d97706', say: '客户端通常广播声明接受选定服务器的提议，同时通知其他服务器释放备用地址。' },
+      { letter: 'A', name: 'ACK（确认）', dir: 'left', broadcast: false, mode: '确认租约', color: '#6d28d9', say: '所选服务器发送 ACK 确认租约生效，客户端正式启用该网络配置。' }
     ];
 
-    function draw() {
+    function renderStage(p) {
+      var s = dora[step];
+      var xStart = s.dir === 'right' ? 124 : 476;
+      var xEnd = s.dir === 'right' ? 476 : 124;
+      var px = xStart + (xEnd - xStart) * Math.min(1, p / 0.78);
+      var ringR = s.broadcast ? Math.round(14 + Math.min(1, p / 0.78) * 38) : 0;
+      var ringOp = s.broadcast ? Math.max(0, 0.55 - p * 0.65).toFixed(2) : '0';
+
+      return '<rect x="6" y="6" width="588" height="114" rx="12" fill="var(--surface)" stroke="var(--border)"/>' +
+        '<line x1="120" y1="64" x2="480" y2="64" stroke="var(--border)" stroke-width="2" stroke-dasharray="6,4"/>' +
+        // 广播扩散波纹（仅 D / R 步骤显示）
+        (s.broadcast ? '<circle cx="114" cy="64" r="' + ringR + '" fill="none" stroke="' + s.color + '" stroke-width="2" opacity="' + ringOp + '"/>' : '') +
+        // 左侧客户端
+        '<rect x="18" y="32" width="96" height="64" rx="10" fill="var(--surface-blue)" stroke="#0f7699" stroke-width="1.8"/>' +
+        '<text x="66" y="59" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--text)">💻 客户端</text>' +
+        '<text x="66" y="78" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">待分配主机</text>' +
+        // 右侧服务器
+        '<rect x="486" y="32" width="96" height="64" rx="10" fill="var(--surface-green)" stroke="#1d7a5f" stroke-width="1.8"/>' +
+        '<text x="534" y="59" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--text)">🖥️ DHCP</text>' +
+        '<text x="534" y="78" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">服务器</text>' +
+        // 飞行中的数据包
+        '<rect x="' + (px - 62) + '" y="46" width="124" height="34" rx="17" fill="' + s.color + '"/>' +
+        '<text x="' + px + '" y="62" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">' + s.letter + ' · ' + s.mode + (s.dir === 'right' ? ' →' : ' ←') + '</text>' +
+        '<text x="' + px + '" y="75" text-anchor="middle" font-size="9.5" fill="rgba(255,255,255,0.88)">' + s.name.split('（')[0] + '</text>' +
+        // 顶部步骤进度条
+        '<rect x="18" y="109" width="' + Math.round(((step + Math.min(1, p)) / 4) * 564) + '" height="3" rx="1.5" fill="' + s.color + '"/>';
+    }
+
+    function updateDynamic() {
+      var s = dora[step];
+      var svgEl = container.querySelector('[data-dora-svg]');
+      var badgeEl = container.querySelector('[data-dora-badge]');
+      var sayEl = container.querySelector('[data-dora-say]');
+      if (svgEl) svgEl.innerHTML = renderStage(stepElapsed / STEP_DUR);
+      if (badgeEl) {
+        badgeEl.textContent = '第 ' + (step + 1) + ' 步 · ' + s.name;
+        badgeEl.style.background = s.color;
+      }
+      if (sayEl) sayEl.textContent = s.say;
+      container.querySelectorAll('[data-dora-dot]').forEach(function (dot, i) {
+        dot.classList.toggle('active', i === step);
+      });
+    }
+
+    function drawShell() {
       var s = dora[step];
       container.innerHTML =
-        '<div class="diagram-title"><span>🎯 互动背简答 #4：点一步看一步 DHCP「DORA 朵拉」</span><span class="badge" style="background:' + s.color + ';color:#fff;">第 ' + (step + 1) + ' 步：' + s.letter + '</span></div>' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 6px;">' +
-          '<div style="width:86px;padding:10px 6px;border-radius:10px;background:var(--surface);border:2px solid #2563EB;text-align:center;font-weight:800;font-size:12.5px;">💻 新电脑<div class="muted" style="font-size:10.5px;">客户端</div></div>' +
-          '<div style="flex:1;text-align:center;">' +
-            '<div style="font-size:12px;font-weight:800;color:' + s.color + ';">' + s.name + ' · ' + s.mode + '</div>' +
-            '<div style="font-size:22px;color:' + s.color + ';line-height:1.1;">' + (s.dir === 'right' ? '━━━━━━━━▶' : '◀━━━━━━━━') + '</div>' +
-          '</div>' +
-          '<div style="width:86px;padding:10px 6px;border-radius:10px;background:var(--surface);border:2px solid #059669;text-align:center;font-weight:800;font-size:12.5px;">🖥️ DHCP<div class="muted" style="font-size:10.5px;">服务器</div></div>' +
-        '</div>' +
-        '<div style="background:var(--surface);padding:10px 12px;border-radius:10px;font-size:13.5px;">' + s.say + '</div>' +
+        '<div class="diagram-title"><span>🎯 DHCP「DORA」四步循环动画</span><span class="badge" data-dora-badge="1" style="background:' + s.color + ';color:#fff;">第 ' + (step + 1) + ' 步 · ' + s.name + '</span></div>' +
+        '<svg viewBox="0 0 600 126" style="width:100%;height:auto;display:block;margin-bottom:8px;" data-dora-svg="1"></svg>' +
+        '<div data-dora-say="1" style="background:var(--surface);padding:9px 12px;border-radius:10px;font-size:13.5px;">' + s.say + '</div>' +
         '<div class="stepper-controls">' +
-          '<button type="button" class="btn btn-outline btn-sm" data-dora="-1"' + (step === 0 ? ' disabled' : '') + '>← 上一步</button>' +
-          '<div class="step-dots">' + dora.map(function (_, i) { return '<span class="step-dot ' + (i === step ? 'active' : '') + '"></span>'; }).join('') + '</div>' +
-          '<button type="button" class="btn btn-primary btn-sm" data-dora="1">' + (step === 3 ? '从头看 ↺' : '下一步 →') + '</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" data-dora="-1">← 上一步</button>' +
+          '<div class="step-dots">' + dora.map(function (it, i) {
+            return '<span class="step-dot ' + (i === step ? 'active' : '') + '" data-dora-dot="' + i + '" title="' + it.name + '" style="cursor:pointer;"></span>';
+          }).join('') + '</div>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="btn btn-soft btn-sm" data-dora-play="1">' + (playing ? '⏸ 暂停' : '▶ 播放') + '</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" data-dora="1">下一步 →</button>' +
+          '</div>' +
         '</div>';
+      updateDynamic();
+    }
+
+    function tick(ts) {
+      if (!document.body.contains(container)) { rafId = null; return; }
+      if (!lastTs) lastTs = ts;
+      var dt = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (playing) {
+        stepElapsed += dt;
+        if (stepElapsed >= STEP_DUR) {
+          stepElapsed = 0;
+          step = (step + 1) % 4;
+        }
+        updateDynamic();
+      }
+      rafId = requestAnimationFrame(tick);
     }
 
     container.addEventListener('click', function (e) {
+      if (e.target.closest('[data-dora-play]')) {
+        playing = !playing;
+        lastTs = 0;
+        var pb = container.querySelector('[data-dora-play]');
+        if (pb) pb.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+        return;
+      }
+      var dot = e.target.closest('[data-dora-dot]');
+      if (dot) {
+        step = parseInt(dot.getAttribute('data-dora-dot'), 10) || 0;
+        stepElapsed = 0;
+        updateDynamic();
+        return;
+      }
       var b = e.target.closest('[data-dora]');
       if (!b) return;
       var d = parseInt(b.getAttribute('data-dora'), 10);
-      if (d > 0 && step === 3) step = 0;
-      else step = Math.max(0, Math.min(3, step + d));
-      draw();
+      step = (step + d + 4) % 4;
+      stepElapsed = 0;
+      playing = false;
+      var pb2 = container.querySelector('[data-dora-play]');
+      if (pb2) pb2.textContent = '▶ 播放';
+      updateDynamic();
     });
-    draw();
+
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      playing = false;
+      stepElapsed = STEP_DUR * 0.5;
+    }
+    drawShell();
+    rafId = requestAnimationFrame(tick);
   }
 
   // =========================================================================
