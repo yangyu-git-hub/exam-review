@@ -521,6 +521,7 @@
   var activeCat = '全部';
   var activeProbId = 1;
   var savedCodes = {};
+  var showPySolMap = {};
 
   function renderCodingLab(stage, api) {
     var cats = ['全部'];
@@ -592,10 +593,22 @@
           '<strong style="font-size:13.5px;">💻 Python 3 代码区（可直接修改运行）：</strong>' +
           '<div style="display:flex;gap:6px;">' +
             '<button type="button" class="mini-btn" id="btn-py-starter">📝 重置空白框架</button>' +
-            '<button type="button" class="mini-btn" id="btn-py-sol">✨ 偷看满分答案</button>' +
+            '<button type="button" class="mini-btn" id="btn-py-sol">' + (showPySolMap[cur.id] ? '🙈 收起参考答案' : '👀 偷看参考答案') + '</button>' +
           '</div>' +
         '</div>' +
         '<textarea id="py-code-editor" class="code-editor" spellcheck="false">' + esc(curCode) + '</textarea>' +
+        (showPySolMap[cur.id] ? (
+          '<div class="sol-peek-box">' +
+            '<div class="sol-peek-head">' +
+              '<span>✨ 参考代码（不会覆盖上方你写的代码）</span>' +
+              '<div style="display:flex;gap:6px;">' +
+                '<button type="button" class="mini-btn" id="btn-py-copy-sol">📋 复制</button>' +
+                '<button type="button" class="mini-btn" id="btn-py-apply-sol">⬇ 填入编辑器</button>' +
+              '</div>' +
+            '</div>' +
+            '<pre class="code-block" style="margin:6px 0 0;font-size:12.5px;">' + esc(cur.solution) + '</pre>' +
+          '</div>'
+        ) : '') +
 
         // 模拟 input() 输入区
         (cur.sampleInput !== '' || (cur.inputPresets && cur.inputPresets.length) ? (
@@ -650,9 +663,20 @@
     });
 
     document.getElementById('btn-py-sol').addEventListener('click', function () {
+      showPySolMap[cur.id] = !showPySolMap[cur.id];
+      renderCodingLab(stage, api);
+    });
+    var pyCopySol = document.getElementById('btn-py-copy-sol');
+    if (pyCopySol) pyCopySol.addEventListener('click', function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cur.solution).then(function () { api.showToast('已复制参考代码'); }).catch(function () {});
+      }
+    });
+    var pyApplySol = document.getElementById('btn-py-apply-sol');
+    if (pyApplySol) pyApplySol.addEventListener('click', function () {
       editor.value = cur.solution;
       savedCodes[cur.id] = cur.solution;
-      api.showToast('已载入满分参考代码');
+      api.showToast('已将参考代码填入编辑器');
     });
 
     stage.querySelectorAll('[data-fill-in]').forEach(function (b) {

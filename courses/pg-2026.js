@@ -228,48 +228,88 @@
     lessons: [
       {
         id: 'pg1',
-        title: '第 1 讲：核心 4 张表、ER 图转换与数据约束',
-        summary: '网上书店/医院/图书馆 3 张 ER 图、PK/FK/UNIQUE/CHECK、外键删除策略、NUMERIC/SERIAL/IDENTITY',
-        scoreHint: '3道ER简答 + 选择高频',
+        title: '第 1 讲：零基础看懂 4 张表、ER 图与数据约束',
+        summary: '表/行/列/PK/FK 大白话、网上书店 4 表真实数据快照、建表语法逐词翻译、3 张 ER 图与 5 大约束',
+        scoreHint: '零基础地基 + 3道ER简答',
         blocks: [
+          { type: 'heading', text: '0. 零基础 2 分钟入门：表、行、列、主键、外键到底是什么？' },
+          {
+            type: 'callout', style: 'analogy',
+            title: '🌱 先忘掉专业术语：把数据库想象成 1 个装着 4 张 Excel 工作表的文件夹！',
+            text: '• <strong>表（Table）</strong> = 1 张 Excel 表（如顾客表 <code>customer</code>、订单表 <code>orders</code>）。<br>• <strong>列（Column / 字段）</strong> = 表头名称（如 <code>cust_name</code> 姓名、<code>price</code> 单价）。<br>• <strong>行（Row / 记录）</strong> = 表格里的 1 条具体数据（如「C001 张三」就是 1 行）。<br>• <strong>{{主键}}（PK）</strong> = 每行独一无二的「身份证号」（绝不重复、绝不能为空，如 <code>cust_id</code>）。<br>• <strong>{{外键}}（FK）</strong> = 用来把两张表挂钩的「对方身份证号」（如订单表里填上 <code>cust_id = \'C001\'</code>，就知道这单是张三下的！）。'
+          },
+          {
+            type: 'table',
+            headers: ['表名（小名）', '每行代表什么', '真实数据样例（30 道 SQL 题全用这套数据！）', '主键 / 外键'],
+            rows: [
+              ['<code>customer</code> (<code>c</code>)', '1 位顾客（共 5 人）', 'C001 张三(思明区)、C002 李四(思明区)、C003 王五(湖里区)、C004 赵六(集美区)、<strong>C005 陈七(未下单!)</strong>', 'PK: <code>cust_id</code>'],
+              ['<code>book</code> (<code>b</code>)', '1 本图书（共 6 本）', 'PostgreSQL实战(89)、数据库系统概论(68)、CSAPP(139)、Python(79.5)、算法导论(128)、<strong>SQL必知必会(49·未售出!)</strong>', 'PK: <code>isbn</code>'],
+              ['<code>orders</code> (<code>o</code>)', '1 笔订单（共 5 单）', '0001(3月·246元·C001)、0002(3月·136元·C001)、0003(4月·168.5元·C002)、0004(3月·79.5元·C003)、0005(5月·128元·C004)', 'PK: <code>order_id</code><br>FK: <code>cust_id</code>→customer'],
+              ['<code>order_item</code> (<code>oi</code>)', '订单里的某本书（共 7 行）', '0001买2本PG实战+1本概论；0002买2本概论；0003买1本PG+1本Python；0004买1本Python；0005买1本算法导论', '复合PK: <code>(order_id, isbn)</code><br>双FK→orders & book']
+            ]
+          },
+          {
+            type: 'code',
+            code: '-- 逐词看懂一条真实的建表语句（CREATE TABLE）：\nCREATE TABLE orders (\n    order_id   VARCHAR(12)  PRIMARY KEY,               -- 订单号：最长12字字符串，主键(唯一且非空)\n    order_time TIMESTAMPTZ,                            -- 下单时间：带时区的时间戳\n    total      NUMERIC(10,2) CHECK (total >= 0),       -- 金额：精确小数(共10位含2位小数)，检查必须>=0\n    cust_id    VARCHAR(10)  REFERENCES customer(cust_id) -- 外键：必须存在于 customer 表的 cust_id 中！\n);'
+          },
+          { type: 'heading', text: '1. 三套必考 ER 图转关系模式（1:N 加外键，M:N 拆新表）' },
           { type: 'svg', title: 'A卷 · 网上书店 ER 图（4 张核心业务表全景）', svg: SVG.erBookstore },
           { type: 'svg', title: 'B卷（医院门诊）与 C卷（图书馆借阅）ER 图一图秒背', svg: SVG.erHospitalLib },
-          { type: 'heading', text: '1. 数据类型与 5 大约束（选择必考！）' },
+          { type: 'heading', text: '2. 数据类型与 5 大约束（选择必考！）' },
           {
             type: 'list',
             items: [
-              '<strong>存金额首选 {{NUMERIC}}：</strong>如 <code>NUMERIC(8,2)</code>，定点数绝对精确，不会像 <code>FLOAT</code> 出现 <code>0.1+0.2=0.300000004</code> 的误差！<code>TIMESTAMP</code> 是时间类型，不是数值类型。',
-              '<strong>自增列 {{SERIAL}} vs {{IDENTITY}}：</strong><code>SERIAL</code> 本质是「自动创建的序列(SEQUENCE) + 默认值」；<code>GENERATED ALWAYS AS IDENTITY</code> 是 <strong>SQL 标准</strong>，与表强绑定，删表自动清理。',
-              '<strong>主键 PK vs 唯一约束 UNIQUE（简答 #3）：</strong>主键 = 唯一 + 非空（每表只能 1 个，可由多列组成{{复合主键}}如 <code>(order_id, isbn)</code>）；<code>UNIQUE</code> 允许 NULL，且每表可以有多个！',
-              '<strong>{{CHECK}} 约束：</strong>限制列值必须满足指定条件（如 <code>price >= 0</code>）。',
-              '<strong>外键 3 种删除策略（简答 #11 + 选择 16/29/43）：</strong><br>• <code>ON DELETE CASCADE</code>（级联删）：删父表客户，子表对应订单一起删；<br>• <code>ON DELETE RESTRICT</code>（拒绝删）：子表还有引用时禁止删除父行；<br>• <code>ON DELETE SET NULL</code>（置空）：删父行后子表外键变 NULL。'
+              '<strong>存金额首选 {{NUMERIC}}：</strong>如 <code>NUMERIC(8,2)</code>（总长 8 位、小数 2 位），定点数绝对精确，不会像 <code>FLOAT</code> 出现 <code>0.1+0.2=0.300000004</code> 的误差！<code>TIMESTAMP</code> 是时间类型，不是数值类型。',
+              '<strong>自增列 {{SERIAL}} vs {{IDENTITY}}：</strong>不用自己手填 1,2,3 编号！<code>SERIAL</code> 本质是「自动创建的序列(SEQUENCE) + 默认值」；<code>GENERATED ALWAYS AS IDENTITY</code> 是 <strong>SQL 标准</strong>，与表强绑定，删表自动清理。',
+              '<strong>{{主键}} PK vs 唯一约束 UNIQUE（简答 #3）：</strong>主键 = 唯一 + 非空（每表只能 1 个，可由多列组成{{复合主键}}如 <code>(order_id, isbn)</code>）；<code>UNIQUE</code> 允许 NULL，且每表可以有多个！',
+              '<strong>{{CHECK}} 约束：</strong>给数据加安检规则，限制列值必须满足条件（如 <code>price >= 0</code>）。',
+              '<strong>{{外键}} 3 种删除策略（简答 #11 + 选择 16/29/43）：</strong>删掉顾客表里的「张三」时，订单表里张三的订单怎么办？<br>• <code>ON DELETE CASCADE</code>（级联删）：连坐！把张三的订单一并删掉；<br>• <code>ON DELETE RESTRICT</code>（拒绝删）：拦截！只要张三还有订单就不准删张三；<br>• <code>ON DELETE SET NULL</code>（置空）：保留订单，但把订单里的 <code>cust_id</code> 清成 NULL。'
             ]
           }
         ]
       },
       {
         id: 'pg2',
-        title: '第 2 讲：NULL 陷阱、SQL 执行顺序与关系代数',
-        summary: 'SQL 最简增删改查骨架、IS NULL、COUNT(*) vs COUNT(列)、7步执行顺序、WHERE vs HAVING、关系代数 π/σ/×',
-        scoreHint: '12道高频选择 + 基础SQL',
+        title: '第 2 讲：SQL 英文词典、执行顺序、NULL 与关系代数',
+        summary: '每个 SQL 关键词人话翻译、6步互动执行演示、WHERE vs HAVING、NULL 陷阱、COUNT(*) vs COUNT(列)、关系代数',
+        scoreHint: '写 SQL 必会地基 + 12道选择',
         blocks: [
+          { type: 'heading', text: '1. 零基础 SQL 英文词典：背完这 10 个词就能看懂 90% 的题！' },
           {
-            type: 'callout', style: 'analogy',
-            title: '🌱 零基础 1 分钟速通：SQL 增删改查 5 句最简骨架',
-            text: '做 30 道 SQL 编程题前，先认熟这 5 句基本句型（全大写是关键字，小写是表名/列名）：<br>• <strong>查与筛</strong>：<code>SELECT 列名 FROM 表名 WHERE 条件 ORDER BY 列 DESC LIMIT 3;</code><br>• <strong>范围与模糊</strong>：<code>price BETWEEN 60 AND 100</code>（含两端）；<code>author LIKE \'王%\'</code>（姓王）、<code>address LIKE \'%思明区%\'</code>（包含思明区）。<br>• <strong>改与删</strong>：<code>UPDATE 表 SET 列 = 新值 WHERE 条件;</code> ｜ <code>DELETE FROM 表 WHERE 条件;</code><br>• <strong>批量插入</strong>：<code>INSERT INTO 目标表(列1, 列2) SELECT 列1, 列2 FROM 源表 WHERE 条件;</code>（编程第 14 题！）'
+            type: 'table',
+            headers: ['SQL 关键词', '大白话含义', '最简例句（直接照着套）'],
+            rows: [
+              ['<code>SELECT</code>', '你要查/显示<strong>哪几列</strong>（<code>*</code> 代表全部列）', '<code>SELECT book_name, price</code>'],
+              ['<code>FROM</code>', '去<strong>哪张表</strong>里查', '<code>FROM book</code>'],
+              ['<code>WHERE</code>', '按什么条件<strong>筛选行</strong>（分堆之前筛）', '<code>WHERE price BETWEEN 60 AND 100</code>'],
+              ['<code>LIKE</code>', '模糊匹配文字（<code>%</code> 匹配任意多字）', '<code>WHERE author LIKE \'王%\'</code>（姓王）｜<code>\'%思明区%\'</code>（包含）'],
+              ['<code>AS</code>', '给列或表起个<strong>小名（别名）</strong>', '<code>SUM(total) AS total_spent</code>'],
+              ['<code>{{GROUP BY}}</code>', '按某列把行<strong>分堆</strong>，再统计每堆的 COUNT/SUM/AVG', '<code>GROUP BY cust_id</code>'],
+              ['<code>{{HAVING}}</code>', '分完堆之后，<strong>筛选统计结果</strong>（可写 SUM/COUNT）', '<code>HAVING SUM(total) >= 200</code>'],
+              ['<code>ORDER BY</code>', '排序（<code>ASC</code> 升序默认，<code>DESC</code> 降序从大到小）', '<code>ORDER BY price DESC</code>'],
+              ['<code>LIMIT</code>', '最后只取<strong>前几行</strong>', '<code>LIMIT 3</code>（取前 3 名）'],
+              ['<code>INSERT / UPDATE / DELETE</code>', '增（插新行）/ 改（<code>SET 列=新值</code>）/ 删（千万别忘写 <code>WHERE</code>!）', '<code>UPDATE book SET price = price + 5 WHERE isbn = ...;</code>']
+            ]
           },
+          { type: 'heading', text: '2. SQL 真正的执行顺序（互动演示：点一步看数据怎么变！）' },
           { type: 'svg', title: 'SQL 真正的逻辑执行顺序（背死这 7 步，秒杀 6 道选择题！）', svg: SVG.sqlOrder },
-          { type: 'heading', text: '1. NULL 与聚合函数 4 大铁律' },
+          { type: 'widget', widget: 'sqlFlowWidget' },
+          {
+            type: 'callout', style: 'exam',
+            title: '🎯 一句话分清 WHERE 和 HAVING（考试最爱考！）',
+            text: '• <strong><code>WHERE</code></strong>：在分堆（<code>GROUP BY</code>）<strong>之前</strong>过滤每一条原始行 → <strong>绝不能写 <code>SUM/COUNT/AVG</code></strong>，也不能用 <code>SELECT</code> 里起的列别名！<br>• <strong><code>HAVING</code></strong>：在分堆（<code>GROUP BY</code>）<strong>之后</strong>过滤整堆的统计值 → 专门用来写 <code>HAVING COUNT(*) >= 2</code> 或 <code>HAVING SUM(total) >= 200</code>！'
+          },
+          { type: 'heading', text: '3. NULL 与聚合函数 4 大铁律' },
           {
             type: 'list',
             items: [
               '<strong>{{NULL}} 不是 0 也不是空字符串，它代表「未知」！</strong>所以 <code>NULL = NULL</code> 和 <code>\'ABC\' != NULL</code> 结果都不是 TRUE，判断 NULL 必须写 <strong><code>IS NULL</code> / <code>IS NOT NULL</code></strong>！',
-              '<strong><code>COUNT(*)</code> vs <code>COUNT(列名)</code>：</strong><code>COUNT(*)</code> 统计所有行（含 NULL）；<code>COUNT(列名)</code> <strong>不计 NULL 值</strong>！',
-              '<strong><code>GROUP BY</code> 铁律（选择 12/37 必考）：</strong>用了 <code>GROUP BY</code> 后，<code>SELECT</code> 里出现的普通列<strong>必须全部写在 <code>GROUP BY</code> 里</strong>，否则必须包在聚合函数（<code>COUNT/SUM/AVG</code>）里，不然直接报错！',
+              '<strong><code>COUNT(*)</code> vs <code>COUNT(列名)</code>：</strong><code>COUNT(*)</code> 数所有行（就算整行是 NULL 也算 1 行）；<code>COUNT(列名)</code> <strong>跳过 NULL 不数</strong>！',
+              '<strong><code>{{GROUP BY}}</code> 铁律（选择 12/37 必考）：</strong>用了 <code>GROUP BY</code> 后，<code>SELECT</code> 里出现的普通列<strong>必须全部写在 <code>GROUP BY</code> 里</strong>，否则必须包在聚合函数（<code>COUNT/SUM/AVG</code>）里，不然 PostgreSQL 直接报错！',
               '<strong><code>SELECT DISTINCT author, price</code>：</strong>对两列的<strong>整个组合</strong>去重（返回所有不同组合）。'
             ]
           },
-          { type: 'heading', text: '2. 关系代数 3 个必背符号' },
+          { type: 'heading', text: '4. 关系代数 3 个必背符号' },
           {
             type: 'list',
             items: [
@@ -282,27 +322,43 @@
       },
       {
         id: 'pg3',
-        title: '第 3 讲：多表 JOIN、子查询与 EXISTS',
-        summary: 'INNER / LEFT / FULL OUTER JOIN、COALESCE 防 NULL、标量子查询、EXISTS 与 NOT EXISTS',
+        title: '第 3 讲：多表 JOIN 拼表拆解、子查询与 EXISTS',
+        summary: '表别名 c/o/oi 是啥、INNER vs LEFT JOIN 真实行演变、COALESCE 防 NULL、标量子查询与 EXISTS',
         scoreHint: 'SQL 编程题半壁江山！',
         blocks: [
+          { type: 'heading', text: '1. 零基础秒懂 {{JOIN}}：为什么写 c.cust_id？两张表到底怎么拼？' },
+          {
+            type: 'callout', style: 'analogy',
+            title: '🧩 先看懂两个最让小白懵逼的写法：表别名 & ON 条件',
+            text: '• <strong><code>FROM customer c</code></strong>：给 <code>customer</code> 起个单字母小名 <code>c</code>，省得每次打全名！<code>c.cust_id</code> 就是「顾客表里的 cust_id」，<code>o.cust_id</code> 就是「订单表里的 cust_id」。<br>• <strong><code>ON c.cust_id = o.cust_id</code></strong>：告诉数据库「用哪两列当胶水把两张表粘在一起」——把顾客编号相同的两行横向拼成一行！'
+          },
           { type: 'svg', title: '三种核心 JOIN 维恩对比图', svg: SVG.joinVenn },
           {
+            type: 'table',
+            headers: ['拿「C005 陈七（没下过单）」做实验', 'INNER JOIN 结果', 'LEFT JOIN 结果（必考！）'],
+            rows: [
+              ['拼表后陈七还在不在？', '❌ 直接被<strong>丢掉</strong>（右表找不到匹配订单）', '✅ <strong>保留陈七</strong>，右表 <code>o.order_id / o.total</code> 自动补 <code>NULL</code>'],
+              ['用 <code>COUNT(*)</code> 数订单数', '查不到陈七', '❌ <strong>踩坑！错算成 1</strong>（因为陈七那一行存在，虽然右边是 NULL）'],
+              ['用 <code>COUNT(o.order_id)</code> 数订单数', '查不到陈七', '✅ <strong>正确算出 0</strong>（<code>COUNT(列)</code> 自动忽略 NULL！）'],
+              ['用 <code>SUM(o.total)</code> 算消费总额', '查不到陈七', '⚠️ 算出 <code>NULL</code> → 必须套 <strong><code>{{COALESCE}}(SUM(o.total), 0)</code></strong> 变成 <strong>0</strong>！']
+            ]
+          },
+          {
             type: 'callout', style: 'trap',
-            title: '⚠️ 编程第 2、4、11、16 题头号避坑！（含“无订单/未售出显示 0”）',
-            text: '1. 只要题目出现「<strong>无订单客户也要显示 / 包含从未售出的书</strong>」，必须用 <strong><code>LEFT JOIN</code></strong>，且把“要全部保留的那张表”放左边！<br>2. 算<strong>数量（订单数）</strong>：必须写 <code>COUNT(右表主键)</code>，绝不能写 <code>COUNT(*)</code>（否则无订单会被算成 1）！<br>3. 算<strong>总和（总金额/总销量）</strong>：无匹配时 <code>SUM()</code> 会算出 <code>NULL</code>，必须套一层 <strong><code>{{COALESCE}}(SUM(...), 0)</code></strong> 把 NULL 变 0！'
+            title: '⚠️ 编程第 2、4、11、16 题万能公式（凡见「无订单/未售出显示 0」直接照套！）',
+            text: '① <strong>要全部保留的表放左边</strong>，用 <code>LEFT JOIN</code> 连右表；<br>② 算<strong>个数</strong>永远写 <code>COUNT(右表主键)</code>，绝不写 <code>COUNT(*)</code>；<br>③ 算<strong>总和</strong>永远套一层 <code>COALESCE(SUM(...), 0)</code>；<br>④ <code>GROUP BY</code> 必须把左表主键和姓名都写上（<code>GROUP BY c.cust_id, c.cust_name</code>）。'
           },
           {
             type: 'code', runnable: true,
             code: '-- 编程第 4 题示例：查每位客户姓名和订单数（无订单显示 0）\nSELECT c.cust_name, COUNT(o.order_id) AS order_count\nFROM customer c\nLEFT JOIN orders o ON c.cust_id = o.cust_id\nGROUP BY c.cust_id, c.cust_name\nORDER BY order_count DESC;'
           },
-          { type: 'heading', text: '2. 子查询（标量 / IN）与 {{EXISTS}} / NOT EXISTS（SQL 第 10、18、25、27、28 题！）' },
+          { type: 'heading', text: '2. 子查询（套娃查询）与 {{EXISTS}} / NOT EXISTS（SQL 第 10、18、25、27、28 题！）' },
           {
             type: 'list',
             items: [
-              '<strong>标量子查询（套在比较符右边）：</strong>先算出一个数字（如全店均价），再拿它筛选。写法：<code>WHERE total > (SELECT AVG(total) FROM orders)</code>（编程第 10、18 题）。',
-              '<strong>多层 <code>IN</code> 子查询（从最里层往外倒推）：</strong>比如查买过某本书的客户（第 28 题）：<code>order_item</code> 找 <code>order_id</code> → <code>orders</code> 找 <code>cust_id</code> → <code>customer</code> 查姓名电话！',
-              '<strong><code>{{EXISTS}}</code> / <code>NOT EXISTS</code> 相关子查询（第 25、27 题）：</strong>把外层表每行拿进来问一句「在子表里能不能找到匹配记录？」——找到至少 1 行 <code>EXISTS</code> 就为真，一行都找不到 <code>NOT EXISTS</code> 为真！标准写法：<code>WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.cust_id = c.cust_id)</code>。'
+              '<strong>标量子查询（先算 1 个数，再拿去比大小）：</strong>比如「找高于平均金额的订单」，括号里先算出全店均价 <code>(SELECT AVG(total) FROM orders)</code>，外层再写 <code>WHERE total > (...)</code>（第 10、18 题）。',
+              '<strong>多层 <code>IN</code> 子查询（从最里层往外剥洋葱）：</strong>比如查买过《PG实战》的客户（第 28 题）：① 先去 <code>order_item</code> 查包含该书的 <code>order_id</code> → ② 再去 <code>orders</code> 查这些订单属于哪些 <code>cust_id</code> → ③ 最后去 <code>customer</code> 查姓名电话！',
+              '<strong><code>{{EXISTS}}</code> / <code>NOT EXISTS</code> 相关子查询（第 25、27 题）：</strong>把外层 <code>customer c</code> 的每一位顾客逐个拎进括号里问一句：「去 <code>orders o</code> 里找有没有 <code>o.cust_id = c.cust_id</code> 的行？」——找得到至少 1 行 <code>EXISTS</code> 为真，一行都找不到 <code>NOT EXISTS</code> 为真！'
             ]
           },
           {
@@ -359,17 +415,17 @@
             title: '🎯 LANGUAGE sql vs LANGUAGE plpgsql（选择第 30 题）',
             text: '• <code>LANGUAGE sql</code> 轻量级，PostgreSQL 优化器可以对它进行<strong>内联优化</strong>（把函数体直接嵌进外层 SQL 一起优化）。<br>• <code>LANGUAGE plpgsql</code> 支持 <code>DECLARE</code> 变量、<code>IF/LOOP</code> 分支循环和异常处理（编程第 20、21 题要求用它！）。'
           },
-          { type: 'heading', text: '2. 必背 plpgsql 函数模板（SQL 第 20、21 题直接套！）' },
+          { type: 'heading', text: '2. 必背 plpgsql 函数模板（逐行中文翻译，第 20/21 题直接套！）' },
           {
             type: 'list',
             items: [
-              '<strong>死记 6 段骨架：</strong><code>CREATE OR REPLACE FUNCTION 函数名(参数)</code> → <code>RETURNS 类型 AS $$</code> → <code>DECLARE 局部变量;</code> → <code>BEGIN SELECT COALESCE(SUM(...), 0) INTO 局部变量 FROM ... WHERE ...;</code> → <code>RETURN 局部变量;</code> → <code>END; $$ LANGUAGE plpgsql;</code>',
-              '<strong>避坑：</strong>变量名（如 <code>v_sales</code>）和参数名（如 <code>p_isbn</code>）加前缀 <code>v_ / p_</code>，避免和表字段重名！'
+              '<strong>小白看懂这 4 个生词：</strong><code>AS $$ ... $$</code> 就是把函数代码包起来的边界引号；<code>DECLARE</code> 用来先造一个空盒子（变量 <code>v_sales</code>）；<code>SELECT ... INTO v_sales</code> 把查出来的数字塞进盒子；<code>RETURN v_sales</code> 把结果交出去！',
+              '<strong>避坑：</strong>变量名加 <code>v_</code>（如 <code>v_sales</code>）、参数名加 <code>p_</code>（如 <code>p_isbn</code>），绝对不会和表里的列名重名报错！'
             ]
           },
           {
             type: 'code', runnable: true,
-            code: '-- 编程第 20 题标准模板：统计某本书的累计销量\nCREATE OR REPLACE FUNCTION get_book_sales(p_isbn VARCHAR)\nRETURNS INT AS $$\nDECLARE\n    v_sales INT;\nBEGIN\n    SELECT COALESCE(SUM(buy_num), 0)\n    INTO v_sales\n    FROM order_item\n    WHERE isbn = p_isbn;\n    RETURN v_sales;\nEND;\n$$ LANGUAGE plpgsql;\n\nSELECT get_book_sales(\'9787115520793\') AS 实战销量, get_book_sales(\'9787115500001\') AS 未售销量;'
+            code: '-- 编程第 20 题标准模板（逐行中文注释）：\nCREATE OR REPLACE FUNCTION get_book_sales(p_isbn VARCHAR) -- 1.函数名 + 输入参数(书号)\nRETURNS INT AS $$                                          -- 2.声明返回整数，$$ 开始函数体\nDECLARE\n    v_sales INT;                                           -- 3.造一个临时整数盒子存销量\nBEGIN\n    SELECT COALESCE(SUM(buy_num), 0)                       -- 4.统计销量(没卖出时用0代替NULL)\n    INTO v_sales                                           --   把结果装进 v_sales 盒子里\n    FROM order_item\n    WHERE isbn = p_isbn;\n    RETURN v_sales;                                        -- 5.返回盒子里的数字\nEND;\n$$ LANGUAGE plpgsql;                                       -- 6.结束函数体，声明用 plpgsql 语言\n\nSELECT get_book_sales(\'9787115520793\') AS 实战销量, get_book_sales(\'9787115500001\') AS 未售销量;'
           }
         ]
       },
@@ -383,8 +439,9 @@
           {
             type: 'list',
             items: [
-              '<strong>PostgreSQL 写触发器永远分 2 步：</strong>第 1 步写一个返回类型是 <code>RETURNS TRIGGER</code> 的触发器函数；第 2 步用 <code>CREATE TRIGGER 名字 AFTER INSERT ON 表 FOR EACH ROW EXECUTE FUNCTION 函数名();</code> 绑定到表上！',
-              '<strong>简答 #6 必背：</strong>在 <code>BEFORE</code> 行级触发器中，<code>RETURN NEW</code> 表示<strong>继续执行</strong>原操作（并应用对 NEW 的修改）；<code>RETURN NULL</code> 表示<strong>静默拦截取消</strong>当前这一行的操作！',
+              '<strong>大白话理解{{触发器}}：</strong>就像给表装了一个自动监控摄像头——只要有人 <code>INSERT</code> 插一条新订单，数据库立刻自动帮你往审计日志表 <code>audit_log</code> 记一笔（不用你手动再写一次 INSERT）。',
+              '<strong>PostgreSQL 写触发器永远分 2 步：</strong>① 先写一个返回 <code>RETURNS TRIGGER</code> 的触发器函数（用 <code>NEW.order_id</code> 拿刚插入那行的订单号）；② 再用 <code>CREATE TRIGGER 名字 AFTER INSERT ON 表 FOR EACH ROW EXECUTE FUNCTION 函数名();</code> 绑定到表上（<code>FOR EACH ROW</code> = 每插 1 行就自动触发 1 次）！',
+              '<strong>简答 #6 必背：</strong>在 <code>BEFORE</code> 行级触发器中，<code>RETURN NEW</code> 表示<strong>放行继续执行</strong>（并应用对 NEW 的修改）；<code>RETURN NULL</code> 表示<strong>静默拦截取消</strong>当前这一行的操作！',
               '<strong>简答 #7 必背：</strong>在 <code>INSERT</code> 触发器中，<code>NEW</code> 代表即将/刚刚插入的<strong>新行记录</strong>，而因为插入前不存在旧行，所以 <strong><code>OLD</code> 的值为 <code>NULL</code></strong>！'
             ]
           }

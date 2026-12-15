@@ -29,8 +29,18 @@
       labStats: {},         // { courseId: { labId: { correct: 0, total: 0 } } }
       labSolved: {},        // { courseId: { labId: { keys: { itemKey: true }, total: N } } }
       lastLesson: {},       // { courseId: lessonId }
-      lastSprintLesson: {}  // { 'courseId:sprintIdx': lessonId }
+      lastSprintLesson: {}, // { 'courseId:sprintIdx': lessonId }
+      dailyLog: {},         // { 'YYYY-MM-DD': activityCount }
+      srs: {}               // { 'courseId:cardKey': { interval, ease, reps, dueAt } }
     };
+  }
+
+  function logActivity(weight) {
+    if (!state.dailyLog) state.dailyLog = {};
+    var d = new Date();
+    var k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    state.dailyLog[k] = (state.dailyLog[k] || 0) + (weight || 1);
+    saveState();
   }
 
   function loadState() {
@@ -73,6 +83,8 @@
     if (!state.labSolved[cid]) state.labSolved[cid] = {};
     if (!state.lastLesson) state.lastLesson = {};
     if (!state.lastSprintLesson) state.lastSprintLesson = {};
+    if (!state.dailyLog) state.dailyLog = {};
+    if (!state.srs) state.srs = {};
   }
 
   function getLabProgress(courseId, labId) {
@@ -233,6 +245,11 @@
       '<span class="muted mono" style="font-size:12.5px;">第 ' + (session.cursor + 1) + ' / ' + drills.length + ' 题</span>' +
     '</div>';
 
+    var fmtDrill = function (s) {
+      var e = esc(s);
+      return course.id === 'math-2026' ? formatMathFractions(e) : e;
+    };
+
     if (drill.type === 'cloze') {
       var bank = getClozeBank(drill);
       var usedChips = {};
@@ -245,7 +262,7 @@
       parts.forEach(function (part) {
         var m = part.match(/^\{\{(\d+)\}\}$/);
         if (!m) {
-          html += '<span>' + esc(part) + '</span>';
+          html += '<span>' + fmtDrill(part) + '</span>';
           return;
         }
         var sIdx = parseInt(m[1], 10);
@@ -260,10 +277,10 @@
           cls += isSlotRight ? ' correct' : ' wrong';
         }
         html += '<button type="button" class="' + cls + '" data-drill-slot="' + sIdx + '"' + (draft.checked ? ' disabled' : '') + '>' +
-          (hasVal ? esc(valText) : '<span class="blank-placeholder">空 ' + (sIdx + 1) + '</span>') +
+          (hasVal ? fmtDrill(valText) : '<span class="blank-placeholder">空 ' + (sIdx + 1) + '</span>') +
         '</button>';
         if (draft.checked && (!hasVal || valText !== drill.answers[sIdx])) {
-          html += '<span class="blank-fix">→ ' + esc(drill.answers[sIdx]) + '</span>';
+          html += '<span class="blank-fix">→ ' + fmtDrill(drill.answers[sIdx]) + '</span>';
         }
       });
       html += '</div>';
@@ -279,7 +296,7 @@
         var keyLabel = chipKeys[cIdx] || String(cIdx + 1);
         html += '<button type="button" class="word-chip ' + (isUsed ? 'used' : '') + '" data-drill-chip="' + cIdx + '"' + ((isUsed || draft.checked) ? ' disabled' : '') + '>' +
           '<span class="chip-key">' + keyLabel + '</span>' +
-          '<span>' + esc(item.text) + '</span>' +
+          '<span>' + fmtDrill(item.text) + '</span>' +
         '</button>';
       });
       html += '</div>';
@@ -292,7 +309,7 @@
         '</div>';
       }
     } else if (drill.type === 'tf') {
-      html += '<div class="drill-question">' + esc(drill.prompt) + '</div>';
+      html += '<div class="drill-question">' + fmtDrill(drill.prompt) + '</div>';
       html += '<div class="tf-grid">';
       [
         { val: true, key: 'A', label: '✓ 正确', sub: '说法无误' },
@@ -311,7 +328,7 @@
       });
       html += '</div>';
     } else {
-      html += '<div class="drill-question">' + esc(drill.prompt) + '</div>';
+      html += '<div class="drill-question">' + fmtDrill(drill.prompt) + '</div>';
       var letters = ['A', 'B', 'C', 'D'];
       drill.options.forEach(function (opt, oi) {
         var cls = 'option-btn drill-opt';
@@ -321,7 +338,7 @@
         }
         html += '<button type="button" class="' + cls + '" data-drill-mcq="' + oi + '"' + (draft.checked ? ' disabled' : '') + '>' +
           '<span class="option-letter">' + letters[oi] + '</span>' +
-          '<span>' + esc(opt) + '</span>' +
+          '<span>' + fmtDrill(opt) + '</span>' +
         '</button>';
       });
     }
@@ -330,7 +347,7 @@
     if (draft.checked) {
       html += '<div class="drill-feedback ' + (draft.passed ? 'ok' : 'bad') + '">' +
         '<div class="drill-feedback-title">' + (draft.passed ? '✓ 回答正确！掌握得很牢' : '✕ 差一点，看下解析再巩固一遍') + '</div>' +
-        '<div class="drill-feedback-text">' + esc(drill.explain) + '</div>' +
+        '<div class="drill-feedback-text">' + fmtDrill(drill.explain) + '</div>' +
       '</div>';
 
       html += '<div class="drill-actions">' +
@@ -374,14 +391,172 @@
       .replace(/"/g, '&quot;');
   }
 
-  // 把文本里的 {{术语}} 渲染成可点击的气泡按钮
+  // 零依赖数学上下叠式分数渲染器（仅对高数科目生效，自动跳过 HTML 标签、SVG 与非分数斜杠）
+  function isMathSupChar(ch) {
+    return /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿᵖˣᵗᵧₓ₀₁₂₃₄₅₆₇₈₉'′\u2080-\u209c\u1d62-\u1d6a]/.test(ch);
+  }
+  function isMathAtomChar(ch) {
+    return /[0-9a-zA-ZπξαμΔδ∞□△|√'′²³⁴⁵⁶⁷⁸⁹⁰¹ⁿᵖˣᵗᵧₓ₀₁₂₃₄₅₆₇₈₉^._\u2080-\u209c\u1d62-\u1d6a]/.test(ch);
+  }
+  function convertTextFractions(text) {
+    var s = text;
+    for (var guard = 0; guard < 28; guard++) {
+      var replaced = false;
+      var inTag = false;
+      for (var i = 0; i < s.length; i++) {
+        if (s[i] === '<') { inTag = true; continue; }
+        if (s[i] === '>') { inTag = false; continue; }
+        if (inTag || s[i] !== '/') continue;
+        // 跳过表格里双空格分隔符（如 "sin x  /  cos x"）
+        if ((i >= 2 && s[i - 1] === ' ' && s[i - 2] === ' ') || (i + 2 < s.length && s[i + 1] === ' ' && s[i + 2] === ' ')) continue;
+
+        // 向左扫描分子
+        var lEnd = i;
+        if (lEnd > 0 && s[lEnd - 1] === ' ') lEnd--;
+        if (lEnd <= 0) continue;
+        var lStart = lEnd;
+        var numText = '';
+        var prevCh = s[lEnd - 1];
+
+        if (prevCh === ']' || prevCh === ')') {
+          var closeB = prevCh, openB = prevCh === ']' ? '[' : '(';
+          var depth = 0, p = lEnd - 1;
+          while (p >= 0) {
+            if (s[p] === closeB) depth++;
+            else if (s[p] === openB) { depth--; if (depth === 0) break; }
+            p--;
+          }
+          if (depth !== 0) continue;
+          var fnStart = p;
+          while (fnStart > 0 && /[a-zA-Z√]/.test(s[fnStart - 1])) fnStart--;
+          var fnName = s.slice(fnStart, p);
+          if (openB === '(' && /^(sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|ln|log|f|g|φ|ψ|√)$/i.test(fnName)) {
+            lStart = fnStart;
+            numText = s.slice(lStart, lEnd);
+          } else {
+            lStart = p;
+            numText = s.slice(p + 1, lEnd - 1).trim();
+          }
+        } else {
+          var p2 = lEnd;
+          while (p2 > 0 && isMathSupChar(s[p2 - 1])) p2--;
+          if (p2 < lEnd && p2 > 0 && s[p2 - 1] === ')') {
+            var d2 = 0, q2 = p2 - 1;
+            while (q2 >= 0) {
+              if (s[q2] === ')') d2++;
+              else if (s[q2] === '(') { d2--; if (d2 === 0) break; }
+              q2--;
+            }
+            if (d2 === 0) {
+              lStart = q2;
+              numText = s.slice(lStart, lEnd);
+            } else continue;
+          } else {
+            var p3 = lEnd;
+            while (p3 > 0 && isMathAtomChar(s[p3 - 1])) p3--;
+            if (p3 === lEnd) continue;
+            if (p3 > 0 && s[p3 - 1] === '-' && (p3 === 1 || /[\s=,(（\[【：:;，、~]/.test(s[p3 - 2]))) {
+              p3--;
+            }
+            lStart = p3;
+            numText = s.slice(lStart, lEnd);
+          }
+        }
+
+        // 向右扫描分母
+        var rStart = i + 1;
+        if (rStart < s.length && s[rStart] === ' ') rStart++;
+        if (rStart >= s.length) continue;
+        var rEnd = rStart;
+        var denText = '';
+        var nextCh = s[rStart];
+
+        if (nextCh === '[' || nextCh === '(') {
+          var openR = nextCh, closeR = nextCh === '[' ? ']' : ')';
+          var depthR = 0, pr = rStart;
+          while (pr < s.length) {
+            if (s[pr] === openR) depthR++;
+            else if (s[pr] === closeR) { depthR--; if (depthR === 0) { pr++; break; } }
+            pr++;
+          }
+          if (depthR !== 0) continue;
+          var supEnd = pr;
+          while (supEnd < s.length && isMathSupChar(s[supEnd])) supEnd++;
+          if (supEnd > pr) {
+            rEnd = supEnd;
+            denText = s.slice(rStart, rEnd);
+          } else {
+            rEnd = pr;
+            denText = s.slice(rStart + 1, pr - 1).trim();
+          }
+        } else {
+          var pr2 = rStart;
+          while (pr2 < s.length && isMathAtomChar(s[pr2])) pr2++;
+          if (pr2 < s.length && s[pr2] === '(' && /(?:√|ln|sin|cos|tan|arcsin|arctan|f'|f|g)$/i.test(s.slice(rStart, pr2))) {
+            var dr2 = 0, qr2 = pr2;
+            while (qr2 < s.length) {
+              if (s[qr2] === '(') dr2++;
+              else if (s[qr2] === ')') { dr2--; if (dr2 === 0) { qr2++; break; } }
+              qr2++;
+            }
+            if (dr2 === 0) pr2 = qr2;
+          }
+          if (pr2 === rStart) continue;
+          rEnd = pr2;
+          denText = s.slice(rStart, rEnd);
+        }
+
+        if (!numText || !denText) continue;
+        if (/[<>]/.test(numText) || /[<>]/.test(denText)) continue;
+        if ((numText === '0' && denText === '0') || (numText === '∞' && denText === '∞')) continue;
+        if (/^(p|X|A)$/i.test(numText) && /^(q|Y|B)$/i.test(denText)) continue;
+        if (/[\u4e00-\u9fff]/.test(numText) || /[\u4e00-\u9fff]/.test(denText)) continue;
+
+        var afterCtx = s.slice(rEnd, rEnd + 3);
+        var beforeCtx = s.slice(Math.max(0, lStart - 4), lStart);
+        if (/^\s*(阶|题|讲|分|项)/.test(afterCtx) || /(第|共|对|错|如)\s*$/.test(beforeCtx)) continue;
+
+        // 若单分数外围包了一对冗余括号如 (1/2)□²（且不是函数参数或指数），顺手去掉外括号更美观
+        if (lStart > 0 && s[lStart - 1] === '(' && rEnd < s.length && s[rEnd] === ')') {
+          var chBeforeParen = lStart >= 2 ? s[lStart - 2] : '';
+          var chAfterParen = rEnd + 1 < s.length ? s[rEnd + 1] : '';
+          if (!/[a-zA-Z√^]/.test(chBeforeParen) && !isMathSupChar(chAfterParen) && chAfterParen !== '^') {
+            lStart -= 1;
+            rEnd += 1;
+          }
+        }
+
+        var fracHtml = '<span class="mfrac"><span class="mnum">' + numText + '</span><span class="mden">' + denText + '</span></span>';
+        s = s.slice(0, lStart) + fracHtml + s.slice(rEnd);
+        replaced = true;
+        break;
+      }
+      if (!replaced) break;
+    }
+    return s;
+  }
+
+  function formatMathFractions(html) {
+    if (!html || html.indexOf('/') < 0) return html;
+    var parts = String(html).split(/(<svg[\s\S]*?<\/svg>|<[^>]+>)/g);
+    return parts.map(function (seg) {
+      if (!seg || seg[0] === '<') return seg;
+      return convertTextFractions(seg);
+    }).join('');
+  }
+
+  // 把文本里的 {{术语}} 渲染成可点击的气泡按钮（高数科目自动启用上下叠式分数）
   function renderRichText(htmlOrText) {
     if (!htmlOrText) return '';
-    return String(htmlOrText).replace(/\{\{([^}|]+)(?:\|([^}]+))?\}\}/g, function (_, termKey, display) {
+    var out = String(htmlOrText).replace(/\{\{([^}|]+)(?:\|([^}]+))?\}\}/g, function (_, termKey, display) {
       var key = termKey.trim();
       var label = (display || termKey).trim();
       return '<button type="button" class="term-link" data-term="' + esc(key) + '">' + esc(label) + '</button>';
     });
+    if (state && state.courseId === 'math-2026') {
+      out = formatMathFractions(out);
+    }
+    return out;
   }
 
   // 轻提示 Toast
@@ -555,6 +730,9 @@
         '<div class="hero-stat"><div class="hero-stat-label">核心掌握</div><div class="hero-stat-num">' + essayDone + ' / ' + totalEssays + '</div></div>' +
       '</div>' +
     '</div>';
+
+    // 学习热力图 + 连胜打卡 + 薄弱模块雷达 + 快捷模考/闪卡
+    html += '<div id="home-power-dashboard"></div>';
 
     // 分值结构速览
     if (course.scoreBreakdown && course.scoreBreakdown.length) {
@@ -755,7 +933,7 @@
           s.total += 1;
           if (ok) s.correct += 1;
           state.labStats[course.id][labId] = s;
-          saveState();
+          logActivity(1);
         },
         markSolved: function (labId, itemKey, totalCount) {
           ensureCourseBuckets(course.id);
@@ -764,7 +942,7 @@
           if (itemKey != null) rec.keys[String(itemKey)] = true;
           if (totalCount) rec.total = totalCount;
           state.labSolved[course.id][labId] = rec;
-          saveState();
+          logActivity(2);
           syncLabTabPills(course);
         },
         isSolved: function (labId, itemKey) {
@@ -781,14 +959,19 @@
     }
   }
 
-  // ================= 视图渲染：4. 刷题 & 6大简答 & 华为命令 =================
+  // ================= 视图渲染：4. 刷题 & 模拟考 & 闪卡 & 简答 =================
   function renderPractice(course) {
     ensureCourseBuckets(course.id);
     var wrongCount = state.wrongIds[course.id].length;
+    var dueFc = (window.ExamSprint.power && window.ExamSprint.power.getDueFlashcardCount)
+      ? window.ExamSprint.power.getDueFlashcardCount(course)
+      : 0;
 
     var ui = course.uiLabels || {};
     var html = '<div class="pill-tabs">' +
       '<button type="button" class="pill-tab ' + (activePracticeSub === 'quiz' ? 'active' : '') + '" data-practice-sub="quiz">' + esc(ui.quizSub || '📝 选择填空 (40分)') + '</button>' +
+      '<button type="button" class="pill-tab ' + (activePracticeSub === 'mock' ? 'active' : '') + '" data-practice-sub="mock">🎯 模拟考</button>' +
+      '<button type="button" class="pill-tab ' + (activePracticeSub === 'flashcards' ? 'active' : '') + '" data-practice-sub="flashcards">🧠 闪卡' + (dueFc > 0 ? ' (' + dueFc + ')' : '') + '</button>' +
       '<button type="button" class="pill-tab ' + (activePracticeSub === 'essay' ? 'active' : '') + '" data-practice-sub="essay">' + esc(ui.essaySub || '🗣️ 6大简答 (18分)') + '</button>' +
       '<button type="button" class="pill-tab ' + (activePracticeSub === 'wrong' ? 'active' : '') + '" data-practice-sub="wrong">❌ 错题本 (' + wrongCount + ')</button>' +
       (course.cheatsheet ? '<button type="button" class="pill-tab ' + (activePracticeSub === 'commands' ? 'active' : '') + '" data-practice-sub="commands">⚡ 速记小抄</button>' : '') +
@@ -796,6 +979,14 @@
 
     if (activePracticeSub === 'quiz') {
       html += renderQuizView(course, false);
+    } else if (activePracticeSub === 'mock') {
+      html += (window.ExamSprint.power && window.ExamSprint.power.renderMockExam)
+        ? window.ExamSprint.power.renderMockExam(course)
+        : '<div class="card">模拟考加载中…</div>';
+    } else if (activePracticeSub === 'flashcards') {
+      html += (window.ExamSprint.power && window.ExamSprint.power.renderFlashcards)
+        ? window.ExamSprint.power.renderFlashcards(course)
+        : '<div class="card">记忆闪卡加载中…</div>';
     } else if (activePracticeSub === 'wrong') {
       html += renderQuizView(course, true);
     } else if (activePracticeSub === 'essay') {
@@ -1120,6 +1311,11 @@
       mountActiveLab(course);
     }
 
+    // 挂载超级工具箱动态模块（首页热力图 / 模拟考 / 记忆闪卡）
+    if (window.ExamSprint && window.ExamSprint.power && typeof window.ExamSprint.power.onAfterRender === 'function') {
+      window.ExamSprint.power.onAfterRender(course);
+    }
+
     // 同步右侧 AI 助教上下文（科目 / 章节 / 实操）
     if (window.ExamSprint && window.ExamSprint.ai && typeof window.ExamSprint.ai.syncContext === 'function') {
       window.ExamSprint.ai.syncContext();
@@ -1149,6 +1345,10 @@
     });
 
     document.getElementById('btn-quick-search').addEventListener('click', function () {
+      if (window.ExamSprint && window.ExamSprint.power && typeof window.ExamSprint.power.openCmdk === 'function') {
+        window.ExamSprint.power.openCmdk();
+        return;
+      }
       activeTab = 'glossary';
       render();
       setTimeout(function () {
@@ -1353,7 +1553,8 @@
       if (toggleDone) {
         var lid = toggleDone.getAttribute('data-lesson-id');
         state.doneLessons[course.id][lid] = !state.doneLessons[course.id][lid];
-        saveState();
+        if (state.doneLessons[course.id][lid]) logActivity(3);
+        else saveState();
         showToast(state.doneLessons[course.id][lid] ? '太棒了！本讲已打卡 🎉' : '已取消完成标记');
         render();
         return;
@@ -1443,7 +1644,7 @@
             draft.passed = okCloze;
             if (okCloze) {
               state.drillDone[course.id][curDrill.id] = true;
-              saveState();
+              logActivity(1);
               if (drills.every(function (d) { return !!state.drillDone[course.id][d.id]; })) {
                 showToast('太棒了！本讲全部随堂巩固通关！');
               }
@@ -1540,7 +1741,7 @@
         state.quizAnswers[course.id][qid] = { selected: optIdx, correct: ok };
         var wArr = state.wrongIds[course.id];
         if (!ok && wArr.indexOf(qid) < 0) wArr.push(qid);
-        saveState();
+        logActivity(1);
         render();
         return;
       }
@@ -1589,7 +1790,8 @@
       if (toggleEs) {
         var eid = toggleEs.getAttribute('data-toggle-essay');
         state.masteredEssays[course.id][eid] = !state.masteredEssays[course.id][eid];
-        saveState();
+        if (state.masteredEssays[course.id][eid]) logActivity(2);
+        else saveState();
         render();
         return;
       }
@@ -1793,6 +1995,8 @@
 
       // Esc 快捷关闭弹窗
       if (e.key === 'Escape') {
+        var cmdk = document.getElementById('cmdk-modal');
+        if (cmdk && !cmdk.classList.contains('hidden')) { cmdk.classList.add('hidden'); return; }
         var sm = document.getElementById('svg-modal');
         if (sm && !sm.classList.contains('hidden')) { sm.classList.add('hidden'); return; }
         var tm = document.getElementById('term-modal');
@@ -1803,7 +2007,7 @@
       }
 
       // 弹窗开启或在右侧 AI 助教面板内时，不拦截快捷键
-      var openModal = document.querySelector('#term-modal:not(.hidden), #course-modal:not(.hidden), #svg-modal:not(.hidden)');
+      var openModal = document.querySelector('#cmdk-modal:not(.hidden), #term-modal:not(.hidden), #course-modal:not(.hidden), #svg-modal:not(.hidden)');
       if (openModal) return;
       var el = e.target;
       if (el && el.closest && el.closest('#ai-drawer')) return;
@@ -2142,10 +2346,57 @@
     });
   }
 
-  // 暴露只读上下文与工具函数给右侧 AI 助教模块
+  // 暴露只读上下文与工具函数给右侧 AI 助教与超级工具箱模块
   window.ExamSprint = window.ExamSprint || {};
   window.ExamSprint.showToast = showToast;
   window.ExamSprint.closeTermModal = closeTermModal;
+  window.ExamSprint.renderRichText = renderRichText;
+  window.ExamSprint.formatMath = formatMathFractions;
+  window.ExamSprint.logActivity = logActivity;
+  window.ExamSprint.getState = function () { return state; };
+  window.ExamSprint.saveState = saveState;
+  window.ExamSprint.rerender = render;
+  window.ExamSprint.replaceState = function (next) {
+    state = Object.assign(defaultState(), next || {});
+    saveState();
+    applyTheme();
+    render();
+  };
+  window.ExamSprint.toggleTheme = function () {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    saveState();
+    applyTheme();
+  };
+  window.ExamSprint.navigate = function (opts) {
+    opts = opts || {};
+    if (opts.courseId && opts.courseId !== state.courseId) {
+      state.courseId = opts.courseId;
+      activeLessonId = null;
+      activeLabId = null;
+      quizFilter = 'all';
+      quizCursor = 0;
+      saveState();
+    }
+    var course = getCourse();
+    if (opts.openTerm) {
+      render();
+      openTermModal(opts.openTerm, false);
+      return;
+    }
+    if (opts.tab) activeTab = opts.tab;
+    if (opts.lessonId !== undefined) {
+      activeLessonId = opts.lessonId;
+      if (course && activeLessonId) recordLastLesson(course, activeLessonId);
+    }
+    if (opts.labId !== undefined) activeLabId = opts.labId;
+    if (opts.practiceSub !== undefined) activePracticeSub = opts.practiceSub;
+    if (opts.quizFilter !== undefined) quizFilter = opts.quizFilter;
+    if (activeTab === 'practice' && activePracticeSub === 'quiz' && course) {
+      jumpToFirstUnansweredQuiz(course);
+    }
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   window.ExamSprint.getContext = function () {
     var c = getCourse();
     var lesson = (c && activeLessonId && c.lessons)
@@ -2159,6 +2410,7 @@
       courseName: c ? c.name : '',
       courseSubtitle: c ? c.subtitle : '',
       tab: activeTab,
+      practiceSub: activePracticeSub,
       lessonId: lesson ? lesson.id : '',
       lessonTitle: lesson ? lesson.title : '',
       lessonSummary: lesson ? lesson.summary : '',

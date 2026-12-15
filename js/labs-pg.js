@@ -427,11 +427,680 @@
   ];
 
   // =========================================================================
+  // 精讲交互微组件：SQL 6 步可视化执行流程（类 Select Star SQL，离线秒玩）
+  // =========================================================================
+  function sqlFlowWidget(container) {
+    var STEPS = [
+      {
+        id: 'from',
+        tag: '① FROM + LEFT JOIN',
+        sql: 'FROM customer c LEFT JOIN orders o ON c.cust_id = o.cust_id',
+        desc: '先把左表 customer 的 5 位顾客全部保留，再按 cust_id 把 orders 的订单横向粘到右边；注意 C005 陈七没有订单，右边自动补 NULL！',
+        headers: ['c.cust_id', 'c.cust_name', 'c.address', 'o.order_id', 'o.total'],
+        rows: [
+          ['C001', '张三', '思明区', '0001', '246'],
+          ['C001', '张三', '思明区', '0002', '136'],
+          ['C002', '李四', '思明区', '0003', '168.5'],
+          ['C003', '王五', '湖里区', '0004', '79.5'],
+          ['C004', '赵六', '集美区', '0005', '128'],
+          ['C005', '陈七', '思明区', 'NULL', 'NULL']
+        ],
+        hlRows: [5]
+      },
+      {
+        id: 'where',
+        tag: '② WHERE',
+        sql: "WHERE c.address LIKE '%思明区%'",
+        desc: '在分堆前先按原始行过滤！只保留地址含「思明区」的行，湖里区的王五与集美区的赵六在这一步被踢掉（此时还不能写 SUM/COUNT）。',
+        headers: ['c.cust_id', 'c.cust_name', 'c.address', 'o.order_id', 'o.total'],
+        rows: [
+          ['C001', '张三', '思明区', '0001', '246'],
+          ['C001', '张三', '思明区', '0002', '136'],
+          ['C002', '李四', '思明区', '0003', '168.5'],
+          ['C005', '陈七', '思明区', 'NULL', 'NULL']
+        ],
+        hlRows: []
+      },
+      {
+        id: 'group',
+        tag: '③ GROUP BY',
+        sql: 'GROUP BY c.cust_id, c.cust_name',
+        desc: '把相同顾客折叠成同一堆：张三的 2 笔订单合并为 1 堆，李四 1 堆，陈七虽然右表是 NULL 但仍独立成 1 堆！',
+        headers: ['分组键 (cust_id, cust_name)', '堆里的 o.order_id', 'COUNT(o.order_id)', 'COALESCE(SUM(o.total),0)'],
+        rows: [
+          ['(C001, 张三)', '[0001, 0002]', '2', '382.00'],
+          ['(C002, 李四)', '[0003]', '1', '168.50'],
+          ['(C005, 陈七)', '[NULL]', '0 (COUNT忽略NULL!)', '0 (COALESCE救回!)']
+        ],
+        hlRows: [2]
+      },
+      {
+        id: 'having',
+        tag: '④ HAVING',
+        sql: 'HAVING COALESCE(SUM(o.total), 0) >= 100',
+        desc: '分完堆后再按聚合结果筛选！这里总消费 < 100 的陈七被过滤掉（如果题目要求“无订单也要显示 0”，就不要加这句 HAVING）。',
+        headers: ['分组键 (cust_id, cust_name)', 'COUNT(o.order_id)', 'COALESCE(SUM(o.total),0)'],
+        rows: [
+          ['(C001, 张三)', '2', '382.00'],
+          ['(C002, 李四)', '1', '168.50']
+        ],
+        hlRows: []
+      },
+      {
+        id: 'select',
+        tag: '⑤ SELECT',
+        sql: 'SELECT c.cust_name, COUNT(o.order_id) AS 订单数, COALESCE(SUM(o.total),0) AS 总消费',
+        desc: '直到第 5 步才真正挑出要显示的列，并正式给列起别名「订单数」「总消费」——这就是为什么第 2 步 WHERE 里绝对不能用列别名！',
+        headers: ['cust_name', '订单数', '总消费'],
+        rows: [
+          ['张三', '2', '382.00'],
+          ['李四', '1', '168.50']
+        ],
+        hlRows: []
+      },
+      {
+        id: 'order',
+        tag: '⑥ ORDER BY + LIMIT',
+        sql: 'ORDER BY 总消费 DESC LIMIT 1;',
+        desc: '最后一步才按「总消费」从大到小排序（此时已可用 SELECT 别名），并用 LIMIT 1 截取榜首第 1 名！',
+        headers: ['cust_name', '订单数', '总消费'],
+        rows: [
+          ['张三', '2', '382.00']
+        ],
+        hlRows: [0]
+      }
+    ];
+
+    var cur = 0;
+    function draw() {
+      var st = STEPS[cur];
+      container.innerHTML =
+        '<div class="widget-box">' +
+          '<div class="widget-title">🔬 交互演示：一条 SQL 在 PostgreSQL 里怎么一步步变出结果？</div>' +
+          '<div class="btn-row" style="margin:0 0 10px;">' +
+            STEPS.map(function (s, i) {
+              return '<button type="button" class="btn btn-sm ' + (i === cur ? 'btn-primary' : 'btn-outline') + '" data-sf-step="' + i + '">' + esc(s.tag) + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="code-block" style="margin:0 0 8px;font-size:12.5px;">' + esc(st.sql) + '</div>' +
+          '<div style="font-size:13.5px;line-height:1.6;margin-bottom:10px;color:var(--text);">' + esc(st.desc) + '</div>' +
+          '<div class="table-wrap" style="margin:0;"><table><thead><tr>' +
+            st.headers.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') +
+          '</tr></thead><tbody>' +
+            st.rows.map(function (r, ri) {
+              var hl = st.hlRows.indexOf(ri) >= 0;
+              return '<tr style="' + (hl ? 'background:var(--color-accent-soft);font-weight:600;' : '') + '">' +
+                r.map(function (c) {
+                  return '<td>' + (c === 'NULL' ? '<span class="muted">NULL</span>' : esc(c)) + '</td>';
+                }).join('') +
+              '</tr>';
+            }).join('') +
+          '</tbody></table></div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">' +
+            '<button type="button" class="btn btn-outline btn-sm" id="btn-sf-prev"' + (cur === 0 ? ' disabled' : '') + '>← 上一步</button>' +
+            '<span class="muted mono" style="font-size:12px;">' + (cur + 1) + ' / ' + STEPS.length + '</span>' +
+            '<button type="button" class="btn btn-primary btn-sm" id="btn-sf-next">' + (cur < STEPS.length - 1 ? '下一步 →' : '↻ 重新演一遍') + '</button>' +
+          '</div>' +
+        '</div>';
+
+      container.querySelectorAll('[data-sf-step]').forEach(function (b) {
+        b.onclick = function () { cur = parseInt(b.getAttribute('data-sf-step'), 10); draw(); };
+      });
+      var prev = container.querySelector('#btn-sf-prev');
+      if (prev) prev.onclick = function () { if (cur > 0) { cur -= 1; draw(); } };
+      var next = container.querySelector('#btn-sf-next');
+      if (next) next.onclick = function () { cur = (cur + 1) % STEPS.length; draw(); };
+    }
+    draw();
+  }
+
+  // =========================================================================
+  // 深度 SQL 报错中文保姆级诊断器（解释为什么报错 + 做错了什么 + 怎么改）
+  // =========================================================================
+  function findLineContaining(sql, needle) {
+    if (!sql || !needle) return null;
+    var lines = sql.split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].toLowerCase().indexOf(needle.toLowerCase()) >= 0) {
+        return { lineNo: i + 1, text: lines[i].trim() };
+      }
+    }
+    return null;
+  }
+
+  function findColumnOwner(colName) {
+    var low = String(colName || '').toLowerCase();
+    var owners = [];
+    SCHEMA_CARDS.forEach(function (tb) {
+      tb.cols.forEach(function (c) {
+        if (c.k.toLowerCase() === low) owners.push(tb.id);
+      });
+    });
+    return owners;
+  }
+
+  function stripSqlStringsAndComments(sql) {
+    var out = '';
+    var inStr = false;
+    for (var i = 0; i < sql.length; i++) {
+      var ch = sql[i];
+      var next = sql[i + 1];
+      if (!inStr && ch === '-' && next === '-') {
+        while (i < sql.length && sql[i] !== '\n') i++;
+        out += '\n';
+        continue;
+      }
+      if (ch === "'") {
+        if (inStr && next === "'") { i++; out += '  '; continue; }
+        inStr = !inStr;
+        out += "'";
+        continue;
+      }
+      out += inStr ? ' ' : ch;
+    }
+    return out;
+  }
+
+  function explainPgError(msg, userSql, cur) {
+    var m = String(msg || '');
+    var sql = String(userSql || '');
+    var cleanSql = stripSqlStringsAndComments(sql);
+    var title = 'PostgreSQL 执行出错';
+    var why = '';
+    var mistake = '';
+    var fix = '';
+
+    // 0. 优先检测是否残留 ... 或中文标点
+    var hasDots = findLineContaining(cleanSql, '...');
+    var cnMatch = cleanSql.match(/[，；（）‘’“”：！？]/);
+
+    var mGroup = m.match(/column "([^"]+)" must appear in the GROUP BY clause/i);
+    var mNoCol = m.match(/column (?:([a-z0-9_]+)\.)?"?([a-z0-9_]+)"? does not exist/i);
+    var mNoRel = m.match(/relation "([^"]+)" does not exist/i);
+    var mAmbig = m.match(/column reference "([^"]+)" is ambiguous/i);
+    var mNoFrom = m.match(/missing FROM-clause entry for table "([^"]+)"/i);
+    var mSyn = m.match(/syntax error at or near "([^"]*)"/i);
+    var mNoFn = m.match(/function ([^\n]+) does not exist/i);
+    var mType = m.match(/invalid input syntax for type ([a-z0-9_ ]+): "([^"]*)"/i);
+
+    if (hasDots) {
+      title = '模板占位符 ... 还没有替换完';
+      why = 'PostgreSQL 把你代码里残留的三个点「...」当成了语法符号，直接报错。';
+      mistake = '第 ' + hasDots.lineNo + ' 行还留着「' + hasDots.text + '」，里面的 ... 还没补全。';
+      fix = '把 ... 删掉，换成这一步真正的条件、列名或连接语句（点上方表结构里的列名可直接插入）。';
+    } else if (cnMatch) {
+      title = '误输入了中文全角标点「' + cnMatch[0] + '」';
+      why = 'SQL 语法里的逗号、分号、括号、单引号必须全部是英文半角符号，中文符号会导致解析中断。';
+      var cnLine = findLineContaining(cleanSql, cnMatch[0]);
+      mistake = (cnLine ? '第 ' + cnLine.lineNo + ' 行「' + cnLine.text + '」' : '代码中') + '混入了中文标点「' + cnMatch[0] + '」。';
+      fix = '切回英文输入法，把中文标点全部改成英文半角（, ; ( ) \'）。';
+    } else if (mGroup) {
+      title = 'GROUP BY 漏列错误';
+      why = '当 SELECT 里同时出现「普通列」和「聚合函数（COUNT/SUM/AVG）」时，数据库必须知道按哪些列分堆。';
+      mistake = '你在 SELECT 里查了列「' + mGroup[1] + '」，但没有把它放进 GROUP BY 子句（也没有用聚合函数包起来）。';
+      fix = '在 FROM / JOIN 之后补上或完善 GROUP BY，把「' + mGroup[1] + '」写进 GROUP BY 里（通常写 GROUP BY 主键, 名称）。';
+    } else if (/aggregate functions are not allowed in WHERE/i.test(m)) {
+      title = '在 WHERE 里误写了聚合函数（COUNT/SUM/AVG）';
+      why = 'SQL 的执行顺序是 FROM → WHERE → GROUP BY → HAVING：执行 WHERE 时还没分堆，根本算不出总和或数量！';
+      mistake = '你把类似 SUM(...) 或 COUNT(...) 的统计条件写到了 WHERE 后面。';
+      fix = '把统计条件挪到 GROUP BY 后面的 HAVING 子句里（例如 HAVING SUM(total) >= 200）。';
+    } else if (mNoCol) {
+      var badAlias = mNoCol[1] || '';
+      var badCol = mNoCol[2] || '';
+      var owners = findColumnOwner(badCol);
+      title = '找不到列名「' + (badAlias ? badAlias + '.' : '') + badCol + '」';
+      why = '你引用的这个列在当前表（或当前执行阶段）中不存在。';
+      if (owners.length) {
+        mistake = '列「' + badCol + '」实际上属于表 ' + owners.join(' / ') + '，但你当前 FROM/JOIN 里没连这张表，或者表别名写错了。';
+        fix = '检查是否漏了 JOIN ' + owners[0] + '，或对照上方「📌 本题涉及表结构」点正确的列名插入。';
+      } else if (/where/i.test(cleanSql) && new RegExp('\\bas\\s+' + badCol + '\\b', 'i').test(cleanSql)) {
+        mistake = '「' + badCol + '」是你在 SELECT 里用 AS 起的新别名，但你提前在 WHERE 里用了它！WHERE 比 SELECT 先执行，此时别名还没诞生。';
+        fix = '在 WHERE 里不要写列别名，把原表达式（如 EXTRACT(MONTH FROM order_time)）再写一遍！';
+      } else {
+        mistake = '列名「' + badCol + '」拼写有误，或者不小心把中文字符串漏写了英文单引号（不加引号会被当成列名）。';
+        fix = '对照上方表结构核对拼写；如果是文字值（如 思明区、王%），务必用英文单引号包起来！';
+      }
+    } else if (mNoRel) {
+      title = '找不到表名「' + mNoRel[1] + '」';
+      why = '数据库里没有叫这个名字的表或视图。';
+      mistake = '你写了表名「' + mNoRel[1] + '」，可能少写了字母 s（如把 orders 写成了 order）或拼错了表名。';
+      fix = '书店数据库预置表名只有：customer、book、orders、order_item、big_orders、audit_log。';
+    } else if (mAmbig) {
+      title = '列名「' + mAmbig[1] + '」有歧义（多张表都有它）';
+      why = '你连接了两张以上的表，它们里面都有名叫「' + mAmbig[1] + '」的列，数据库不知道你要哪张表的。';
+      mistake = '你在 SELECT / ON / GROUP BY / WHERE 里直接写了光秃秃的 ' + mAmbig[1] + '，没加表别名前缀。';
+      fix = '在列名前面加上表别名，例如把 ' + mAmbig[1] + ' 改成 c.' + mAmbig[1] + ' 或 o.' + mAmbig[1] + '。';
+    } else if (mNoFrom) {
+      title = '使用了未定义的表别名「' + mNoFrom[1] + '」';
+      why = '你在前面写了「' + mNoFrom[1] + '.某列」，但在 FROM / JOIN 里并没有给任何表起名为「' + mNoFrom[1] + '」。';
+      mistake = '漏写了表别名（比如写了 FROM customer 却在 SELECT 里写 c.cust_name），或漏了 JOIN 对应表。';
+      fix = '在 FROM / JOIN 表名后面补上别名（如 FROM customer c、LEFT JOIN orders o）。';
+    } else if (/unterminated quoted string|unterminated dollar-quoted/i.test(m)) {
+      title = '引号或 $$ 边界没有成对闭合';
+      why = 'PostgreSQL 读到代码末尾也没找到配对的结束单引号 \' 或函数体结束符 $$。';
+      mistake = '某个字符串少写了右边的英文单引号 \'，或者 plpgsql 函数漏了结尾的 $$ LANGUAGE plpgsql;。';
+      fix = '检查每一处字符串（如 \'王%\'）是否成对用英文单引号包裹，函数首尾是否各有一个 $$。';
+    } else if (/more than one row returned by a subquery/i.test(m)) {
+      title = '标量子查询返回了多行数据';
+      why = '写在 = 或 > 右边的括号子查询只能返回「1 个数字」，但你的子查询查出了好多行。';
+      mistake = '用 = (SELECT ...) 去匹配多个结果时，数据库不知道跟哪一行比。';
+      fix = '如果要匹配一组值（如多个 order_id / cust_id），把 = 改成 IN (SELECT ...)！';
+    } else if (/duplicate key value violates unique constraint/i.test(m)) {
+      title = '主键 / 唯一键冲突（重复插入）';
+      why = '你要插入的记录主键已经存在于表里了，主键不允许重复。';
+      mistake = '直接 INSERT 了一条已有主键的数据，没有处理冲突。';
+      fix = '如果是冲突更新题（如第 7 题），请在末尾加上 ON CONFLICT (order_id, isbn) DO UPDATE SET ...！';
+    } else if (/violates foreign key constraint/i.test(m)) {
+      title = '触发了外键完整性保护';
+      why = '外键要求引用的编号必须真实存在于父表，且有子表引用时不能随意删父表行。';
+      mistake = '插入了一个父表里不存在的外键编号，或试图删除仍被引用的父记录。';
+      fix = '检查外键字段值（如 cust_id 必须是 C001~C005 之一，isbn 必须存在于 book 表）。';
+    } else if (/without RETURN/i.test(m)) {
+      title = '函数 / 触发器末尾缺少 RETURN 语句';
+      why = 'PostgreSQL 的 plpgsql 函数或触发器必须明确用 RETURN 交回结果或 NEW 记录。';
+      mistake = '在 BEGIN ... END; 块里忘了写 RETURN 变量名;（触发器忘了写 RETURN NEW;）。';
+      fix = '在 END; 前补上一行 RETURN v_xxx;（触发器写 RETURN NEW;）。';
+    } else if (mType) {
+      title = '数据类型不匹配（' + mType[1].trim() + '）';
+      why = '不能把「' + mType[2] + '」这种格式的值塞进 ' + mType[1].trim() + ' 类型的列里。';
+      mistake = '可能把文字写进了数字列、把列名错放进引号里，或者日期/数值格式不合法。';
+      fix = '检查字段值顺序和类型：数字直接写（如 100），文字用英文单引号包住（如 \'C001\'）。';
+    } else if (mNoFn) {
+      title = '函数名或参数类型不对：' + mNoFn[1];
+      why = 'PostgreSQL 找不到匹配该名称和参数类型的函数。';
+      mistake = '常见原因：函数名拼错（如把 COALESCE / EXTRACT / ROUND 拼错），或传入了错误的参数类型。';
+      fix = '核对函数拼写与参数个数，例如 ROUND(AVG(price), 1)、COALESCE(SUM(...), 0)、EXTRACT(MONTH FROM order_time)。';
+    } else if (mSyn) {
+      var nearTok = mSyn[1];
+      var nearLine = nearTok ? findLineContaining(cleanSql, nearTok) : null;
+      title = 'SQL 语法错误（出在「' + (nearTok || '语句末尾') + '」附近）';
+      why = 'PostgreSQL 读到「' + (nearTok || '末尾') + '」时发现前面的语句结构不完整或顺序不对。';
+      if (/order\s+by[\s\S]*where/i.test(cleanSql) || /group\s+by[\s\S]*where/i.test(cleanSql)) {
+        mistake = '子句书写顺序写反了！WHERE 必须写在 GROUP BY / ORDER BY 的前面。';
+        fix = '按标准书写顺序排列：SELECT → FROM → JOIN ... ON → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT。';
+      } else if (/join\s+[a-z0-9_]+(?:\s+[a-z0-9_]+)?\s*(?:where|group|order|limit|;|$)/i.test(cleanSql)) {
+        mistake = '写了 JOIN 表名，但后面漏写了 ON 连接条件（告诉数据库按哪两列拼表）！';
+        fix = '在 JOIN 表名 后面补上 ON 左表.字段 = 右表.字段（例如 ON c.cust_id = o.cust_id）。';
+      } else {
+        mistake = (nearLine ? '定位到第 ' + nearLine.lineNo + ' 行「' + nearLine.text + '」附近：' : '') + '常见原因是上一行末尾多写/少写了逗号、漏了关键词（FROM / SET / ON / END / AS），或括号没闭合。';
+        fix = '重点检查「' + (nearTok || '末尾') + '」的前面那 1–2 个词有没有漏逗号、漏关键字或拼错单词。';
+      }
+    } else {
+      title = 'PostgreSQL 执行报错';
+      why = '数据库在解析或执行你的 SQL 时遇到了异常。';
+      mistake = '请结合上方红色原始报错信息与你的 SQL 语句逐行核对表名、列名与关键字拼写。';
+      fix = '可以先点「✅ 深度代码检查」让系统逐项扫描语法坑，或展开「👀 偷看参考答案」对比差异。';
+    }
+
+    return '<div class="pg-diag-card">' +
+      '<div class="pg-diag-title">🩺 报错逐条诊断：' + esc(title) + '</div>' +
+      '<div class="pg-diag-row"><strong>❌ 为什么报错：</strong>' + esc(why) + '</div>' +
+      '<div class="pg-diag-row"><strong>🔍 你做错了什么：</strong>' + esc(mistake) + '</div>' +
+      '<div class="pg-diag-row"><strong>🛠️ 应该怎么改：</strong>' + esc(fix) + '</div>' +
+      (cur && cur.hint ? '<div class="pg-diag-row muted"><strong>💡 本题思路提醒：</strong>' + esc(cur.hint) + '</div>' : '') +
+    '</div>';
+  }
+
+  // =========================================================================
+  // 深度静态代码检查（点击「✅ 深度代码检查」逐条排雷 + 核对题目踩分点）
+  // =========================================================================
+  function deepInspectSql(code, cur) {
+    var raw = String(code || '');
+    var trimmed = raw.trim();
+    var errors = [];   // 阻塞性语法/逻辑错
+    var checks = [];   // 题目踩分项
+
+    if (!trimmed) {
+      errors.push({ title: '代码区还是空的', detail: '请先写 SQL 语句，或点「📝 重置框架」载入起始骨架。' });
+      return { errors: errors, checks: checks, allPass: false };
+    }
+
+    var clean = stripSqlStringsAndComments(raw);
+    var lowClean = clean.toLowerCase();
+
+    // 1. 模板占位符 ... 残留
+    var dotLine = findLineContaining(clean, '...');
+    if (dotLine) {
+      errors.push({
+        title: '第 ' + dotLine.lineNo + ' 行还留着未填完的「...」',
+        detail: '代码「' + dotLine.text + '」中的 ... 是提示占位符，必须替换成真实字段或条件才能运行。'
+      });
+    }
+
+    // 2. 中文全角标点检查
+    var cnChars = clean.match(/[，；（）‘’“”：！？]/g);
+    if (cnChars) {
+      var uniqCn = cnChars.filter(function (v, i, a) { return a.indexOf(v) === i; }).join(' ');
+      errors.push({
+        title: '检测到中文全角标点：' + uniqCn,
+        detail: 'SQL 语法中的逗号、分号、括号、单引号必须是英文半角（, ; ( ) \'），否则运行必报 syntax error。'
+      });
+    }
+
+    // 3. 括号与单引号 / $$ 闭合检查
+    var paren = 0;
+    for (var pi = 0; pi < clean.length; pi++) {
+      if (clean[pi] === '(') paren++;
+      else if (clean[pi] === ')') paren--;
+      if (paren < 0) break;
+    }
+    if (paren !== 0) {
+      errors.push({
+        title: paren > 0 ? '少了 ' + paren + ' 个右括号 )' : '多写了多余的右括号 )',
+        detail: '请检查函数调用（如 COUNT(...)、COALESCE(...)）或子查询括号是否成对闭合。'
+      });
+    }
+    var quoteCnt = 0;
+    var noComments = raw.replace(/--[^\n]*/g, '');
+    for (var qi = 0; qi < noComments.length; qi++) {
+      if (noComments[qi] === "'") {
+        if (noComments[qi + 1] === "'") { qi++; continue; }
+        quoteCnt++;
+      }
+    }
+    if (quoteCnt % 2 !== 0) {
+      errors.push({
+        title: '英文单引号 \' 没有成对闭合',
+        detail: '文字条件（如 \'王%\'、\'思明区\'）必须左右各一个英文单引号，请检查是否漏了半边。'
+      });
+    }
+    var dollarMatches = noComments.match(/\$\$/g);
+    if (dollarMatches && dollarMatches.length % 2 !== 0) {
+      errors.push({
+        title: '函数体边界 $$ 没有成对闭合',
+        detail: 'plpgsql 函数开头写 AS $$，结尾必须写 $$ LANGUAGE plpgsql;。'
+      });
+    }
+
+    // 4. = NULL / != NULL 陷阱
+    if (/(?:=|!=|<>)\s*null\b/i.test(clean)) {
+      errors.push({
+        title: '误用了 = NULL 或 != NULL',
+        detail: 'NULL 代表未知，不能用等号或不等号比较！判断空值必须写 IS NULL 或 IS NOT NULL。'
+      });
+    }
+
+    // 5. WHERE 里裸写聚合函数（剔除子查询括号内容后再检）
+    var whereSeg = clean.match(/\bwhere\b([\s\S]*?)(?:\bgroup\s+by\b|\border\s+by\b|\bhaving\b|\blimit\b|;|$)/i);
+    if (whereSeg) {
+      var noSubq = whereSeg[1].replace(/\([\s\S]*?\)/g, '()');
+      if (/\b(count|sum|avg|max|min)\s*\(/i.test(noSubq)) {
+        errors.push({
+          title: '在 WHERE 子句里误写了聚合函数（COUNT/SUM/AVG）',
+          detail: 'WHERE 在分组前执行，不能写聚合函数！过滤分组统计结果请改写到 GROUP BY 后的 HAVING 里。'
+        });
+      }
+    }
+
+    // 6. JOIN 漏写 ON 条件
+    if (/\bjoin\s+[a-z0-9_]+(?:\s+(?:as\s+)?[a-z0-9_]+)?\s*(?:\bwhere\b|\bgroup\b|\border\b|\blimit\b|\bjoin\b|\bleft\b|\bright\b|;|$)/i.test(clean)) {
+      errors.push({
+        title: 'JOIN 后面疑似漏写了 ON 连接条件',
+        detail: '连接两张表必须用 ON 指明连接字段，例如 LEFT JOIN orders o ON c.cust_id = o.cust_id。'
+      });
+    }
+
+    // 7. 题目专项深度核对（对比标准答案特征）
+    var solLow = (cur.solution || '').toLowerCase();
+
+    // 7a. 必需表名检查
+    var reqTables = detectProblemTables(cur);
+    var missingTables = reqTables.filter(function (tb) {
+      return !new RegExp('\\b' + tb.id + '\\b', 'i').test(clean);
+    });
+    checks.push({
+      label: '引用正确数据表（' + reqTables.map(function (t) { return t.id; }).join('、') + '）',
+      pass: missingTables.length === 0,
+      tip: missingTables.length ? '还缺少表：' + missingTables.map(function (t) { return t.id; }).join('、') : ''
+    });
+
+    // 7b. LEFT JOIN 含 0 陷阱专项
+    if (/left\s+join/.test(solLow)) {
+      var hasLeft = /\bleft\s+(outer\s+)?join\b/i.test(clean);
+      checks.push({
+        label: '使用 LEFT JOIN 保留无匹配记录（含 0 统计必考）',
+        pass: hasLeft,
+        tip: hasLeft ? '' : '普通 JOIN 会把无订单客户（陈七）或未售出图书直接删掉，必须写 LEFT JOIN！'
+      });
+      if (/count\s*\(\s*[a-z0-9_]+\.[a-z0-9_]+\s*\)/.test(solLow) && /\bcount\s*\(\s*\*\s*\)/i.test(clean)) {
+        errors.push({
+          title: '踩了经典大坑：LEFT JOIN 统计数量写了 COUNT(*)',
+          detail: 'COUNT(*) 会把右表为 NULL 的那一行也算成 1！必须改成 COUNT(右表主键)，例如 COUNT(o.order_id)。'
+        });
+      }
+      if (/coalesce\s*\(/.test(solLow) && !/\bcoalesce\s*\(/i.test(clean)) {
+        checks.push({
+          label: '用 COALESCE(..., 0) 把 NULL 转成 0',
+          pass: false,
+          tip: '无匹配记录时 SUM(...) 会得到 NULL，必须套一层 COALESCE(SUM(...), 0)！'
+        });
+      }
+    }
+
+    // 7c. GROUP BY 检查
+    if (/\bgroup\s+by\b/.test(solLow)) {
+      var hasGb = /\bgroup\s+by\b/i.test(clean);
+      checks.push({
+        label: '包含 GROUP BY 分组子句',
+        pass: hasGb,
+        tip: hasGb ? '' : '使用了 COUNT/SUM/AVG 按客户/图书/作者统计时，必须写 GROUP BY 分组！'
+      });
+    }
+
+    // 7d. 排序方向检查
+    if (/\border\s+by\b[\s\S]*\bdesc\b/.test(solLow)) {
+      var hasDesc = /\border\s+by\b[\s\S]*\bdesc\b/i.test(clean);
+      checks.push({
+        label: '按题目要求降序排列（ORDER BY ... DESC）',
+        pass: hasDesc,
+        tip: hasDesc ? '' : '题目要求降序，请补上 ORDER BY 列名 DESC！'
+      });
+    } else if (/\border\s+by\b[\s\S]*\basc\b/.test(solLow)) {
+      var hasOrder = /\border\s+by\b/i.test(clean);
+      checks.push({
+        label: '按题目要求升序排列（ORDER BY ... ASC）',
+        pass: hasOrder,
+        tip: hasOrder ? '' : '请补上 ORDER BY 排序列（默认升序 ASC）。'
+      });
+    }
+
+    // 7e. 原题目专属检查项
+    (cur.checks || []).forEach(function (c) {
+      checks.push({
+        label: c.label,
+        pass: c.re.test(raw),
+        tip: c.re.test(raw) ? '' : '可参考上方「👩‍🏫 零基础审题拆解」补全这一踩分要点。'
+      });
+    });
+
+    // 去重 checks（按 label）
+    var seenLbl = {};
+    checks = checks.filter(function (it) {
+      if (seenLbl[it.label]) return false;
+      seenLbl[it.label] = true;
+      return true;
+    });
+
+    var allPass = errors.length === 0 && checks.every(function (x) { return x.pass; });
+    return { errors: errors, checks: checks, allPass: allPass };
+  }
+
+  // =========================================================================
+  // 真机运行结果自动对比器（对比用户返回表 vs 标准答案返回表）
+  // =========================================================================
+  function pickLastTable(resList) {
+    if (!resList || !resList.length) return null;
+    for (var i = resList.length - 1; i >= 0; i--) {
+      if (resList[i] && resList[i].fields && resList[i].fields.length) return resList[i];
+    }
+    return null;
+  }
+
+  function normCell(v) {
+    if (v === null || v === undefined) return 'NULL';
+    var s = String(v).trim();
+    if (/^-?\d+(\.\d+)?$/.test(s)) return String(Number(s));
+    return s;
+  }
+
+  function comparePgResults(userRun, refRun, cur) {
+    var uTbl = pickLastTable(cur.verifySql ? userRun.verifyResults : userRun.results);
+    var rTbl = pickLastTable(cur.verifySql ? refRun.verifyResults : refRun.results);
+    if (!rTbl) return { ok: true, notes: [] };
+    if (!uTbl) {
+      return {
+        ok: false,
+        notes: ['你的 SQL 执行没报错，但没有返回查询结果表（标准答案应返回 ' + rTbl.rows.length + ' 行）。'],
+        refTbl: rTbl
+      };
+    }
+
+    var notes = [];
+    var uCols = uTbl.fields.length;
+    var rCols = rTbl.fields.length;
+    if (uCols !== rCols) {
+      notes.push('返回列数不符：你查出了 ' + uCols + ' 列（' + uTbl.fields.map(function (f) { return f.name; }).join(', ') + '），标准答案要求 ' + rCols + ' 列（' + rTbl.fields.map(function (f) { return f.name; }).join(', ') + '）。');
+    }
+    if (uTbl.rows.length !== rTbl.rows.length) {
+      var rowHint = uTbl.rows.length < rTbl.rows.length
+        ? '（少了 ' + (rTbl.rows.length - uTbl.rows.length) + ' 行，常见原因：把 LEFT JOIN 写成了普通 JOIN 导致无订单/未售出记录被删，或 WHERE 条件太严）'
+        : '（多了 ' + (uTbl.rows.length - rTbl.rows.length) + ' 行，常见原因：漏了 WHERE/HAVING/LIMIT 筛选条件，或多表连接条件 ON 没写对）';
+      notes.push('返回行数不符：你查出 ' + uTbl.rows.length + ' 行，标准答案是 ' + rTbl.rows.length + ' 行' + rowHint + '。');
+    }
+
+    var serializeRows = function (tbl) {
+      return tbl.rows.map(function (row) {
+        return tbl.fields.map(function (f) { return normCell(row[f.name]); }).join(' | ');
+      });
+    };
+    var uRows = serializeRows(uTbl);
+    var rRows = serializeRows(rTbl);
+
+    // 检查是否误出 NULL 而答案应为 0
+    var uHasNull = uRows.some(function (r) { return r.indexOf('NULL') >= 0; });
+    var rHasNull = rRows.some(function (r) { return r.indexOf('NULL') >= 0; });
+    if (uHasNull && !rHasNull) {
+      notes.push('你的结果中出现了 NULL，但标准答案里没有 NULL（通常是 SUM(...) 没套 COALESCE(..., 0) 导致的）。');
+    }
+
+    if (!notes.length) {
+      var exact = uRows.every(function (r, idx) { return r === rRows[idx]; });
+      if (!exact) {
+        var uSorted = uRows.slice().sort().join('\n');
+        var rSorted = rRows.slice().sort().join('\n');
+        if (uSorted === rSorted) {
+          notes.push('查出来的行和数值都对了，但「排序顺序」和题目要求不一致！请检查 ORDER BY 的字段及 ASC / DESC 方向。');
+        } else {
+          notes.push('行数与列数一致，但部分单元格的计算数值或字段内容与标准答案不同（例如 COUNT(*) 错把无订单算成 1、或 ROUND 小数位数不对），可对照下方预期结果排查。');
+        }
+      }
+    }
+
+    return { ok: notes.length === 0, notes: notes, refTbl: rTbl };
+  }
+
+  var SCHEMA_CARDS = [
+    {
+      id: 'customer',
+      name: 'customer · 顾客表（别名 c）',
+      cols: [
+        { k: 'cust_id', alias: 'c.cust_id', tag: 'PK · VARCHAR(10)' },
+        { k: 'cust_name', alias: 'c.cust_name', tag: '姓名' },
+        { k: 'phone', alias: 'c.phone', tag: '电话' },
+        { k: 'address', alias: 'c.address', tag: '地址' }
+      ],
+      sample: 'C001张三(思明区) · C002李四(思明区) · C003王五(湖里区) · C004赵六(集美区) · C005陈七(思明区·无订单)'
+    },
+    {
+      id: 'book',
+      name: 'book · 图书表（别名 b）',
+      cols: [
+        { k: 'isbn', alias: 'b.isbn', tag: 'PK · VARCHAR(13)' },
+        { k: 'book_name', alias: 'b.book_name', tag: '书名' },
+        { k: 'author', alias: 'b.author', tag: '作者' },
+        { k: 'price', alias: 'b.price', tag: 'NUMERIC(8,2)' }
+      ],
+      sample: 'PG实战(谭峰·89) · 数据库系统概论(王珊·68) · CSAPP(王强·139) · Python(79.5) · 算法导论(王珊·128) · SQL必知必会(49·未售)'
+    },
+    {
+      id: 'orders',
+      name: 'orders · 订单表（别名 o）',
+      cols: [
+        { k: 'order_id', alias: 'o.order_id', tag: 'PK · VARCHAR(12)' },
+        { k: 'order_time', alias: 'o.order_time', tag: 'TIMESTAMPTZ' },
+        { k: 'total', alias: 'o.total', tag: 'NUMERIC(10,2)' },
+        { k: 'cust_id', alias: 'o.cust_id', tag: 'FK→customer' }
+      ],
+      sample: '0001(3月·246·C001) · 0002(3月·136·C001) · 0003(4月·168.5·C002) · 0004(3月·79.5·C003) · 0005(5月·128·C004)'
+    },
+    {
+      id: 'order_item',
+      name: 'order_item · 订单明细表（别名 oi）',
+      cols: [
+        { k: 'order_id', alias: 'oi.order_id', tag: 'PK/FK→orders' },
+        { k: 'isbn', alias: 'oi.isbn', tag: 'PK/FK→book' },
+        { k: 'buy_num', alias: 'oi.buy_num', tag: 'INT · 数量' }
+      ],
+      sample: '0001(PG×2, 概论×1) · 0002(概论×2) · 0003(PG×1, Py×1) · 0004(Py×1) · 0005(算法导论×1)'
+    },
+    {
+      id: 'big_orders',
+      name: 'big_orders · 大额订单表（已建好）',
+      cols: [
+        { k: 'order_id', alias: 'order_id', tag: 'PK · VARCHAR(12)' },
+        { k: 'total', alias: 'total', tag: 'NUMERIC(10,2)' },
+        { k: 'cust_id', alias: 'cust_id', tag: 'VARCHAR(10)' }
+      ],
+      sample: '初始为空表，供第 14 题 INSERT INTO big_orders ... SELECT 写入'
+    },
+    {
+      id: 'audit_log',
+      name: 'audit_log · 审计日志表（已建好）',
+      cols: [
+        { k: 'log_id', alias: 'log_id', tag: 'PK · IDENTITY 自增' },
+        { k: 'order_id', alias: 'order_id', tag: 'VARCHAR(12)' },
+        { k: 'note', alias: 'note', tag: 'VARCHAR(100)' },
+        { k: 'changed_at', alias: 'changed_at', tag: 'TIMESTAMPTZ' }
+      ],
+      sample: '初始为空表，供第 22 题 AFTER INSERT 触发器写入日志'
+    }
+  ];
+
+  function detectProblemTables(prob) {
+    var txt = ((prob.prompt || '') + ' ' + (prob.solution || '') + ' ' + (prob.starter || '')).toLowerCase();
+    var matched = SCHEMA_CARDS.filter(function (tb) {
+      return new RegExp('\\b' + tb.id + '\\b', 'i').test(txt);
+    });
+    return matched.length ? matched : SCHEMA_CARDS.slice(0, 4);
+  }
+
+  function renderSchemaCardsHtml(cards, useAlias) {
+    return '<div class="pg-schema-grid">' +
+      cards.map(function (tb) {
+        return '<div class="pg-schema-card">' +
+          '<div class="pg-schema-name">' + esc(tb.name) + '</div>' +
+          '<div class="pg-col-chips">' +
+            tb.cols.map(function (col) {
+              var ins = useAlias ? col.alias : col.k;
+              return '<button type="button" class="pg-col-chip" data-insert-col="' + esc(ins) + '">' +
+                '<code>' + esc(ins) + '</code><span>' + esc(col.tag) + '</span>' +
+              '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="pg-schema-sample">' + esc(tb.sample) + '</div>' +
+        '</div>';
+      }).join('') +
+    '</div>';
+  }
+
+  // =========================================================================
   // 视图 1：30 道 SQL 编程题实时运行室
   // =========================================================================
   var activeCat = '全部';
   var activeSqlId = 1;
   var savedSql = {};
+  var showAllSchemas = false;
+  var showSolMap = {};
 
   function renderSql30Lab(stage, api) {
     var cats = ['全部'];
@@ -440,13 +1109,45 @@
     var filtered = activeCat === '全部' ? SQL_PROBLEMS : SQL_PROBLEMS.filter(function (p) { return p.cat === activeCat; });
     var cur = filtered.find(function (p) { return p.id === activeSqlId; }) || filtered[0];
     activeSqlId = cur.id;
+    var curPos = filtered.indexOf(cur);
+
+    var isProbSolved = function (pid) { return api.isSolved && api.isSolved('sql30', 'p' + pid); };
+    var curDone = isProbSolved(cur.id);
+    var solvedTotal = SQL_PROBLEMS.filter(function (p) { return isProbSolved(p.id); }).length;
 
     var curSql = savedSql[cur.id] != null ? savedSql[cur.id] : cur.starter;
     var statusText = pgStatus === 'ready'
-      ? '🟢 真实 PostgreSQL (PGlite) 引擎已就绪（每次运行自动重置干净 4 表数据）'
+      ? '🟢 真实 PostgreSQL (PGlite) 引擎已就绪（每次运行自动重置干净表数据）'
       : (pgStatus === 'offline'
-        ? '⚡ 离线模式（无法连接 PG WASM CDN，可做语法要点自检；联网可真跑 PostgreSQL）'
-        : '🗄️ 真实 PostgreSQL 引擎待命（首次点击运行自动加载，支持 plpgsql & 触发器！）');
+        ? '⚡ 离线模式（可做语法要点自检；联网可真跑 PostgreSQL）'
+        : '🗄️ 真实 PostgreSQL 引擎待命（首次点击运行自动加载，支持 plpgsql & 触发器）');
+
+    var relTables = detectProblemTables(cur);
+    var visibleTables = showAllSchemas ? SCHEMA_CARDS : relTables;
+    var useAlias = relTables.length > 1;
+    var isSolOpen = !!showSolMap[cur.id];
+
+    var schemaBoxHtml =
+      '<div class="pg-schema-box">' +
+        '<div class="pg-schema-head">' +
+          '<span>📌 ' + (showAllSchemas ? '全部预置表结构（6 张）' : '本题涉及表结构（' + relTables.map(function (t) { return t.id; }).join(' + ') + '）') + '</span>' +
+          '<button type="button" class="mini-btn" id="btn-pg-schema">' + (showAllSchemas ? '只看本题涉及表' : '展开全部 6 张表') + '</button>' +
+        '</div>' +
+        renderSchemaCardsHtml(visibleTables, useAlias) +
+      '</div>';
+
+    var solPeekHtml = isSolOpen ? (
+      '<div class="sol-peek-box" id="pg-sol-peek">' +
+        '<div class="sol-peek-head">' +
+          '<span>✨ 参考答案（不会覆盖上方你写的代码）</span>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="mini-btn" id="btn-pg-copy-sol">📋 复制</button>' +
+            '<button type="button" class="mini-btn" id="btn-pg-apply-sol">⬇ 填入编辑器</button>' +
+          '</div>' +
+        '</div>' +
+        '<pre class="code-block" style="margin:6px 0 0;font-size:12.5px;">' + esc(cur.solution) + '</pre>' +
+      '</div>'
+    ) : '';
 
     stage.innerHTML =
       '<div class="py-status-bar"><span id="pg-engine-status">' + statusText + '</span></div>' +
@@ -457,42 +1158,76 @@
             return '<button type="button" class="pill-tab ' + (activeCat === c ? 'active' : '') + '" data-pgcat="' + esc(c) + '">' + esc(c) + '</button>';
           }).join('') +
         '</div>' +
-        '<div class="input-group mb-0"><label>选择 SQL 编程题（共 30 题全收录）：</label>' +
+        '<div class="input-group mb-0"><label>选择 SQL 编程题（已通关 ' + solvedTotal + ' / 30）：</label>' +
           '<select class="select-input" id="sel-pg-prob" style="font-family:inherit;font-size:14px;">' +
             filtered.map(function (p) {
-              return '<option value="' + p.id + '"' + (p.id === cur.id ? ' selected' : '') + '>' + esc(p.title) + '</option>';
+              var ok = isProbSolved(p.id);
+              return '<option value="' + p.id + '"' + (p.id === cur.id ? ' selected' : '') + '>' + (ok ? '✓ ' : '') + esc(p.title) + '</option>';
             }).join('') +
           '</select>' +
         '</div>' +
       '</div>' +
 
-      '<div class="card">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
-          '<span class="badge badge-warn">' + esc(cur.cat) + '</span>' +
-          '<span class="muted">第 ' + cur.id + ' / 30 题</span>' +
+      '<div class="card' + (curDone ? ' card-done' : '') + '" id="pg-q-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">' +
+          '<span class="badge ' + (curDone ? 'badge-ok' : 'badge-warn') + '" id="pg-q-badge">' + (curDone ? '✓ 已通关 · ' : '') + esc(cur.cat) + '</span>' +
+          '<span class="muted mono" style="font-size:12.5px;">第 ' + cur.id + ' / 30 题</span>' +
         '</div>' +
-        '<h3 style="margin:4px 0 8px;font-size:16.5px;">' + esc(cur.title) + '</h3>' +
+        '<h3 style="margin:6px 0 8px;font-size:16.5px;">' + esc(cur.title) + '</h3>' +
         '<p style="margin:0 0 10px;font-size:14.5px;">' + esc(cur.prompt) + '</p>' +
+        schemaBoxHtml +
         '<div class="callout exam" style="margin:8px 0;"><div class="callout-title">👩‍🏫 零基础审题拆解</div><div>' + esc(cur.hint) + '</div></div>' +
 
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 6px;flex-wrap:wrap;">' +
-          '<strong style="font-size:13.5px;">🗄️ PostgreSQL 代码区（可编辑运行）：</strong>' +
+          '<strong style="font-size:13.5px;">🗄️ PostgreSQL 代码区（Ctrl/⌘+Enter 快速运行）：</strong>' +
           '<div style="display:flex;gap:6px;">' +
             '<button type="button" class="mini-btn" id="btn-pg-starter">📝 重置框架</button>' +
-            '<button type="button" class="mini-btn" id="btn-pg-sol">✨ 偷看满分答案</button>' +
+            '<button type="button" class="mini-btn" id="btn-pg-sol">' + (isSolOpen ? '🙈 收起参考答案' : '👀 偷看参考答案') + '</button>' +
           '</div>' +
         '</div>' +
         '<textarea id="pg-sql-editor" class="code-editor" spellcheck="false">' + esc(curSql) + '</textarea>' +
+        solPeekHtml +
 
-        '<div class="btn-row">' +
-          '<button type="button" class="btn btn-primary" id="btn-pg-run">▶️ 在真实 PostgreSQL 运行</button>' +
-          '<button type="button" class="btn btn-outline" id="btn-pg-check">✅ 语法要点自检</button>' +
+        '<div class="btn-row" style="justify-content:space-between;align-items:center;">' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-primary" id="btn-pg-run">▶️ 运行并与标准答案比对</button>' +
+            '<button type="button" class="btn btn-outline" id="btn-pg-check">✅ 深度代码检查</button>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="btn btn-outline btn-sm" id="btn-pg-prev">← 上一题</button>' +
+            '<button type="button" class="btn btn-soft btn-sm" id="btn-pg-next">下一题 →</button>' +
+          '</div>' +
         '</div>' +
         '<div id="pg-out-box" class="mt-12"></div>' +
       '</div>';
 
     var ed = document.getElementById('pg-sql-editor');
     ed.addEventListener('input', function () { savedSql[cur.id] = ed.value; });
+    ed.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        var runBtn = document.getElementById('btn-pg-run');
+        if (runBtn) runBtn.click();
+      }
+    });
+
+    stage.querySelectorAll('[data-insert-col]').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var txt = chip.getAttribute('data-insert-col');
+        var s = ed.selectionStart != null ? ed.selectionStart : ed.value.length;
+        var ePos = ed.selectionEnd != null ? ed.selectionEnd : ed.value.length;
+        ed.value = ed.value.slice(0, s) + txt + ed.value.slice(ePos);
+        savedSql[cur.id] = ed.value;
+        ed.focus();
+        ed.setSelectionRange(s + txt.length, s + txt.length);
+      });
+    });
+
+    var schemaBtn = document.getElementById('btn-pg-schema');
+    if (schemaBtn) schemaBtn.addEventListener('click', function () {
+      showAllSchemas = !showAllSchemas;
+      renderSql30Lab(stage, api);
+    });
 
     stage.querySelectorAll('[data-pgcat]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -504,12 +1239,43 @@
       activeSqlId = parseInt(e.target.value, 10);
       renderSql30Lab(stage, api);
     });
+    document.getElementById('btn-pg-prev').addEventListener('click', function () {
+      var prevIdx = (curPos - 1 + filtered.length) % filtered.length;
+      activeSqlId = filtered[prevIdx].id;
+      renderSql30Lab(stage, api);
+    });
+    document.getElementById('btn-pg-next').addEventListener('click', function () {
+      var nextIdx = (curPos + 1) % filtered.length;
+      activeSqlId = filtered[nextIdx].id;
+      renderSql30Lab(stage, api);
+    });
     document.getElementById('btn-pg-starter').addEventListener('click', function () {
-      ed.value = cur.starter; savedSql[cur.id] = cur.starter; api.showToast('已载入练习框架');
+      ed.value = cur.starter; savedSql[cur.id] = cur.starter; api.showToast('已重置为练习框架');
     });
     document.getElementById('btn-pg-sol').addEventListener('click', function () {
-      ed.value = cur.solution; savedSql[cur.id] = cur.solution; api.showToast('已载入满分参考 SQL');
+      showSolMap[cur.id] = !showSolMap[cur.id];
+      renderSql30Lab(stage, api);
     });
+    var copySolBtn = document.getElementById('btn-pg-copy-sol');
+    if (copySolBtn) copySolBtn.addEventListener('click', function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cur.solution).then(function () { api.showToast('已复制参考 SQL'); }).catch(function () {});
+      }
+    });
+    var applySolBtn = document.getElementById('btn-pg-apply-sol');
+    if (applySolBtn) applySolBtn.addEventListener('click', function () {
+      ed.value = cur.solution;
+      savedSql[cur.id] = cur.solution;
+      api.showToast('已将参考 SQL 填入编辑器');
+    });
+
+    function markCurrentDone() {
+      if (api.markSolved) api.markSolved('sql30', 'p' + cur.id, SQL_PROBLEMS.length);
+      var qCard = document.getElementById('pg-q-card');
+      var qBadge = document.getElementById('pg-q-badge');
+      if (qCard) qCard.classList.add('card-done');
+      if (qBadge) { qBadge.className = 'badge badge-ok'; qBadge.textContent = '✓ 已通关 · ' + cur.cat; }
+    }
 
     function setSt(t) {
       var el = document.getElementById('pg-engine-status');
@@ -517,36 +1283,81 @@
     }
 
     document.getElementById('btn-pg-check').addEventListener('click', function () {
-      var code = ed.value;
-      var list = (cur.checks || []).map(function (c) {
-        return { label: c.label, pass: c.re.test(code) };
-      });
-      var allOk = list.every(function (x) { return x.pass; });
-      document.getElementById('pg-out-box').innerHTML =
-        '<div class="callout ' + (allOk ? 'exam' : 'analogy') + '"><div class="callout-title">' +
-        (allOk ? '✅ 关键踩分语法点全部命中！' : '💡 踩分语法要点检查结果') + '</div>' +
-        list.map(function (x) { return '<div>' + (x.pass ? '✅' : '⚠️ 未检测到：') + ' ' + esc(x.label) + '</div>'; }).join('') +
+      var rep = deepInspectSql(ed.value, cur);
+      if (rep.allPass) markCurrentDone();
+
+      var errHtml = rep.errors.length ? (
+        '<div class="pg-diag-card" style="margin-bottom:10px;">' +
+          '<div class="pg-diag-title">❌ 发现 ' + rep.errors.length + ' 处语法 / 逻辑隐患（先修这几处）</div>' +
+          rep.errors.map(function (er) {
+            return '<div class="pg-diag-row"><strong>• ' + esc(er.title) + '：</strong>' + esc(er.detail) + '</div>';
+          }).join('') +
+        '</div>'
+      ) : '';
+
+      var chkHtml =
+        '<div class="callout ' + (rep.allPass ? 'exam' : 'analogy') + '">' +
+          '<div class="callout-title">' +
+            (rep.allPass ? '✅ 深度检查全部通过（0 语法隐患 + 踩分点全齐）！本题已通关' : '🔎 题目必考踩分要点逐条核对') +
+          '</div>' +
+          rep.checks.map(function (x) {
+            return '<div style="margin-top:4px;">' +
+              (x.pass ? '✅ ' : '⚠️ <strong>缺失：</strong>') + esc(x.label) +
+              (!x.pass && x.tip ? '<div class="muted" style="font-size:12.5px;padding-left:20px;">↳ ' + esc(x.tip) + '</div>' : '') +
+            '</div>';
+          }).join('') +
         '</div>';
+
+      document.getElementById('pg-out-box').innerHTML = errHtml + chkHtml;
     });
 
     document.getElementById('btn-pg-run').addEventListener('click', async function () {
       var outBox = document.getElementById('pg-out-box');
-      outBox.innerHTML = '<div class="py-console">⏳ 正在启动 PostgreSQL 并执行你的 SQL…</div>';
+      // 运行前先做一道快速静态预检（有残留 ... 或中文标点立刻提示）
+      var pre = deepInspectSql(ed.value, cur);
+      outBox.innerHTML = '<div class="py-console">⏳ 正在启动 PostgreSQL 执行你的 SQL 并核对标准结果…</div>';
       try {
         var r = await runPgSql(ed.value, cur.verifySql, setSt);
-        var tbl1 = renderResultTables(r.results, '📊 SQL 执行返回结果');
-        var tbl2 = r.verifyResults ? renderResultTables(r.verifyResults, '🔎 自动验证查询结果') : '';
-        api.recordResult('pg-sql', true);
-        outBox.innerHTML =
-          '<div class="callout exam" style="margin-bottom:8px;"><div class="callout-title">🎉 PostgreSQL 执行成功！（0 报错）</div></div>' +
-          (tbl1 || '<div class="muted">（DDL / DML 执行成功，无直接返回行）</div>') + tbl2;
+        var tbl1 = renderResultTables(r.results, '📊 你的 SQL 返回结果');
+        var tbl2 = r.verifyResults ? renderResultTables(r.verifyResults, '🔎 你的验证查询结果') : '';
+
+        // 同步在干净快照上跑一遍参考答案做结果比对
+        var cmp = { ok: true, notes: [] };
+        try {
+          var refR = await runPgSql(cur.solution, cur.verifySql, null);
+          cmp = comparePgResults(r, refR, cur);
+        } catch (ignoreErr) {}
+
+        var passed = cmp.ok && pre.errors.length === 0;
+        api.recordResult('pg-sql', passed);
+        if (passed) markCurrentDone();
+
+        var headHtml = passed
+          ? '<div class="callout exam" style="margin-bottom:8px;"><div class="callout-title">🎉 PostgreSQL 执行 0 报错，且结果与标准答案 100% 一致！本题已通关</div></div>'
+          : '<div class="pg-diag-card" style="margin-bottom:10px;">' +
+              '<div class="pg-diag-title">⚠️ SQL 跑通了（0 报错），但结果与题目要求还有差异：</div>' +
+              cmp.notes.map(function (n) { return '<div class="pg-diag-row">• ' + esc(n) + '</div>'; }).join('') +
+              pre.errors.map(function (er) { return '<div class="pg-diag-row">• <strong>' + esc(er.title) + '：</strong>' + esc(er.detail) + '</div>'; }).join('') +
+            '</div>';
+
+        var refCompareHtml = (!cmp.ok && cmp.refTbl)
+          ? '<details class="ai-spoiler" style="margin-top:8px;"><summary>👉 展开对照：标准答案的预期输出表</summary><div class="ai-spoiler-body">' +
+              renderResultTables([cmp.refTbl], '🎯 标准答案预期结果') +
+            '</div></details>'
+          : '';
+
+        outBox.innerHTML = headHtml +
+          (tbl1 || '<div class="muted">（DDL / DML 执行成功，无直接返回行）</div>') +
+          tbl2 + refCompareHtml;
       } catch (err) {
         var msg = err && err.message ? err.message : String(err);
         if (pgStatus === 'offline') {
           setSt('⚡ 离线模式（联网后可启用真实 PostgreSQL 执行）');
-          outBox.innerHTML = '<div class="py-console err">⚠️ 当前离线无法加载在线 PostgreSQL 引擎，请点「✅ 语法要点自检」或联网后再点运行！</div>';
+          outBox.innerHTML = '<div class="py-console err">⚠️ 当前离线无法加载在线 PostgreSQL 引擎，请点「✅ 深度代码检查」离线排错，或联网后再运行！</div>';
         } else {
-          outBox.innerHTML = '<div class="py-console err">❌ PostgreSQL 执行报错：\n' + esc(msg) + '</div>';
+          outBox.innerHTML =
+            '<div class="py-console err">❌ PostgreSQL 原始报错：\n' + esc(msg) + '</div>' +
+            explainPgError(msg, ed.value, cur);
         }
       }
     });
@@ -573,6 +1384,10 @@
       '<div class="py-status-bar"><span id="pgsb-status">' + (pgStatus === 'ready' ? '🟢 真实 PostgreSQL 引擎已就绪' : '🗄️ 自由 PostgreSQL 沙盒（已预置 customer/book/orders/order_item 四张表）') + '</span></div>' +
       '<div class="card">' +
         '<div class="section-title"><span>⚡ 自由 PostgreSQL 演练沙盒</span><span class="badge">真 PG 16</span></div>' +
+        '<div class="pg-schema-box">' +
+          '<div class="pg-schema-head"><span>📌 沙盒内置 4 张网上书店表结构（点列名插入编辑器）</span></div>' +
+          renderSchemaCardsHtml(SCHEMA_CARDS.slice(0, 4), true) +
+        '</div>' +
         '<div class="btn-row" style="margin-top:0;margin-bottom:10px;">' +
           sbPresets.map(function (p, i) {
             return '<button type="button" class="btn btn-outline btn-sm" data-pgsb="' + i + '">' + esc(p.label) + '</button>';
@@ -587,6 +1402,17 @@
 
     var ed = document.getElementById('pgsb-editor');
     ed.addEventListener('input', function () { lastPgSbSql = ed.value; });
+    stage.querySelectorAll('[data-insert-col]').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var txt = chip.getAttribute('data-insert-col');
+        var s = ed.selectionStart != null ? ed.selectionStart : ed.value.length;
+        var ePos = ed.selectionEnd != null ? ed.selectionEnd : ed.value.length;
+        ed.value = ed.value.slice(0, s) + txt + ed.value.slice(ePos);
+        lastPgSbSql = ed.value;
+        ed.focus();
+        ed.setSelectionRange(s + txt.length, s + txt.length);
+      });
+    });
     stage.querySelectorAll('[data-pgsb]').forEach(function (b) {
       b.addEventListener('click', function () {
         ed.value = sbPresets[parseInt(b.getAttribute('data-pgsb'), 10)].sql;
@@ -603,12 +1429,15 @@
         });
         out.innerHTML = renderResultTables(r.results, '📊 执行结果') || '<div class="callout exam">✅ SQL 执行成功！</div>';
       } catch (err) {
-        out.innerHTML = '<div class="py-console err">❌ ' + esc(err && err.message ? err.message : String(err)) + '</div>';
+        var sbMsg = err && err.message ? err.message : String(err);
+        out.innerHTML = '<div class="py-console err">❌ PostgreSQL 原始报错：\n' + esc(sbMsg) + '</div>' +
+          explainPgError(sbMsg, ed.value, null);
       }
     });
   }
 
   window.ExamSprint.registerLabs('pg-2026', {
+    sqlFlowWidget: sqlFlowWidget,
     sql30: renderSql30Lab,
     sandbox: renderPgSandbox
   });

@@ -341,11 +341,11 @@
     name: '高等数学（微积分+线代）',
     shortName: '高等数学',
     badge: '微积分+线代 · 期末突击',
-    subtitle: '2026 期末零基础速通 · 8讲图解 + 4大速算训练营 + 48道原题母题',
+    subtitle: '2026 期末零基础速通 · 8讲图解 + 4大速算训练营 + 54道原题母题（融合78页笔记精华）',
 
     uiLabels: {
       labTab: '速算',
-      quizSub: '📝 真题母题 (48题)',
+      quizSub: '📝 真题母题 (54题)',
       essaySub: '📐 10大必背公式模板',
       essayTitle: '📐 高数 & 线代 10 大必背公式模板（挖空背熟稳过线）',
       lessonsIntro: '严格对齐 18 份教学 PPT、微积分 4 章练习 PDF、2026 线代练习册与期末模拟卷。每讲含高清矢量图解与大白话口诀，蓝词随时可点！',
@@ -402,8 +402,8 @@
               '<strong>① 直接代入</strong>：分母不为 0 时直接把数代进去！例：lim(x→∞) cos[ln(1 + (2x-1)/x²)] = cos(ln 1) = cos 0 = <strong>1</strong>。',
               '<strong>② {{无穷小}} × 有界函数 = 0</strong>：看到 sin(1/x)、cos(1/x) 别慌，它们永远在 [-1, 1] 里。只要前面乘一个趋于 0 的因子，结果立刻等于 0！例：lim(x→0) x·sin(1/x) = 0；lim(x→∞) (sin x)/x = 0。',
               '<strong>③ x→∞ 抓大头</strong>：分式分子分母只留最高次项，低次项全扔掉！分子次 < 分母次 → 0；同次 → 最高次系数比；遇到根号相减（∞-∞）先<strong>分子有理化</strong>。',
-              '<strong>④ {{等价无穷小}}替换（乘除用，加减严禁乱换！）</strong>：当 □ → 0 时，sin□、tan□、arcsin□、arctan□、ln(1+□)、e^□ - 1 统统直接换成 <strong>□</strong>；最常考的 <strong>1 - cos□ ~ (1/2)□²</strong>；<strong>(1+□)^α - 1 ~ α□</strong>。',
-              '<strong>⑤ 两大重要极限</strong>：{{第一重要极限}} lim(□→0) (sin□)/□ = 1；{{第二重要极限}} 专治 1^∞ 型，万能口诀<strong>「底数减 1 乘指数」</strong>：lim (1+□)^△ = e^(lim □·△)！'
+              '<strong>④ {{等价无穷小}}替换（乘除用，加减严禁乱换！）</strong>：当 □ → 0 时，sin□、tan□、arcsin□、arctan□、ln(1+□)、e^□ - 1 统统直接换成 <strong>□</strong>；高频二三阶：<strong>1 - cos□ ~ (1/2)□²</strong>、<strong>(1+□)^α - 1 ~ α□</strong>、<strong>a^□ - 1 ~ □·ln a</strong>（防笔误不是 ln x！）、<strong>□ - ln(1+□) ~ (1/2)□²</strong>（是 2 次方！）、□ - sin□ ~ (1/6)□³、tan□ - sin□ ~ (1/2)□³。',
+              '<strong>⑤ 两大重要极限 & {{复合函数分解}}</strong>：{{第一重要极限}} lim(□→0) (sin□)/□ = 1；{{第二重要极限}} 专治 1^∞ 型，万能口诀<strong>「底数减 1 乘指数」</strong>：lim (1+□)^△ = e^(lim □·△)！拆复合函数牢记红笔口诀<strong>「由外向内，加减不算层」</strong>；无穷小比阶看比值 lim(α/β)：=0 高阶、=∞ 低阶、=C(C≠0,1) 同阶、=1 等价。'
             ]
           },
           {
@@ -464,9 +464,11 @@
           {
             type: 'list',
             items: [
-              '<strong>{{链式法则}}（复合求导）</strong>：像剥洋葱一样从最外层往里剥，每层求导后连乘。例：y = (2x + e^(3x))^(1/3) ⇒ y\' = (1/3)(2x+e^(3x))^(-2/3) · (2 + 3e^(3x))。',
+              '<strong>三角求导六边形神口诀（c 开头求导全加负号 −！）</strong>：① 上下互换：(sin x)\'=cos x、(cos x)\'=-sin x；② 中下平方：(tan x)\'=sec²x、(cot x)\'=-csc²x；③ 下中下：(sec x)\'=sec x·tan x、(csc x)\'=-csc x·cot x。',
+              '<strong>{{链式法则}}（复合求导）</strong>：像剥洋葱一样从最外层往里剥，每层求导后连乘（加减不算层）。例：y = (2x + e^(3x))^(1/3) ⇒ y\' = (1/3)(2x+e^(3x))^(-2/3) · (2 + 3e^(3x))。',
               '<strong>{{隐函数求导}}</strong>：方程两边同时对 x 求导，<strong>凡遇到 y 求导后必须补乘一个 y\'</strong>。如果题目只求某一点（如 x=0）的导数值，求完导直接把 (x₀, y₀) 代进去算 y\'，又快又不易错！',
               '<strong>{{对数求导法}}</strong>：遇到幂指函数 y = (1+x)^(1/x) 或一堆根号分式连乘除，两边先取 ln 把乘除变加减、把指数拉下来，再两边求导得 y\'/y = …，最后把原 y 乘回右边！',
+              '<strong>参数方程一阶 / 二阶求导（必记二阶别漏除 x\'ₜ！）</strong>：若 x=φ(t), y=ψ(t)，则 <strong>dy/dx = y\'ₜ / x\'ₜ</strong>；二阶导 <strong>d²y/dx² = [d(dy/dx)/dt] ÷ x\'ₜ</strong>！',
               '<strong>{{微分}}与高阶导</strong>：dy = f\'(x)dx（求完导尾巴加个 dx）。必记两个高阶导填空秒杀：(xⁿ)⁽ⁿ⁾ = n!；(xeˣ)⁽ⁿ⁾ = (x+n)eˣ。'
             ]
           },
@@ -499,7 +501,8 @@
           {
             type: 'list',
             items: [
-              '<strong>一阶导 y\' 找{{驻点}}与{{极值}}</strong>：令 y\'=0 找驻点。y\'>0 单调增，y\'<0 单调减；左增右减为<strong>极大值</strong>，左减右增为<strong>极小值</strong>。',
+              '<strong>罗尔定理 & {{拉格朗日中值定理}}（3 步模板）</strong>：在<strong>闭区间 [a,b] 连续</strong>、<strong>开区间 (a,b) 可导</strong> ⇒ 存在 ξ∈(a,b) 使 <strong>f(b) - f(a) = f\'(ξ)(b - a)</strong>（若还满足 f(a)=f(b) 即罗尔定理 f\'(ξ)=0）。求 ξ 题解出根后务必舍去不在 (a,b) 内的增根！',
+              '<strong>一阶导 y\' 找{{驻点}}与{{极值}}</strong>：令 y\'=0 找驻点。y\'>0 单调增，y\'<0 单调减；左增右减为<strong>极大值</strong>，左减右增为<strong>极小值</strong>。<strong>单调区间分立两段之间必须写「和」或逗号，严禁用 ∪！</strong>',
               '<strong>第二充分条件（第四章单选 3）</strong>：若 f\'(x₀)=0 且 f\'\'(x₀) ≠ 0（即 |f\'\'(x₀)| > 0），则必取极值（f\'\'<0 极大，f\'\'>0 极小）。只知道 f\'(x₀)=0 不能断定是极值（反例：y=x³ 在 0 点）。',
               '<strong>二阶导 y\'\' 找凹凸与{{拐点}}</strong>：y\'\'<0 上凸（∩），y\'\'>0 下凸（∪）；二阶导变号的点是拐点，<strong>拐点必须写坐标 (x₀, y₀)</strong>！',
               '<strong>闭区间最值与优化建模</strong>：闭区间 [a,b] 最值 = 比较所有驻点、不可导点与端点 a,b 的函数值取最大/最小。应用题（如追击问题 D(t)=5t²-15t+16.25）若区间内唯一驻点 t=1.5，直接就是最值点！'
@@ -535,16 +538,17 @@
           {
             type: 'list',
             items: [
-              '<strong>{{凑微分}}（第一类换元，最高频）</strong>：瞄准表达式里“某块”和“它的导数”成对出现！例：∫ (1/x²)e^(-1/x)dx = ∫ e^(-1/x) d(-1/x) = e^(-1/x) + C；∫ (x+x³)/(1+x⁴)dx 拆两项分别凑 d(x²) 和 d(1+x⁴)。',
+              '<strong>互逆与线性神口诀</strong>：「<strong>看最后运算</strong>」（最后求导无 dx 无 C；最后求微带 dx 无 C；最后积分带 +C）；「<strong>加减可拆，乘除不可拆，常数随便跑</strong>」；常用拓展：∫ 1/(x²-a²)dx = (1/2a)ln|(x-a)/(x+a)|+C，∫ tan x dx = -ln|cos x|+C；三角降幂：<strong>sin²x=(1-cos 2x)/2</strong>、<strong>cos²x=(1+cos 2x)/2</strong>。',
+              '<strong>{{凑微分}}（第一类换元，口诀「x 换 u，前除 u\'」）</strong>：瞄准表达式里“某块”和“它的导数”成对出现！例：∫ (1/x²)e^(-1/x)dx = ∫ e^(-1/x) d(-1/x) = e^(-1/x) + C；∫ (x+x³)/(1+x⁴)dx 拆两项分别凑 d(x²) 和 d(1+x⁴)。',
               '<strong>{{第二换元法}}（专治根号）</strong>：单个根号 √(3-2x) 直接令 t=√(3-2x)；不同次根号 √x 与 ∛x² 令 x=t⁶（最小公倍数）；√(a²-x²) 令 x=a·sin t；√(a²+x²) 令 x=a·tan t。算完不定积分记得回代 x！',
-              '<strong>{{分部积分法}}</strong>：∫u dv = uv - ∫v du。选 u 必背 5 字神口诀<strong>「反 · 对 · 幂 · 指 · 三」</strong>（反三角 > 对数 > 幂函数 > 指数 > 三角）：排前面的当 u 留外面，排后面的进 d 里面！如 ∫x·e^x dx，幂在指前，x 当 u，e^x 进 d(e^x)。'
+              '<strong>{{分部积分法}}</strong>：∫u dv = uv - ∫v du。选 u 必背 5 字神口诀<strong>「反 · 对 · 幂 · 指 · 三」</strong>（反三角 > 对数 > 幂函数 > 指数 > 三角）：排前面的当 u 留外面，排后面的进 d 里面！指数×三角连分部两次移项解方程 I。'
             ]
           },
           {
             type: 'callout',
             style: 'exam',
-            title: '📌 定积分 3 条铁律（对齐《定积分.PPT》）',
-            text: '① <strong>{{牛顿-莱布尼茨公式}}</strong>：∫ₐᵇ f(x)dx = F(b) - F(a)（上限代原函数减下限，无 +C）；② <strong>换元必换限，配元不换限</strong>（换元后直接用新上下限算值，不用回代 x）；③ 对称区间 [-a, a] <strong>「奇零偶倍」</strong>（奇函数积分直接写 0！）。'
+            title: '📌 定积分 3 铁律 + 变限积分 + 广义积分 + 面积/旋转体体积（期末大题全涵盖）',
+            text: '① <strong>{{牛顿-莱布尼茨公式}}</strong>：∫ₐᵇ f(x)dx = F(b) - F(a)（无 +C）；<strong>换元必换限，配元不换限</strong>；对称区间 [-a, a] <strong>「奇零偶倍」</strong>（复合奇偶口诀：<strong>内偶则偶，内奇看外</strong>）。<br>② <strong>{{变限积分}}求导终极公式</strong>：<code>d/dx ∫_{φ(x)}^{ψ(x)} f(t)dt = f(ψ(x))·ψ\'(x) − f(φ(x))·φ\'(x)</code>（代入上限×上限导 − 代入下限×下限导）。<br>③ <strong>{{广义积分}}黄金 p/q 判别</strong>：无穷限 ∫ₐ⁺∞ dx/xᵖ → <strong>p > 1 收敛</strong>；瑕积分 ∫₀ᵃ dx/x^q → <strong>q < 1 收敛</strong>！<br>④ <strong>面积与{{旋转体体积}}（「绕谁留谁」「多 π 多平方」）</strong>：X 型面积 S = ∫(y上−y下)dx，绕 x 轴体积 <strong>Vₓ = π∫(y上² − y下²)dx</strong>；Y 型面积 S = ∫(x右−x左)dy，绕 y 轴体积 <strong>Vᵧ = π∫(x右² − x左²)dy</strong>！'
           }
         ]
       },
@@ -801,13 +805,13 @@
           '</tbody></table></div>'
       },
       {
-        title: '⚡ 4. 考场 5 大丢分红线（动笔前默念一遍）',
+        title: '⚡ 4. 考前 30 秒防扣分红线 & 笔记高频笔误勘误',
         html: '<ul style="margin:6px 0 0;padding-left:18px;line-height:1.85;">' +
-          '<li><strong>不定积分漏写 + C</strong>：只要是不定积分，结果末尾必须带 <code>+ C</code>；定积分绝不带 <code>+ C</code>！</li>' +
-          '<li><strong>余子式 Mᵢⱼ 忘乘 (-1)^(i+j)</strong>：看清题干给的是“余子式”还是“代数余子式”！</li>' +
-          '<li><strong>|kA| 忘写 n 次方</strong>：3 阶行列式提 2 出来是 <code>2³ = 8</code>，不是 2！</li>' +
-          '<li><strong>求逆/求极大无关组混入列变换</strong>：全程只准作<strong>初等行变换</strong>！</li>' +
-          '<li><strong>写通解忘写 k ∈ R 或写拐点只写 x 值</strong>：拐点要写坐标 <code>(x₀, y₀)</code>，通解要注明 <code>k 为任意常数</code>！</li>' +
+          '<li><strong>不定积分漏写 + C / ln 漏绝对值</strong>：不定积分末尾必带 <code>+ C</code>、<code>ln|x|</code> 带绝对值、幂积分条件 <code>μ≠-1</code>；定积分是数绝不带 <code>+ C</code>！</li>' +
+          '<li><strong>等价无穷小防笔误</strong>：<code>aˣ - 1 ~ x·ln a</code>（不是 ln x）；<code>x - ln(1+x) ~ x²/2</code>（是 2 次方不是 3 次方）；<code>tan 30° = √3/3</code>！</li>' +
+          '<li><strong>微积分格式红线</strong>：单调区间分立两段写「和」严禁用 <code>∪</code>；拐点必写坐标 <code>(x₀, y₀)</code>；参数方程二阶导别忘再除以 <code>x\'ₜ</code>！</li>' +
+          '<li><strong>广义积分 & 旋转体</strong>：无穷限 <code>p &gt; 1</code> 收敛，瑕积分 <code>q &lt; 1</code> 收敛；体积口诀「绕谁留谁，多 π 多平方」！</li>' +
+          '<li><strong>线代 3 红线</strong>：<code>|kA| = kⁿ|A|</code> 别漏 n 次方；余子式 <code>Mᵢⱼ</code> 补乘 <code>(-1)^(i+j)</code>；求逆/极大无关组/解方程组全程<strong>只作初等行变换</strong>，通解别漏 <code>k ∈ R</code>！</li>' +
           '</ul>'
       }
     ],

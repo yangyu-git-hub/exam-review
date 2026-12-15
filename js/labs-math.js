@@ -16,6 +16,13 @@
       .replace(/"/g, '&quot;');
   }
 
+  function fmt(s) {
+    var safe = esc(s);
+    return (window.ExamSprint && window.ExamSprint.formatMath)
+      ? window.ExamSprint.formatMath(safe)
+      : safe;
+  }
+
   function gcd(a, b) {
     a = Math.abs(Math.round(a));
     b = Math.abs(Math.round(b));
@@ -219,16 +226,16 @@
             '<button type="button" class="btn btn-sm ' + (mode === 'rand' ? 'btn-primary' : 'btn-outline') + '" data-lm-mode="rand">🎲 随机生成新题</button>' +
           '</div>' +
           '<span class="badge badge-warn">' + esc(cur.tag) + '</span>' +
-          '<div style="font-size:16px;font-weight:800;margin:10px 0 8px;line-height:1.6;">' + esc(cur.prompt) + '</div>' +
-          '<div class="muted" style="font-size:13px;margin-bottom:10px;">💡 思路提示：' + esc(cur.hint) + '</div>' +
+          '<div style="font-size:16px;font-weight:800;margin:10px 0 8px;line-height:1.8;">' + fmt(cur.prompt) + '</div>' +
+          '<div class="muted" style="font-size:13px;margin-bottom:10px;">💡 思路提示：' + fmt(cur.hint) + '</div>' +
           '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
             '<input type="text" id="lm-input" class="search-bar" style="flex:1;min-width:150px;margin:0;" placeholder="输入数字或分数，如 18、-6/5、0.5" value="' + esc(userVal) + '" />' +
             '<button type="button" class="btn btn-primary btn-sm" id="lm-check">核对答案</button>' +
             '<button type="button" class="btn btn-outline btn-sm" id="lm-toggle-step">' + (showSteps ? '收起解析' : '看套路解析') + '</button>' +
             '<button type="button" class="btn btn-soft btn-sm" id="lm-next">下一题 →</button>' +
           '</div>' +
-          (feedback ? '<div class="callout ' + (feedback.ok ? 'exam' : 'trap') + '" style="margin-top:12px;"><div class="callout-title">' + esc(feedback.title) + '</div><div>' + esc(feedback.msg) + '</div></div>' : '') +
-          (showSteps ? '<div class="callout analogy" style="margin-top:12px;"><div class="callout-title">📝 零基础分步套路</div><div>' + cur.steps.map(esc).join('<br>') + '</div></div>' : '') +
+          (feedback ? '<div class="callout ' + (feedback.ok ? 'exam' : 'trap') + '" style="margin-top:12px;"><div class="callout-title">' + fmt(feedback.title) + '</div><div>' + fmt(feedback.msg) + '</div></div>' : '') +
+          (showSteps ? '<div class="callout analogy" style="margin-top:12px;"><div class="callout-title">📝 零基础分步套路</div><div>' + cur.steps.map(fmt).join('<br>') + '</div></div>' : '') +
         '</div>';
     }
 
@@ -366,7 +373,7 @@
         '</div>';
       }
 
-      html += '<div style="font-size:16px;font-weight:800;margin-bottom:12px;line-height:1.6;">' + esc(t.q) + '</div>';
+      html += '<div style="font-size:16px;font-weight:800;margin-bottom:12px;line-height:1.8;">' + fmt(t.q) + '</div>';
       t.opts.forEach(function (op, oi) {
         var cls = 'quiz-option';
         if (picked !== null) {
@@ -374,7 +381,7 @@
           else if (oi === picked && oi !== t.ans) cls += ' wrong';
         }
         html += '<button type="button" class="' + cls + '" data-di-opt="' + oi + '"' + (picked !== null ? ' disabled' : '') + '>' +
-          '<span class="opt-letter">' + letters[oi] + '</span><span>' + esc(op) + '</span>' +
+          '<span class="opt-letter">' + letters[oi] + '</span><span>' + fmt(op) + '</span>' +
         '</button>';
       });
 
@@ -382,7 +389,7 @@
         var isOk = picked === t.ans;
         html += '<div class="callout ' + (isOk ? 'exam' : 'trap') + '" style="margin-top:10px;">' +
           '<div class="callout-title">' + (isOk ? '✅ 回答正确！' : '❌ 选错了，正确答案是 ' + letters[t.ans]) + '</div>' +
-          '<div>' + esc(t.steps) + '</div>' +
+          '<div>' + fmt(t.steps) + '</div>' +
         '</div>';
       }
 
@@ -546,13 +553,13 @@
         '<div class="card">' +
           '<div class="section-title"><span>⚡ 行列式与伴随公式速算（模拟卷 24 分高频）</span><span class="badge badge-ok">' + fScore.ok + '/' + fScore.total + '</span></div>' +
           '<span class="badge badge-warn">' + esc(curQ.tag) + '</span>' +
-          '<div style="font-size:15.5px;font-weight:800;margin:10px 0;">' + esc(curQ.q) + '</div>' +
+          '<div style="font-size:15.5px;font-weight:800;margin:10px 0;line-height:1.8;">' + fmt(curQ.q) + '</div>' +
           '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
             '<input type="text" id="dm-ans" class="search-bar" style="flex:1;min-width:140px;margin:0;" placeholder="输入数值或分数（如 125/16）" value="' + esc(fUser) + '" />' +
             '<button type="button" class="btn btn-primary btn-sm" id="dm-check">核对答案</button>' +
             '<button type="button" class="btn btn-soft btn-sm" id="dm-next">🎲 随机换一题</button>' +
           '</div>' +
-          (fFeedback ? '<div class="callout ' + (fFeedback.ok ? 'exam' : 'trap') + '" style="margin-top:10px;"><div class="callout-title">' + esc(fFeedback.title) + '</div><div>' + esc(fFeedback.exp) + '</div></div>' : '') +
+          (fFeedback ? '<div class="callout ' + (fFeedback.ok ? 'exam' : 'trap') + '" style="margin-top:10px;"><div class="callout-title">' + fmt(fFeedback.title) + '</div><div>' + fmt(fFeedback.exp) + '</div></div>' : '') +
         '</div>';
     }
 
@@ -700,7 +707,7 @@
         '<div class="section-title"><span>🧩 秩与线性方程组判解训练</span><span class="badge badge-ok">答对 ' + score.ok + ' / ' + score.total + '</span></div>' +
         '<span class="badge badge-warn">' + esc(s.tag) + '（' + (idx + 1) + '/' + SCENARIOS.length + '）</span>' +
         '<div class="code-block" style="margin:10px 0;font-size:13px;line-height:1.65;">' + esc(s.matrix) + '</div>' +
-        '<div style="font-size:15.5px;font-weight:800;margin-bottom:10px;">' + esc(s.q) + '</div>';
+        '<div style="font-size:15.5px;font-weight:800;margin-bottom:10px;line-height:1.8;">' + fmt(s.q) + '</div>';
 
       s.opts.forEach(function (op, oi) {
         var cls = 'quiz-option';
@@ -709,7 +716,7 @@
           else if (oi === picked && oi !== s.ans) cls += ' wrong';
         }
         html += '<button type="button" class="' + cls + '" data-rs-opt="' + oi + '"' + (picked !== null ? ' disabled' : '') + '>' +
-          '<span class="opt-letter">' + letters[oi] + '</span><span>' + esc(op) + '</span>' +
+          '<span class="opt-letter">' + letters[oi] + '</span><span>' + fmt(op) + '</span>' +
         '</button>';
       });
 
@@ -717,7 +724,7 @@
         var ok = picked === s.ans;
         html += '<div class="callout ' + (ok ? 'exam' : 'trap') + '" style="margin-top:10px;">' +
           '<div class="callout-title">' + (ok ? '✅ 判定精准！这 9 分稳拿' : '❌ 再看一眼判定条件，正确答案是 ' + letters[s.ans]) + '</div>' +
-          '<div>' + esc(s.exp) + '</div>' +
+          '<div>' + fmt(s.exp) + '</div>' +
         '</div>';
       }
 

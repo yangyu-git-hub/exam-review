@@ -190,6 +190,65 @@
       analogy: '查新华字典先翻拼音目录直接定位页码，不用一页页从头翻到底（全表扫描）。',
       exam: 'SQL 第 30 题必背：CREATE INDEX idx_orders_cust ON orders(cust_id); PG 不会自动给外键建索引，手工建索引可加速 JOIN、WHERE 与外键检查！',
       related: ['复合主键', '视图']
+    },
+    {
+      term: '主键',
+      aliases: ['PRIMARY KEY', 'PK'],
+      en: 'Primary Key (PK)',
+      category: '零基础入门',
+      plain: '一张表里用来唯一锁定每一行的“身份证号”字段：绝对不能重复，也绝对不能为 NULL，每张表只能有 1 个主键。',
+      analogy: '全班同学可以重名（cust_name 可重复），但学号/身份证号（cust_id）每人独一无二且必填。',
+      exam: '简答 #3 必考 PRIMARY KEY vs UNIQUE；ER 图转关系模式必须标出每张表的 PK！',
+      related: ['外键', '复合主键']
+    },
+    {
+      term: '外键',
+      aliases: ['FOREIGN KEY', 'FK', 'REFERENCES'],
+      en: 'Foreign Key (FK)',
+      category: '零基础入门',
+      plain: '一张表里专门用来指向另一张表主键的“挂钩字段”（建表写作 REFERENCES 父表(主键)），防止填入不存在的脏数据。',
+      analogy: '订单表 orders 里的 cust_id 就是挂钩，只能填 customer 表里真正存在的顾客编号（C001~C005），不能瞎填一个不存在的 C999。',
+      exam: '1:N 联系把 1 方主键放进 N 方当 FK；简答 #11 考 ON DELETE CASCADE / RESTRICT / SET NULL；第 30 题考给外键建索引！',
+      related: ['主键', '索引']
+    },
+    {
+      term: 'JOIN',
+      aliases: ['INNER JOIN', 'LEFT JOIN', '多表连接'],
+      en: 'SQL Table Join (INNER / LEFT / FULL)',
+      category: '零基础入门',
+      plain: '把两张有关联的表按共同字段（通常是主键=外键，写在 ON 后面）横向拼成一张宽表，从而一次查出跨表信息。',
+      analogy: 'orders 表只有 cust_id（如 C001）没有姓名，通过 ON c.cust_id = o.cust_id 把 customer 表的姓名贴到订单旁边。',
+      exam: '题目只要出现「无订单/未售出也要显示 0」，必须用 LEFT JOIN + COUNT(右表列) + COALESCE(SUM(...), 0)！',
+      related: ['外键', 'COALESCE']
+    },
+    {
+      term: 'GROUP BY',
+      aliases: ['分组'],
+      en: 'GROUP BY Aggregation',
+      category: '零基础入门',
+      plain: '把表里具有相同值的行归成同一堆（比如按 cust_id 分堆），然后对每一堆分别算 COUNT（个数）、SUM（总和）、AVG（均值）。',
+      analogy: '把所有快递按收件人名字分堆，再数每个人有几个包裹、总共花了多少钱。',
+      exam: '铁律：用了 GROUP BY 后，SELECT 里的普通列必须全部写进 GROUP BY，否则必须包在 COUNT/SUM/AVG 里！',
+      related: ['HAVING', 'NULL']
+    },
+    {
+      term: 'HAVING',
+      en: 'HAVING Clause (Group Filter)',
+      category: '零基础入门',
+      plain: '专门用来筛选 GROUP BY 分组统计后的结果（比如“只留消费总额 >= 200 的客户”），可以在里面写 SUM/COUNT/AVG。',
+      analogy: 'WHERE 是分堆之前先把不合格的单行踢掉；HAVING 是分完堆、算完每堆总和后再把不达标的整堆踢掉。',
+      exam: '选择高频：WHERE 不能用聚合函数，过滤聚合结果必须用 HAVING（编程第 19、29 题）！',
+      related: ['GROUP BY']
+    },
+    {
+      term: '触发器',
+      aliases: ['TRIGGER'],
+      en: 'PostgreSQL Trigger',
+      category: '视图与函数',
+      plain: '绑在表上的“自动监控器”：每当有人对表执行 INSERT / UPDATE / DELETE 时，数据库自动运行一段指定函数（如自动写审计日志或拦截非法写入）。',
+      analogy: '银行卡一发生消费（INSERT 订单），系统自动给你发一条短信记录（往 audit_log 插一行日志）。',
+      exam: 'PG 写触发器永远 2 步：先建 RETURNS TRIGGER 函数，再 CREATE TRIGGER 绑定；简答 #6/#7 必背 BEFORE/RETURN NULL/NEW/OLD！',
+      related: ['FUNCTION']
     }
   ];
 

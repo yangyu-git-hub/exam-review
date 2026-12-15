@@ -40,6 +40,7 @@ scripts = [
     "js/labs-math.js",
     "js/labs-marx.js",
     "js/engine.js",
+    "js/power-tools.js",
     "js/ai-tutor.js",
 ]
 for s in scripts:

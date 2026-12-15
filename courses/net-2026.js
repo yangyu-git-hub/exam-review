@@ -534,15 +534,48 @@
           {
             type: 'list',
             items: [
-              '<strong>{{IPv4}}：</strong>长 <strong>32 位</strong>（4 个字节，点分十进制，如 <code>192.168.7.109</code>）。子网划分计算请学完本讲马上去「🧮 计算 → ② IPv4子网」实操！',
+              '<strong>{{IPv4}}：</strong>长 <strong>32 位</strong>（4 段 × 8 位，点分十进制，如 <code>192.168.7.109</code>）。子网划分计算请学完本讲去「🧮 计算 → ② IPv4子网」实操！',
               '<strong>{{IPv6}}：</strong>长 <strong>128 位</strong>，完整形式为 <strong>8 组十六进制数，每组 16 位</strong>（4个十六进制字符），用冒号分隔。',
               '<strong>IPv6 压缩两法则：</strong>① 每组开头的<strong>前导零可省略</strong>（如 <code>002A</code> → <code>2A</code>）；② 连续的全零组可用<strong>一次双冒号 <code>::</code></strong> 压缩（整个地址中 <code>::</code> 最多只能用一次，否则算不出省了几组！）。'
             ]
           },
+          { type: 'heading', text: '2. 子网掩码三步换算法（8位二进制切分 + 权重求和）' },
           {
-            type: 'callout', style: 'analogy',
-            title: '🧮 零基础 30 秒搞懂：/27 怎么变成 255.255.255.224？（以及 /20 怎么算！）',
-            text: 'IPv4 一共 4 段、每段 8 位（8 + 8 + 8 + 8 = 32 位），每段里前 k 个 1 对应的十进制值记住这一串累加就行：<br>• 借 1~6 位依次是：<code>128 → 192 → 224 → 240 → 248 → 252</code>（每次加一半：+64, +32, +16, +8, +4）！<br>• <strong>例 1（<code>/27</code>）：</strong><code>27 = 8 + 8 + 8 + 3</code> → 前 3 段全满是 <code>255.255.255</code>，第 4 段借 3 位就是 <strong><code>224</code></strong>，块长 = <code>256 − 224 = 32</code>！<br>• <strong>例 2（课本 4-31 <code>/20</code>）：</strong><code>20 = 8 + 8 + 4</code> → 前 2 段全满是 <code>255.255</code>，第 3 段借 4 位是 <strong><code>240</code></strong>（掩码 <code>255.255.240.0</code>），所以直接在<strong>第 3 字节</strong>按块长 <code>256 − 240 = 16</code> 切块，第 4 字节网络地址写 <code>.0</code>、广播写 <code>.255</code>！'
+            type: 'p',
+            text: '<strong>核心原理：</strong>IPv4 是 <strong>4 段 × 8 位 = 32 位</strong>。{{子网掩码}}就是<strong>前面连续若干个 1、后面全是 0</strong> 的 32 位二进制；斜杠后的数字（如 <code>/27</code>）就是 <strong>1 的个数</strong>（前缀长度）。'
+          },
+          {
+            type: 'list',
+            items: [
+              '<strong>第 1 步（÷ 8 定位）：</strong>把前缀长度 <code>÷ 8</code>，取<strong>商</strong>和<strong>余数</strong> → <strong>商</strong> = 有几段全满（填 <code>255</code>）；<strong>余数</strong> = 下一段借几个 <code>1</code>；余数段之后的所有段全填 <code>0</code>。',
+              '<strong>第 2 步（写余数段的 8 位二进制）：</strong>余数是几，就写「<strong>左边几个 1、右边补 0 凑满 8 位</strong>」（如余 3 → <code>11100000</code>、余 4 → <code>11110000</code>、余 5 → <code>11111000</code>）。',
+              '<strong>第 3 步（权重求和转十进制）：</strong>8 位权重从左到右依次为 <code>128, 64, 32, 16, 8, 4, 2, 1</code>（从右往左 2⁰~2⁷）。<strong>挑出所有值为 1 的位把权重相加</strong>，是 0 的位跳过；8 个 1 全加 = <code>255</code>。'
+            ]
+          },
+          {
+            type: 'table',
+            headers: ['余数 k', '8 位二进制', '权重求和', '十进制'],
+            rows: [
+              ['<code>0</code>', '<code>00000000</code>', '0', '<strong>0</strong>'],
+              ['<code>1</code>', '<code>10000000</code>', '128', '<strong>128</strong>'],
+              ['<code>2</code>', '<code>11000000</code>', '128 + 64', '<strong>192</strong>'],
+              ['<code>3</code>', '<code>11100000</code>', '128 + 64 + 32', '<strong>224</strong>'],
+              ['<code>4</code>', '<code>11110000</code>', '128 + 64 + 32 + 16', '<strong>240</strong>'],
+              ['<code>5</code>', '<code>11111000</code>', '128 + 64 + 32 + 16 + 8', '<strong>248</strong>'],
+              ['<code>6</code>', '<code>11111100</code>', '… + 4', '<strong>252</strong>'],
+              ['<code>7</code>', '<code>11111110</code>', '… + 2', '<strong>254</strong>'],
+              ['<code>8（整除）</code>', '<code>11111111</code>', '全加', '<strong>255</strong>']
+            ]
+          },
+          {
+            type: 'callout', style: 'exam',
+            title: '🧮 算例实战 + 衍生必考公式',
+            text: '• <strong><code>/27</code>：</strong><code>27 ÷ 8 = 3 余 3</code> → <code>255.255.255</code> + <code>11100000</code>（128+64+32=224）→ <strong><code>255.255.255.224</code></strong>（块长 = 256 − 224 = 32）<br>• <strong><code>/20</code>（课本 4-31）：</strong><code>20 ÷ 8 = 2 余 4</code> → <code>255.255</code> + <code>11110000</code>（128+64+32+16=240）+ <code>0</code> → <strong><code>255.255.240.0</code></strong>（第 3 段块长 = 256 − 240 = 16，第 4 段网络写 <code>.0</code>、广播写 <code>.255</code>）<br>• <strong><code>/13</code>：</strong><code>13 ÷ 8 = 1 余 5</code> → <code>255</code> + <code>11111000</code>（248）+ <code>0</code> + <code>0</code> → <strong><code>255.248.0.0</code></strong><br>• <strong>衍生考点：</strong><strong>主机位数</strong> = <code>32 − 前缀长度</code>；<strong>可用主机数</strong> = <code>2^主机位 − 2</code>（减去网络地址和广播地址）；<strong>子网数</strong> = <code>2^借位数</code>；<strong>网络地址</strong> = 主机位全 0，<strong>广播地址</strong> = 主机位全 1（均不可分配给主机）。'
+          },
+          {
+            type: 'callout', style: 'trap',
+            title: '⚠️ 5 大易错点 & 速记口诀',
+            text: '<strong>易错点：</strong>① 可用主机数忘了<strong>减 2</strong>；② 掩码写成每段都 255（如 <code>/20</code> 后面要清零，应为 <code>255.255.240.0</code>）；③ 把前缀位数当主机位数；④ 最右一位权重是 <strong>1（2⁰）不是 2</strong>；⑤ 把 0 的位误加进去，或把权重「拼接」而非「相加」。<br><strong>口诀：</strong>「<strong>除以 8 取商和余：商几段填 255，余几查表，后面清零。</strong>」｜「<strong>从右起 1、2、4、8、16、32、64、128；是 1 就加，是 0 就跳；八位全 1 就是 255</strong>」（每次加一半：<code>128→192→224→240→248→252→254</code>）。'
           },
           { type: 'svg', title: 'IPv6 两步压缩法演示', svg: SVG.ipv6Compress },
           {
@@ -555,7 +588,7 @@
               ['<code>FF02::1</code>', '<strong>链路范围的所有节点组播地址</strong>', 'FF 开头=组播，02=本链路，1=所有节点']
             ]
           },
-          { type: 'heading', text: '2. 路由器如何转发：最长前缀匹配 + TTL' },
+          { type: 'heading', text: '3. 路由器如何转发：最长前缀匹配 + TTL' },
           {
             type: 'list',
             items: [
@@ -564,7 +597,7 @@
               '<strong>{{TTL}}（生存时间）：</strong>IPv4 数据包每经过一台路由器，<strong>TTL 减 1</strong>；减到 <strong>0</strong> 时路由器直接<strong>丢弃</strong>该包，防止数据包在错误路由里死循环兜圈子。'
             ]
           },
-          { type: 'heading', text: '3. 动态路由双雄：RIP vs OSPF' },
+          { type: 'heading', text: '4. 动态路由双雄：RIP vs OSPF' },
           {
             type: 'table',
             headers: ['对比项', '{{RIP}}（路由信息协议）', '{{OSPF}}（开放最短路径优先）'],
