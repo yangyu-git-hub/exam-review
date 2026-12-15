@@ -279,8 +279,8 @@
           '<div class="tf-grid">';
 
         [
-          { val: true, label: '✓ 正确', sub: '符合教材原意' },
-          { val: false, label: '✕ 错误', sub: '存在偷换概念' }
+          { val: true, key: 'A', label: '✓ 正确', sub: '符合教材原意' },
+          { val: false, key: 'B', label: '✕ 错误', sub: '存在偷换概念' }
         ].forEach(function (b) {
           var cls = 'tf-btn';
           if (tChecked) {
@@ -288,6 +288,7 @@
             else if (b.val === tSel) cls += ' wrong';
           }
           html += '<button type="button" class="' + cls + '" data-t-ans="' + (b.val ? 'true' : 'false') + '"' + (tChecked ? ' disabled' : '') + '>' +
+            '<span class="tf-key">' + b.key + '</span>' +
             '<span class="tf-btn-main">' + b.label + '</span>' +
             '<span class="tf-btn-sub">' + b.sub + '</span>' +
           '</button>';

@@ -1736,8 +1736,9 @@ tr:last-child td { border-bottom: none; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 7px;
   min-height: 36px;
-  padding: 6px 14px;
+  padding: 6px 13px 6px 8px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--color-rule);
   background: var(--color-light);
@@ -1748,6 +1749,21 @@ tr:last-child td { border-bottom: none; }
   cursor: pointer;
   box-shadow: var(--edge-light), 0 4px 10px -8px rgba(45, 134, 166, 0.25);
   transition: transform var(--dur-micro) var(--ease), border-color var(--dur-short) var(--ease), background-color var(--dur-short) var(--ease), opacity var(--dur-short) var(--ease);
+}
+
+.chip-key {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
+  color: var(--color-muted);
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1773,6 +1789,7 @@ tr:last-child td { border-bottom: none; }
 }
 
 .tf-btn {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1787,6 +1804,35 @@ tr:last-child td { border-bottom: none; }
   font-family: inherit;
   cursor: pointer;
   transition: border-color var(--dur-short) var(--ease), background-color var(--dur-short) var(--ease), transform var(--dur-micro) var(--ease);
+}
+
+.tf-key {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
+  color: var(--color-muted);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tf-btn.correct .tf-key {
+  background: var(--color-green);
+  border-color: var(--color-green);
+  color: #fff;
+}
+
+.tf-btn.wrong .tf-key {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: #fff;
 }
 
 @media (hover: hover) and (pointer: fine) {
