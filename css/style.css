@@ -1218,6 +1218,9 @@ tr:last-child td { border-bottom: none; }
   color: transparent;
   user-select: none;
 }
+.cloze.masked math {
+  visibility: hidden;
+}
 
 /* 终端与代码编辑器（呼应 Refract 深泳池蓝墨 #122130） */
 .cli-card, .code-block {

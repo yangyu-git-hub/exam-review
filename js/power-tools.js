@@ -23,7 +23,7 @@
   function stripMarkup(str) {
     return String(str || '')
       .replace(/\{\{([^}|]+)(?:\|([^}]+))?\}\}/g, function (_, a, b) { return b || a; })
-      .replace(/\[\[([^\]]+)\]\]/g, '$1')
+      .replace(/\[\[([\s\S]+?)\]\]/g, '$1')
       .replace(/<[^>]+>/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();

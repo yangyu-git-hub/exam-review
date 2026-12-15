@@ -1751,10 +1751,16 @@
 
     essays.forEach(function (es, idx) {
       var mastered = !!state.masteredEssays[course.id][es.id];
-      // 把 [[关键词]] 转成可点击遮罩的 cloze
-      var formatted = renderRichText(es.answer).replace(/\[\[([^\]]+)\]\]/g, function (_, kw) {
-        return '<span class="cloze" data-toggle-cloze="1">' + esc(kw) + '</span>';
-      });
+      // 先拆分 [[关键词]]（非贪婪，兼容内部的 [a,b] 区间括号），再分别做富文本与 MathML 排版，避免二次转义！
+      var formatted = String(es.answer || '').split(/(\[\[[\s\S]+?\]\])/g).map(function (seg) {
+        if (!seg) return '';
+        if (seg.slice(0, 2) === '[[' && seg.slice(-2) === ']]') {
+          var kwRaw = seg.slice(2, -2);
+          var kwHtml = course.id === 'math-2026' ? formatMathExpression(esc(kwRaw)) : esc(kwRaw);
+          return '<span class="cloze" data-toggle-cloze="1">' + kwHtml + '</span>';
+        }
+        return renderRichText(seg);
+      }).join('');
 
       html += '<div class="card" style="' + (mastered ? 'border-color:var(--success);' : '') + '">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
