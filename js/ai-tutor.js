@@ -165,19 +165,9 @@
     return parts.join(' · ');
   }
 
-  // 轻量级安全 Markdown 渲染（零依赖）
-  function renderMarkdown(md) {
-    var text = String(md || '');
-    if (!text) return '';
-
-    var codeBlocks = [];
-    text = text.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, function (_, lang, code) {
-      var idx = codeBlocks.length;
-      codeBlocks.push('<pre class="ai-code-block"><code>' + esc(code.replace(/\n$/, '')) + '</code></pre>');
-      return '@@CODEBLOCK_' + idx + '@@';
-    });
-
-    var lines = text.split('\n');
+  // 轻量级安全 Markdown 渲染（零依赖；白名单支持 <details>/<summary> 折叠答案与 --- 分隔线）
+  function renderMarkdownBody(text, codeBlocks) {
+    var lines = String(text || '').split('\n');
     var out = [];
     var inUl = false;
     var inOl = false;
@@ -189,6 +179,7 @@
 
     function inlineFmt(s) {
       var escaped = esc(s);
+      escaped = escaped.replace(/&lt;br\s*\/?&gt;/gi, '<br>');
       escaped = escaped.replace(/`([^`]+)`/g, '<code class="ai-inline-code">$1</code>');
       escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
       escaped = escaped.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
@@ -199,13 +190,18 @@
       var line = rawLine.trimEnd();
       var trimmed = line.trim();
 
-      if (/^@@CODEBLOCK_(\d+)@@$/.test(trimmed)) {
+      if (/^@@(?:CODEBLOCK|DETAILS)_(\d+)@@$/.test(trimmed)) {
         closeLists();
         out.push(trimmed);
         return;
       }
       if (!trimmed) {
         closeLists();
+        return;
+      }
+      if (/^([-*_])\1{2,}$/.test(trimmed)) {
+        closeLists();
+        out.push('<hr class="ai-md-hr" />');
         return;
       }
       var hMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
@@ -242,6 +238,60 @@
     var html = out.join('');
     html = html.replace(/@@CODEBLOCK_(\d+)@@/g, function (_, idx) {
       return codeBlocks[parseInt(idx, 10)] || '';
+    });
+    return html;
+  }
+
+  function renderMarkdown(md) {
+    var text = String(md || '');
+    if (!text) return '';
+
+    // 1. 先提取 fenced code blocks，避免代码块里的 <details> 被解析
+    var codeBlocks = [];
+    text = text.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, function (_, lang, code) {
+      var idx = codeBlocks.length;
+      codeBlocks.push('<pre class="ai-code-block"><code>' + esc(code.replace(/\n$/, '')) + '</code></pre>');
+      return '\n@@CODEBLOCK_' + idx + '@@\n';
+    });
+
+    // 2. 白名单解析 <details><summary>...</summary>...</details>（含流式未闭合的尾部 <details> 防剧透）
+    var detailsBlocks = [];
+    function buildDetailsHtml(innerRaw) {
+      var summaryText = '👉 点击查看答案与解析';
+      var bodyRaw = String(innerRaw || '');
+      var sumMatch = bodyRaw.match(/<summary(?:\s[^>]*)?>([\s\S]*?)<\/summary>/i);
+      if (sumMatch) {
+        summaryText = sumMatch[1].replace(/<[^>]+>/g, '').trim() || summaryText;
+        bodyRaw = bodyRaw.replace(sumMatch[0], '');
+      } else {
+        var partialSum = bodyRaw.match(/<summary(?:\s[^>]*)?>([\s\S]*)$/i);
+        if (partialSum) {
+          var partialLabel = partialSum[1].replace(/<[^>]+>/g, '').trim();
+          if (partialLabel) summaryText = partialLabel;
+          bodyRaw = bodyRaw.slice(0, partialSum.index);
+        }
+      }
+      var idx = detailsBlocks.length;
+      var innerHtml = renderMarkdownBody(bodyRaw.trim(), codeBlocks);
+      detailsBlocks.push(
+        '<details class="ai-spoiler">' +
+          '<summary>' + esc(summaryText) + '</summary>' +
+          '<div class="ai-spoiler-body">' + (innerHtml || '<span class="ai-typing">正在生成解析…</span>') + '</div>' +
+        '</details>'
+      );
+      return '\n@@DETAILS_' + idx + '@@\n';
+    }
+
+    text = text.replace(/<details(?:\s[^>]*)?>([\s\S]*?)<\/details>/gi, function (_, inner) {
+      return buildDetailsHtml(inner);
+    });
+    text = text.replace(/<details(?:\s[^>]*)?>([\s\S]*)$/i, function (_, inner) {
+      return buildDetailsHtml(inner);
+    });
+
+    var html = renderMarkdownBody(text, codeBlocks);
+    html = html.replace(/@@DETAILS_(\d+)@@/g, function (_, idx) {
+      return detailsBlocks[parseInt(idx, 10)] || '';
     });
     return html;
   }
@@ -345,7 +395,7 @@
       '1. 先用一句话大白话讲透本质，再结合期末考点分点展开，避免冗长学术废话；\n' +
       '2. 主动指出考试常见题型（单选/判断/填空/计算/简答）和最容易踩的坑；\n' +
       '3. 适当举一个贴近生活的类比或给一句顺口溜帮助记忆；\n' +
-      '4. 公式和代码清晰排版，使用简洁 Markdown。';
+      '4. 公式和代码清晰排版，使用简洁 Markdown；如果出练习题并附带答案解析，务必把答案和解析放在 <details><summary>👉 点击查看答案与解析</summary>...</details> 里折叠起来。';
     if (includeCtx && ctx.courseName) {
       base += '\n\n当前学生正在复习的科目：《' + ctx.courseName + '》';
       if (ctx.lessonTitle) base += '，当前章节：' + ctx.lessonTitle;
@@ -948,7 +998,7 @@
       window.ExamSprint.closeTermModal();
     }
     var q = kind === 'quiz'
-      ? '请围绕名词「' + termItem.term + '」出 1 道期末真题风格的选择题或判断题考考我，先给题目和选项，再在最后折叠/附带简短答案解析。'
+      ? '请围绕名词「' + termItem.term + '」出 1 道期末真题风格的选择题或判断题考考我：先给出题目和选项，最后务必用 <details><summary>👉 点击查看答案与解析</summary>...</details> 把答案和解析折叠起来。'
       : '请帮我深入讲透「' + termItem.term + '」：核心含义、生活类比、期末怎么考、最容易和哪个概念混淆？';
     sendQuestion(q, {
       termItem: termItem,
