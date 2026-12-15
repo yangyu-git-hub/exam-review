@@ -555,6 +555,69 @@
       analogy: '恶意雇几千个人把一家小餐馆的座位全占着只点一杯白开水，害真正想吃饭的顾客根本进不来。',
       exam: '简答 #6 必背核心：破坏「可用性」，写清耗尽的资源、后果和受影响的正常用户。',
       related: ['防火墙']
+    },
+    {
+      term: 'C/S',
+      en: 'Client/Server（客户端/服务器模式）',
+      category: '第6章·网络应用',
+      plain: '客户端和服务器端分别用两个独立程序实现：客户端管用户交互，服务器管数据存储、计算与管理。',
+      analogy: '像微信电脑版或大型网游：先装专门的客户端软件，性能强、省流量，但不同系统要各做一版且每次更新都得升级客户端。',
+      exam: '优缺点常与 B/S 对比考选择：优点充分利用两端硬件、降低通信开销；缺点需按操作系统分别开发、升级需手动更新客户端。',
+      related: ['B/S', 'P2P']
+    },
+    {
+      term: 'B/S',
+      en: 'Browser/Server（浏览器/服务器模式）',
+      category: '第6章·网络应用',
+      plain: '用户直接用浏览器作为统一客户端，服务端由 Web 服务器和数据库服务器组成。现代 Web 应用大多采用 B/S 架构。',
+      analogy: '像网页版教务系统或在线购物：打开浏览器就能用，完全不用装软件，但所有计算和页面生成都压在服务器上。',
+      exam: '一句话记死：优点「零安装、零维护」，缺点「服务器负荷较重」。',
+      related: ['C/S', 'P2P', 'HTTP', 'URL']
+    },
+    {
+      term: 'P2P',
+      en: 'Peer-to-Peer（点对点模式）',
+      category: '第6章·网络应用',
+      plain: '网络中每个节点地位平等，既可以作为客户端向别人请求资源，也可以作为服务器向别人提供资源。',
+      analogy: '像 BT 下载：你一边从别人电脑下电影片段，一边也在把已经下好的片段上传给其他人。',
+      exam: '核心判别句：每个节点「既充当客户端，又充当服务器」。',
+      related: ['C/S', 'B/S']
+    },
+    {
+      term: 'FQDN',
+      en: 'Fully Qualified Domain Name（完全限定域名）',
+      category: '第6章·网络应用',
+      plain: '从主机名一路写到顶级域的完整域名路径（如 chengyi.jmu.edu.cn），能唯一确定该主机在 DNS 域名树中的位置。',
+      analogy: '就像寄快递写全「省-市-区-街道-门牌号」，不含糊、全球唯一。',
+      exam: '常结合 DNS 域名空间树考察层次顺序：根域(.) → 顶级域(.cn/.com) → 二级域 → 子域 → 主机。',
+      related: ['DNS', 'HOSTS']
+    },
+    {
+      term: 'HOSTS',
+      en: '本地主机名-IP 映射纯文本文件',
+      category: '第6章·网络应用',
+      plain: '存放在本机（Windows 位于 %systemroot%\\system32\\drivers\\etc）的纯文本对照表，用于手工配置主机名到 IP 地址的映射。',
+      analogy: '存在你自己手机里的本地通讯录，查网址前先翻它，找不到再去打全球 DNS 查号台。',
+      exam: '注意两句易错判断：HOSTS 中的名字不区分大小写；它「不是」DNS 数据库文件的一部分。',
+      related: ['DNS', 'FQDN']
+    },
+    {
+      term: 'URL',
+      en: 'Uniform Resource Locator（统一资源定位符）',
+      category: '第6章·网络应用',
+      plain: '用来唯一标识互联网上某一份网页或文件资源的完整地址，标准形式为 <协议>://<主机>:<端口>/<路径>。',
+      analogy: '就像告诉快递员「坐高铁(协议)去清华大楼(主机)80号窗口(端口)取新闻处首页文件(路径)」。',
+      exam: '必背格式与省略规则：对大小写不敏感；熟知端口 :80 和默认首页 index.html 可以省略。',
+      related: ['HTTP', 'HTML', 'B/S']
+    },
+    {
+      term: 'HTML',
+      en: 'HyperText Markup Language（超文本标记语言）',
+      category: '第6章·网络应用',
+      plain: '用来编写万维网网页结构和超链接的标记语言，让不同计算机上的浏览器都能把网页正确显示出来。',
+      analogy: '就像排版设计稿，规定哪里是标题、哪里是图片、点哪行蓝字能跳到下一个网页。',
+      exam: '万维网四大基础对应：URL 标识文档、HTTP 传送超链、HTML 显示页面、搜索引擎查找信息。',
+      related: ['URL', 'HTTP']
     }
   ];
 
@@ -874,6 +937,62 @@
       options: ['必须在用户视图（&lt;Huawei&gt;）下执行', '必须在接口视图下执行', '只能在关机状态下执行', '任意输入 quit 就会自动保存'],
       answer: 0,
       explain: '讲义原话：<code>save</code> 在<strong>用户视图</strong>保存当前配置；<code>quit</code> 返回上一级视图。'
+    },
+    {
+      id: 'q46', tag: '第6章·网络应用',
+      question: '在常见网络应用设计模式中，具有「零安装、零维护，但服务器负荷较重」特点的是（ ），而每个节点「既充当客户端又充当服务器」的是（ ）。',
+      options: ['B/S；P2P', 'C/S；B/S', 'P2P；C/S', 'B/S；C/S'],
+      answer: 0,
+      explain: '{{B/S}} 用浏览器作客户端（零安装零维护，服务器负荷重）；{{P2P}} 点对点模式中每个节点既作客户端又作服务器。'
+    },
+    {
+      id: 'q47', tag: '第6章·网络应用',
+      question: '关于 {{DNS}} 域名空间结构，下列说法错误的是（ ）。',
+      options: ['根域位于域名树最高端，以“.”表示，是唯一没有名称的域', '顶级域位于根域之下，可以由任意普通用户随意增删变动', '常见顶级域中 .edu 表示教育机构，.gov 表示政府单位，.cn 表示中国', '反向域为 in-addr.arpa，主机在域名树中的完整路径称为 {{FQDN}}'],
+      answer: 1,
+      explain: '第 6 章 PPT 明确指出：顶级域位于根域之下，<strong>数目有限且不能轻易变动</strong>！'
+    },
+    {
+      id: 'q48', tag: '第6章·网络应用',
+      question: '在 4 类 {{DNS}} 服务器中，没有任何本地数据库文件、仅依靠缓存提供域名解析服务的是（ ）。',
+      options: ['主 DNS 服务器', '辅助 DNS 服务器', '惟缓存 DNS 服务器', '转发 DNS 服务器'],
+      answer: 2,
+      explain: '主 DNS 是权威源；辅助 DNS 从主服复制域信息；转发 DNS 转发请求；<strong>惟缓存 DNS</strong>无任何本地数据库文件，仅靠缓存提供解析。'
+    },
+    {
+      id: 'q49', tag: '第6章·网络应用',
+      question: '关于 {{DNS}} 的正反向查询与本地 {{HOSTS}} 文件，下列说法正确的是（ ）。',
+      options: ['正向查询是指由 IP 地址解析出域名', 'HOSTS 文件区分大小写，且属于 DNS 数据库的一部分', '反向查询是指由域名解析出 IP 地址', '正向查询由域名解析 IP，反向查询由 IP 解析域名；HOSTS 为纯文本文件、不区分大小写且不是 DNS 数据库的一部分'],
+      answer: 3,
+      explain: '正向查询 = 域名 → IP；反向查询 = IP → 域名；HOSTS 是本地纯文本对照表，不区分大小写，不属于 DNS 数据库。'
+    },
+    {
+      id: 'q50', tag: '第6章·网络应用',
+      question: '在 {{DHCP}} 租约续订过程中，客户端通常在租约到期（ ）时首次发 <code>DHCPREQUEST</code> 续租；若失败则在（ ）再次尝试续订；若 100% 到期仍失败则重新广播 <code>DHCPDISCOVER</code>。',
+      options: ['50%；87.5%', '25%；75%', '50%；90%', '30%；80%'],
+      answer: 0,
+      explain: '必背 DHCP 租约续订三大节点：<strong>50%</strong>（向原服续租）→ <strong>87.5%</strong>（再次续订）→ <strong>100%</strong>（重启 DORA 广播 DHCPDISCOVER）。'
+    },
+    {
+      id: 'q51', tag: '第6章·网络应用',
+      question: '在 Windows 命令行中，若需要人工释放并立即重新获取 {{DHCP}} 分配的 IP 租约，应使用的命令组合是（ ）。',
+      options: ['ping /release 与 ping /renew', 'ipconfig /release 与 ipconfig /renew', 'arp -d 与 arp -a', 'nslookup /release 与 nslookup /renew'],
+      answer: 1,
+      explain: '第 6 章 PPT 考点：人工更新 IP 租约使用 <code>ipconfig /release</code>（释放）和 <code>ipconfig /renew</code>（更新）。'
+    },
+    {
+      id: 'q52', tag: '第6章·网络应用',
+      question: '关于统一资源定位符 {{URL}} 的标准形式与使用规则，下列说法正确的是（ ）。',
+      options: ['URL 严格区分大小写，且端口号 80 绝对不可省略', 'URL 的一般形式是 <主机>://<协议>/<端口>', 'URL 一般形式为 <协议>://<主机>:<端口>/<路径>，对大小写无要求，熟知端口 :80 及默认首页 index.html 可省略', 'URL 只支持 HTTP 协议，不能用于 FTP 或 HTTPS'],
+      answer: 2,
+      explain: 'URL 标准格式：<code>&lt;协议&gt;://&lt;主机&gt;:&lt;端口&gt;/&lt;路径&gt;</code>，支持 http/https/ftp 等，对大小写无要求，:80 与默认首页可省略。'
+    },
+    {
+      id: 'q53', tag: '第6章·网络应用',
+      question: '万维网（WWW）中用来「唯一标识文档」和「在浏览器中显示网页并标明超链」的技术分别是（ ），而在 IIS 中非匿名用户访问 {{FTP}} 站点必须同时通过（ ）。',
+      options: ['HTTP 与 DNS；仅需通过身份验证', 'DNS 与 HTML；仅需配置默认文档', 'HTML 与 URL；关闭防火墙即可', 'URL 与 HTML；FTP 身份验证和 FTP 授权规则'],
+      answer: 3,
+      explain: '万维网四件套：URL 标识文档、HTTP 传送超链、HTML 显示页面、搜索引擎查信息；非匿名访问 FTP 须同时通过身份验证与授权规则。'
     }
   ];
 })();

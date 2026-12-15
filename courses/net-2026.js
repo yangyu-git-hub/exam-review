@@ -363,7 +363,7 @@
       { day: 'Day 1', tag: '搭骨架', title: '看懂第 1–3 讲 + 拿下时延计算', desc: '掌握五层模型、四类时延、介质复用、CSMA/CD、GBN/SR 滑动窗口，并把「发送/传播时延」练熟。', tab: 'lessons', target: 'l1', lessons: ['l1', 'l2', 'l3'] },
       { day: 'Day 2', tag: '攻大头', title: '死磕第 4 讲 + 练爆 IPv4 子网 & RIP 填表', desc: 'IPv4 块长法（含课本 4-31、4-32）+ RIP 路由更新（含课本 4-37、4-38），直接锁定约 25 分大题！', tab: 'labs', target: 'subnet', lessons: ['l4'] },
       { day: 'Day 3', tag: '通协议', title: '看懂第 5–7 讲 + 拿下 TCP 计算题', desc: 'ARP/ICMP/DNS/DHCP/FTP、TCP 确认号与慢开始曲线、AES/数字签名/HTTPS、华为 4 条基础命令。', tab: 'labs', target: 'tcp', lessons: ['l5', 'l6', 'l7'] },
-      { day: 'Day 4', tag: '锁高分', title: '狂刷 45 道高频题 + 挖空背熟 6 大简答', desc: '清空错题本 + 6 大简答挖空自测全绿 + 考前看一遍速记小抄，自信上考场！', tab: 'practice', target: 'essay', checkType: 'mastery' }
+      { day: 'Day 4', tag: '锁高分', title: '狂刷 53 道高频题 + 挖空背熟 6 大简答', desc: '清空错题本 + 6 大简答挖空自测全绿 + 考前看一遍速记小抄，自信上考场！', tab: 'practice', target: 'essay', checkType: 'mastery' }
     ],
 
     labs: [
@@ -579,8 +579,8 @@
       },
       {
         id: 'l5',
-        title: '第 5 讲：核心协议全家桶（ARP / ICMP / DNS / DHCP / FTP / HTTP）',
-        summary: '四大协议定位题、跨网段查网关 MAC、DNS 递归与迭代、DHCP DORA（简答#4）、HTTP 报文结构（简答#3）',
+        title: '第 5 讲：核心协议全家桶与网络应用（ARP / ICMP / DNS / DHCP / Web / FTP）',
+        summary: '四大协议定位、C/S·B/S·P2P 架构、DNS 域名层次与递归迭代、DHCP DORA 与租约续订、Web/URL/HTTP、FTP',
         scoreHint: '选填必考 + 2道简答',
         blocks: [
           {
@@ -599,31 +599,52 @@
             ]
           },
           { type: 'svg', title: '跨网段通信：ARP 广播请求/单播应答 + 网关转发', svg: SVG.arpGateway },
-          { type: 'heading', text: '2. DNS 域名解析 & 浏览网页顺序' },
+          { type: 'heading', text: '2. DNS 域名解析、域名层次 & 浏览网页顺序' },
           {
             type: 'list',
             items: [
-              '<strong>{{DNS}} 作用：</strong>把人能记住的域名（如 <code>www.baidu.com</code>）翻译成电脑认识的 IP 地址。',
+              '<strong>{{DNS}} 作用与正反向查询：</strong><strong>正向查询</strong>是「域名 → IP 地址」，<strong>反向查询</strong>是「IP 地址 → 域名」（反向域为 <code>in-addr.arpa</code>）。',
+              '<strong>域名空间层次结构：</strong>自顶向下为 <strong>根域</strong>（以 <code>.</code> 表示，唯一没有名称的域）→ <strong>顶级域</strong>（<code>.com</code> 商业、<code>.edu</code> 教育、<code>.gov</code> 政府、<code>.net</code> 网络服务、<code>.org</code> 非营利、<code>.mil</code> 军事，及国家代码 <code>.cn/.jp/.hk</code>）→ <strong>二级域/子域</strong>（如 <code>.edu.cn</code>）→ <strong>主机</strong>；完整路径称为 <strong>{{FQDN}}（完全限定域名）</strong>。',
+              '<strong>解析方式与 4 类服务器：</strong>本地可先查纯文本 <strong>{{HOSTS}}</strong> 文件（不区分大小写，不属于 DNS 数据库）；DNS 服务器分为<strong>主 DNS</strong>（权威信息源）、<strong>辅助 DNS</strong>（从主服复制域信息）、<strong>转发 DNS</strong>（向其他 DNS 转发请求）、<strong>惟缓存 DNS</strong>（无本地数据库，仅靠缓存提供解析）。',
               '<strong>递归 vs 迭代（必考！）：</strong>客户端 → 本地解析器发<strong>递归请求</strong>（意思是“不管你怎么查，你负责把最终结果给我”）；本地解析器 → 根/顶级/权威服务器采用<strong>迭代询问</strong>（各级服务器不知道就返回转介：“我不知道，你去问下一级吧”）。',
               '<strong>打开网页全流程（无缓存 HTTP/1.1）：</strong>① 先 <strong>DNS 解析域名</strong>拿到 IP → ② 建立 <strong>TCP 连接</strong>（三次握手）→ ③ 交换 <strong>HTTP 请求与响应</strong>。'
             ]
           },
           { type: 'svg', title: 'DNS 递归/迭代查询 & 浏览网页三部曲', svg: SVG.dnsWeb },
-          { type: 'heading', text: '3. DHCP 动态分配地址（必考简答 #4：DORA）' },
+          { type: 'heading', text: '3. DHCP 动态分配地址与租约续订（必考简答 #4：DORA）' },
           {
             type: 'text',
-            text: '你手机连上校园 Wi-Fi，不用自己手动填 IP 地址、子网掩码和网关，全靠 {{DHCP}} 自动分配！首次获取租约有固定四步，首字母连起来正好是 <strong>{{DORA}}（朵拉）</strong>：'
+            text: '连上校园 Wi-Fi 自动获得 IP 地址、子网掩码、默认网关和 DNS 地址，全靠 {{DHCP}}。首次获取租约有固定四步，首字母连起来正好是 <strong>{{DORA}}（朵拉）</strong>：'
           },
           {
             type: 'interactive',
             widgetId: 'doraWidget'
           },
-          { type: 'heading', text: '4. FTP 端口 & HTTP 网页请求响应（必考简答 #3）' },
           {
             type: 'list',
             items: [
-              '<strong>{{FTP}}（文件传输协议）：</strong>底层用 <strong>TCP</strong>，并且有两条连接！<strong>控制连接</strong>默认服务器端口是 <strong>21</strong>（传命令），主动模式<strong>数据连接</strong>默认服务器端口是 <strong>20</strong>（传文件）。巧记：<strong>21 指挥，20 搬砖</strong>！',
-              '<strong>{{HTTP}} 请求与响应结构（简答 #3）：</strong>浏览器发 HTTP 请求，服务器返回 HTTP 响应。<br>• <strong>请求报文</strong> = 请求行（方法 + 请求目标 + 版本）+ 请求头 + 空行 + 可选请求体。<br>• <strong>响应报文</strong> = 状态行（版本 + 状态码 + 原因短语）+ 响应头 + 空行 + 可选响应体（承载网页内容）。'
+              '<strong>DHCP 租约续订三大时间节点（第 6 章 PPT 重点）：</strong>租约到期 <strong>50%</strong> 时客户端向原服务器发 <code>DHCPREQUEST</code> 续租；若失败，在 <strong>87.5%</strong> 时再次发起续订；若 <strong>100%</strong> 到期仍失败，则重新广播 <code>DHCPDISCOVER</code> 重启 DORA 租约生成过程。',
+              '<strong>手工更新与地址池管理：</strong>命令行用 <code>ipconfig /release</code> 释放当前租约、<code>ipconfig /renew</code> 立即更新租约；配置地址池时，<strong>排除地址</strong>留给需手工静态配置的服务器，<strong>保留地址</strong>则把固定 IP 长期分配给指定主机。'
+            ]
+          },
+          { type: 'heading', text: '4. Web 应用、URL、HTTP（简答 #3）与 FTP' },
+          {
+            type: 'list',
+            items: [
+              '<strong>万维网（WWW）四大核心技术：</strong>用 <strong>{{URL}}</strong> 唯一标识文档，用 <strong>{{HTTP}}</strong>（基于 TCP）实现超链传送，用 <strong>{{HTML}}</strong> 在浏览器中显示页面，用<strong>搜索引擎</strong>查找信息。',
+              '<strong>{{URL}}（统一资源定位符）标准格式：</strong><code>&lt;协议&gt;://&lt;主机&gt;:&lt;端口&gt;/&lt;路径&gt;</code>（如 <code>http://www.baidu.com:80/index.html</code>）。URL 字符<strong>对大小写不敏感</strong>；若监听熟知端口 <code>:80</code> 或访问默认文档（如 <code>index.html</code>），两者均可省略。',
+              '<strong>{{HTTP}} 请求与响应结构（简答 #3）：</strong>浏览器发 HTTP 请求，服务器返回 HTTP 响应。<br>• <strong>请求报文</strong> = 请求行（方法 + 请求目标 + 版本）+ 请求头 + 空行 + 可选请求体。<br>• <strong>响应报文</strong> = 状态行（版本 + 状态码 + 原因短语）+ 响应头 + 空行 + 可选响应体（承载网页内容）。',
+              '<strong>{{FTP}}（文件传输协议）：</strong>底层用 <strong>TCP</strong>，有两条连接：<strong>控制连接</strong>默认服务器端口 <strong>21</strong>（传命令），主动模式<strong>数据连接</strong>默认服务器端口 <strong>20</strong>（传文件），口诀：<strong>21 指挥，20 搬砖</strong>。IIS 中默认允许<strong>匿名访问</strong>；若启用<strong>非匿名访问</strong>，必须同时通过 <strong>FTP 身份验证</strong>和 <strong>FTP 授权规则</strong>。'
+            ]
+          },
+          { type: 'heading', text: '5. 网络应用设计模式（C/S、B/S、P2P）' },
+          {
+            type: 'table',
+            headers: ['架构模式', '角色分工', '核心优点', '主要缺点 / 特点'],
+            rows: [
+              ['<strong>{{C/S}}</strong><br>Client/Server', '客户端负责交互，服务器负责存储计算，两个独立程序', '充分利用两端硬件、降低通信开销、前后端可独立开发', '需按不同操作系统分别开发，升级需用户手动更新客户端'],
+              ['<strong>{{B/S}}</strong><br>Browser/Server', '客户端统一为浏览器，服务端为 Web + 数据库服务器', '<strong>零安装、零维护</strong>（Web 应用即基于 B/S 架构）', '<strong>服务器负荷较重</strong>'],
+              ['<strong>{{P2P}}</strong><br>Peer-to-Peer', '点对点对等网络，无固定主从区分', '扩展性强，不依赖单一中心服务器', '<strong>每个节点既可充当客户端，又可充当服务器</strong>']
             ]
           }
         ]
@@ -780,6 +801,8 @@
             <tr><td>FTP 默认端口（TCP）</td><td>控制连接 = <strong>21</strong>；主动模式数据连接 = <strong>20</strong></td></tr>
             <tr><td>常见应用默认端口</td><td>HTTP = <strong>80</strong>；HTTPS = <strong>443</strong>；DNS = <strong>53</strong>；DHCP = 67/68；SMTP = 25</td></tr>
             <tr><td>常见 HTTP 状态码 &amp; TCP</td><td><strong>200</strong> OK ｜ <strong>301/302</strong> 重定向 ｜ <strong>404</strong> 未找到 ｜ <strong>500</strong> 服务器错；TCP <strong>3 次握手建连、4 次挥手释放</strong></td></tr>
+            <tr><td>DHCP 租约续订与命令</td><td><strong>50%</strong> 向原服续租 → <strong>87.5%</strong> 重试 → <strong>100%</strong> 重启 DORA；手工 <code>ipconfig /release</code>、<code>/renew</code></td></tr>
+            <tr><td>URL 格式 &amp; 应用架构</td><td><code>&lt;协议&gt;://&lt;主机&gt;:&lt;端口&gt;/&lt;路径&gt;</code>（:80 可省）；<strong>B/S</strong> 零安装零维护；<strong>P2P</strong> 节点兼客户与服务器</td></tr>
             <tr><td>RIP 跳数上限</td><td><strong>1–15 跳可达</strong>，<strong>16 跳不可达</strong>；每 30s 发给邻居</td></tr>
             <tr><td>OSPF 骨干区域</td><td><strong>Area 0</strong>（链路状态协议）</td></tr>
             <tr><td>滑动窗口最大发送窗口</td><td>SW = <strong>1</strong>；GBN = <strong>2^k − 1</strong>（k=5→31）；SR = <strong>2^(k−1)</strong>（k=5→16）</td></tr>
