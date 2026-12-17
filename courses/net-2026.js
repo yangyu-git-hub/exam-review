@@ -213,6 +213,43 @@
       <text x="449" y="166" text-anchor="middle" font-size="11.5" font-weight="700" fill="#059669">每个端口独立冲突域 → 全双工无需碰撞检测！</text>
     </svg>`,
 
+    subnetBits: `<svg viewBox="0 0 600 225" xmlns="http://www.w3.org/2000/svg">
+      <rect x="8" y="8" width="584" height="209" rx="12" fill="var(--surface)" stroke="var(--border)"/>
+      <text x="300" y="30" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--primary)">一眼看懂 32 位二进制：1 是网络位，后面剩下的 0 就是主机位！</text>
+
+      <!-- /27 三段拆解 -->
+      <text x="24" y="54" font-size="11.5" font-weight="800" fill="var(--text)">以 /27（255.255.255.224）为例：</text>
+
+      <rect x="24" y="62" width="276" height="36" rx="8" fill="var(--surface-blue)" stroke="#0f7699" stroke-width="1.5"/>
+      <text x="162" y="79" text-anchor="middle" font-size="12" font-family="monospace" font-weight="800" fill="#0f7699">11111111 . 11111111 . 11111111</text>
+      <text x="162" y="93" text-anchor="middle" font-size="10" fill="var(--text-muted)">原 C 类网络位（前 24 个 1）</text>
+
+      <text x="306" y="84" text-anchor="middle" font-size="14" font-weight="800" fill="var(--text-muted)">.</text>
+
+      <rect x="313" y="62" width="102" height="36" rx="8" fill="var(--surface-warm)" stroke="#D97706" stroke-width="1.8"/>
+      <text x="364" y="79" text-anchor="middle" font-size="13" font-family="monospace" font-weight="800" fill="#B45309">1 1 1</text>
+      <text x="364" y="93" text-anchor="middle" font-size="10" font-weight="700" fill="#B45309">借来 3 个 1</text>
+
+      <rect x="421" y="62" width="155" height="36" rx="8" fill="var(--surface-green)" stroke="#1d7a5f" stroke-width="1.8"/>
+      <text x="498" y="79" text-anchor="middle" font-size="13" font-family="monospace" font-weight="800" fill="#1d7a5f">0 0 0 0 0</text>
+      <text x="498" y="93" text-anchor="middle" font-size="10" font-weight="700" fill="#1d7a5f">剩下 5 个 0 = 主机位</text>
+
+      <!-- 两张核心结论卡 -->
+      <rect x="24" y="108" width="268" height="54" rx="8" fill="var(--surface-warm)"/>
+      <text x="36" y="126" font-size="11.5" font-weight="800" fill="#B45309">📦 借来 3 位 → 切出 2³ = 8 个子网</text>
+      <text x="36" y="143" font-size="10.5" fill="var(--text)">这 3 格可填 000、001…111 共 8 种组合</text>
+      <text x="36" y="156" font-size="10" fill="var(--text-muted)">每种组合代表 1 个小网（从 /24 借了 27−24=3 位）</text>
+
+      <rect x="302" y="108" width="274" height="54" rx="8" fill="var(--surface-green)"/>
+      <text x="314" y="126" font-size="11.5" font-weight="800" fill="#1d7a5f">🏠 剩 5 个 0 → 32 − 27 = 5 位主机位</text>
+      <text x="314" y="143" font-size="10.5" fill="var(--text)">可填 00000~11111 共 2⁵ = 32 个地址</text>
+      <text x="314" y="156" font-size="10" fill="var(--text-muted)">去头(全0网络)去尾(全1广播) → 可用 32−2 = 30 台</text>
+
+      <!-- /20 跨段对照条 -->
+      <rect x="24" y="172" width="552" height="34" rx="8" fill="var(--surface-2)"/>
+      <text x="36" y="193" font-size="11" font-weight="700" fill="var(--text)">同理 /20（课本 4-31）：前 20 个 1，后面剩 <tspan fill="#1d7a5f" font-weight="800">0000 . 00000000（4+8 = 12 个 0）</tspan> → 32−20 = <tspan fill="#1d7a5f" font-weight="800">12 位主机位</tspan>（2¹² = 4096）</text>
+    </svg>`,
+
     ipv6Compress: `<svg viewBox="0 0 600 185" xmlns="http://www.w3.org/2000/svg">
       <rect x="10" y="10" width="580" height="165" rx="12" fill="var(--surface)" stroke="var(--border)"/>
       <text x="300" y="34" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--primary)">IPv6（128位 = 8组 × 16位十六进制）两步压缩秘籍</text>
@@ -363,7 +400,7 @@
       { day: 'Day 1', tag: '搭骨架', title: '看懂第 1–3 讲 + 拿下时延计算', desc: '掌握五层模型、四类时延、介质复用、CSMA/CD、GBN/SR 滑动窗口，并把「发送/传播时延」练熟。', tab: 'lessons', target: 'l1', lessons: ['l1', 'l2', 'l3'] },
       { day: 'Day 2', tag: '攻大头', title: '死磕第 4 讲 + 练爆 IPv4 子网 & RIP 填表', desc: 'IPv4 块长法（含课本 4-31、4-32）+ RIP 路由更新（含课本 4-37、4-38），直接锁定约 25 分大题！', tab: 'labs', target: 'subnet', lessons: ['l4'] },
       { day: 'Day 3', tag: '通协议', title: '看懂第 5–7 讲 + 拿下 TCP 计算题', desc: 'ARP/ICMP/DNS/DHCP/FTP、TCP 确认号与慢开始曲线、AES/数字签名/HTTPS、华为 4 条基础命令。', tab: 'labs', target: 'tcp', lessons: ['l5', 'l6', 'l7'] },
-      { day: 'Day 4', tag: '锁高分', title: '狂刷 53 道高频题 + 挖空背熟 6 大简答', desc: '清空错题本 + 6 大简答挖空自测全绿 + 考前看一遍速记小抄，自信上考场！', tab: 'practice', target: 'essay', checkType: 'mastery' }
+      { day: 'Day 4', tag: '锁高分', title: '狂刷 98 道高频与参考题 + 挖空背熟 6 大简答', desc: '清空错题本 + 官方 40 题参考题全刷通 + 6 大简答挖空自测全绿，自信上考场！', tab: 'practice', target: 'essay', checkType: 'mastery' }
     ],
 
     labs: [
@@ -570,7 +607,37 @@
           {
             type: 'callout', style: 'exam',
             title: '🧮 算例实战 + 衍生必考公式',
-            text: '• <strong><code>/27</code>：</strong><code>27 ÷ 8 = 3 余 3</code> → <code>255.255.255</code> + <code>11100000</code>（128+64+32=224）→ <strong><code>255.255.255.224</code></strong>（块长 = 256 − 224 = 32）<br>• <strong><code>/20</code>（课本 4-31）：</strong><code>20 ÷ 8 = 2 余 4</code> → <code>255.255</code> + <code>11110000</code>（128+64+32+16=240）+ <code>0</code> → <strong><code>255.255.240.0</code></strong>（第 3 段块长 = 256 − 240 = 16，第 4 段网络写 <code>.0</code>、广播写 <code>.255</code>）<br>• <strong><code>/13</code>：</strong><code>13 ÷ 8 = 1 余 5</code> → <code>255</code> + <code>11111000</code>（248）+ <code>0</code> + <code>0</code> → <strong><code>255.248.0.0</code></strong><br>• <strong>衍生考点：</strong><strong>主机位数</strong> = <code>32 − 前缀长度</code>；<strong>可用主机数</strong> = <code>2^主机位 − 2</code>（减去网络地址和广播地址）；<strong>子网数</strong> = <code>2^借位数</code>；<strong>网络地址</strong> = 主机位全 0，<strong>广播地址</strong> = 主机位全 1（均不可分配给主机）。'
+            text: '• <strong><code>/27</code>：</strong><code>27 ÷ 8 = 3 余 3</code> → <code>255.255.255</code> + <code>11100000</code>（128+64+32=224）→ <strong><code>255.255.255.224</code></strong><br>• <strong><code>/20</code>（课本 4-31）：</strong><code>20 ÷ 8 = 2 余 4</code> → <code>255.255</code> + <code>11110000</code>（128+64+32+16=240）+ <code>0</code> → <strong><code>255.255.240.0</code></strong><br>• <strong><code>/13</code>：</strong><code>13 ÷ 8 = 1 余 5</code> → <code>255</code> + <code>11111000</code>（248）+ <code>0</code> + <code>0</code> → <strong><code>255.248.0.0</code></strong>'
+          },
+          { type: 'heading', text: '3. 主机数、子网数与网络/广播地址保姆级算法（期末必考大题！）' },
+          { type: 'svg', title: '32 位掩码拆解：1 是网络位，后面剩下的 0 就是主机位', svg: SVG.subnetBits },
+          {
+            type: 'p',
+            text: '<strong>一句话秒懂：</strong>IPv4 永远只有 <strong>32 个二进制格子</strong>。子网掩码里，<strong>前面写 <code>1</code> 的格子 = 网络位</strong>（前缀长度，如 <code>/27</code> 就是前 27 个 <code>1</code>）；<strong>后面空出来写 <code>0</code> 的格子 = 主机位</strong>！所以 <strong>主机位数 = <code>32 − 前缀长度</code></strong>（<code>/27</code> 第 4 段是 <code>11100000</code>，末尾那 <strong>5 个 <code>0</code></strong> 就是 <code>32 − 27 = 5</code> 位主机位；<code>/20</code> 后面剩 <code>0000.00000000</code> 共 <strong>12 个 <code>0</code></strong>，就是 <code>32 − 20 = 12</code> 位主机位）。'
+          },
+          {
+            type: 'list',
+            items: [
+              '<strong>① 地址总数（这片网段一共有几个 IP）= <code>2^主机位</code>：</strong>主机位就是那几个 <code>0</code> 的格子，每个格子填 <code>0</code> 或 <code>1</code>（2 种选法），有 <code>n</code> 个 <code>0</code> 就能组合出 <code>2^n</code> 个地址。例：<code>/27</code> 剩 5 个 <code>0</code> → 从 <code>00000</code> 数到 <code>11111</code>，一共 <code>2^5 = 32</code> 个地址。',
+              '<strong>② 可用主机数（能分给电脑/手机的有几个）= <code>2^主机位 − 2</code>（最常考！）：</strong>为什么一定要<strong>减 2</strong>？因为 <code>00000</code> 到 <code>11111</code> 里<strong>一头一尾两个地址被系统征用</strong>，不能分给任何一台电脑：<br>· <strong>第一个地址（主机位全 <code>0</code>，即 <code>00000</code>）= 网络地址</strong>：代表「整个小区本身」（像“阳光小区”门牌，不是具体哪一家）；<br>· <strong>最后一个地址（主机位全 <code>1</code>，即 <code>11111</code>）= 广播地址</strong>：代表「小区大喇叭」（往这个地址发消息 = 给小区里每台电脑群发）；<br>· 所以真正能分给主机的只有中间 <code>00001</code> ~ <code>11110</code>（十进制就是 <code>起点+1</code> 到 <code>末尾−1</code>），共 <code>32 − 2 = 30</code> 个！',
+              '<strong>③ 子网数（大网切成了几个小网）= <code>2^借位数</code>：</strong>原本一个标准 C 类网是 <code>/24</code>（前 3 段全 <code>1</code>，第 4 段 8 个格子原本全是 <code>0</code>）。现在划成 <code>/27</code>，相当于从第 4 段最左边<strong>强行借走 <code>27 − 24 = 3</code> 个格子改成 <code>1</code></strong>（也就是 <code>÷8</code> 算出的余数 3）。这 3 个格子能填 <code>000、001、010、011、100、101、110、111</code> 共 <strong><code>2^3 = 8</code> 种组合</strong>，每种组合就是一个独立的小子网！刚好 <code>8 个子网 × 每个 32 个地址 = 256</code>（把第 4 段切得严丝合缝）。',
+              '<strong>④ 块长切块法（免算二进制，10 秒锁定网络地址 &amp; 广播地址）：</strong><br>· <strong>什么是「变化段」和「变化段掩码值」？</strong>看掩码的 4 段数字：<strong>既不是 <code>255</code> 也不是 <code>0</code> 的那一段</strong>就是变化段（也就是前面 <code>÷8</code> 算出的余数段）！例：<code>255.255.255.<strong>224</strong></code> 变化段是第 4 段（掩码值 <code>224</code>）；<code>255.255.<strong>240</strong>.0</code> 变化段是第 3 段（掩码值 <code>240</code>）。<br>· <strong>其他段怎么填？无脑照抄！</strong>掩码为 <code>255</code> 的段<strong>原样照抄原 IP</strong>；变化段后面掩码为 <code>0</code> 的段，网络地址填 <strong><code>.0</code></strong>、广播地址填 <strong><code>.255</code></strong>。<br>· <strong>「块长」怎么切？不用先算几块！</strong>块长 = <code>256 − 变化段掩码值</code>（256 是 0~255 的总个数），它就是<strong>每一刀切多宽</strong>。从 <code>0</code> 开始每次 <strong>+ 块长</strong> 等宽切吐司，上一块末尾 = 下一块起点 − 1（切完刚好就是前面 <code>2^借位数</code> 个子网！）。例 <code>/27</code> 块长 = <code>256 − 224 = 32</code>：切出 <code>0~31</code>、<code>32~63</code>、<code>64~95</code>、<strong><code>96~127</code></strong>…共 8 块。<br>· <strong>考场 3 秒偷懒法：</strong>不用从 0 往下写，直接找<strong>不超过该段 IP 的最大「块长倍数」</strong>当起点，末尾 = <code>起点 + 块长 − 1</code>！例：<code>109</code> 找 32 的倍数 → <code>32×3 = 96</code>（32×4=128 超了）→ 立刻锁定 <strong><code>96 ~ 127</code></strong>（起点 <code>96</code> = 网络地址，末尾 <code>127</code> = 广播地址）！'
+            ]
+          },
+          {
+            type: 'table',
+            headers: ['常考 2 的次方（考前 10 秒背熟）', '结果', '对应前缀（32 − n）', '可用主机数（减 2）'],
+            rows: [
+              ['<code>2^1</code> / <code>2^2</code> / <code>2^3</code>', '<strong>2 / 4 / 8</strong>', '/31 · /30 · /29', '0 / 2 / 6'],
+              ['<code>2^4</code> / <code>2^5</code> / <code>2^6</code>', '<strong>16 / 32 / 64</strong>', '/28 · /27 · /26', '14 / 30 / 62'],
+              ['<code>2^7</code> / <code>2^8</code>', '<strong>128 / 256</strong>', '/25 · /24', '126 / 254'],
+              ['<code>2^12</code>（课本 4-31 必用！）', '<strong>4096</strong>', '/20（主 12 位）', '<strong>4094</strong>']
+            ]
+          },
+          {
+            type: 'callout', style: 'exam',
+            title: '✍️ 两道期末原题手把手演练（照着 4 步写直接满分！）',
+            text: '<strong>【原题 1 · 讲义原例（末段切割）】</strong>已知 IP <code>192.168.7.109</code>，掩码 <code>255.255.255.224</code>，求网络地址、广播地址、地址总数与有效主机范围：<br>① <strong>定前缀 &amp; 主机位</strong>：<code>224</code> 查表余 3 → 前缀 <code>/27</code>，主机位 = <code>32 − 27 = 5</code> 位。<br>② <strong>算地址数</strong>：地址总数 = <code>2^5 = 32</code> 个；可用主机数 = <code>32 − 2 = 30</code> 个。<br>③ <strong>块长切块找落点</strong>：第 4 段块长 = <code>256 − 224 = 32</code>，依次切出 <code>0~31</code>、<code>32~63</code>、<code>64~95</code>、<strong><code>96~127</code></strong> → <code>109</code> 正好落在 <strong>96~127</strong>！<br>④ <strong>直接抄答案</strong>：网络地址 <code>192.168.7.96/27</code>；广播地址 <code>192.168.7.127</code>；有效主机 <code>192.168.7.97</code> ~ <code>192.168.7.126</code>。<br><br><strong>【原题 2 · 课本 4-31（跨段切割 /20）】</strong>已知 <code>140.120.84.24/20</code>：<br>① <strong>算掩码 &amp; 主机位</strong>：<code>20 ÷ 8 = 2 余 4</code> → 掩码 <code>255.255.240.0</code>；主机位 = <code>32 − 20 = 12</code> 位。<br>② <strong>算地址数</strong>：地址总数 = <code>2^12 = 4096</code> 个；可用主机数 = <code>4096 − 2 = 4094</code> 个。<br>③ <strong>第 3 段切块 + 第 4 段补头尾</strong>：第 3 段块长 = <code>256 − 240 = 16</code>（<code>0~15</code>…<strong><code>80~95</code></strong>），<code>84</code> 落在 <strong>80~95</strong>；第 4 段全是主机位，网络地址全 0 填 <code>.0</code>，广播地址全 1 填 <code>.255</code>！<br>④ <strong>直接抄答案</strong>：网络地址 <code>140.120.80.0/20</code>；广播地址 <code>140.120.95.255</code>；有效主机 <code>140.120.80.1</code> ~ <code>140.120.95.254</code>！'
           },
           {
             type: 'callout', style: 'trap',
@@ -588,25 +655,59 @@
               ['<code>FF02::1</code>', '<strong>链路范围的所有节点组播地址</strong>', 'FF 开头=组播，02=本链路，1=所有节点']
             ]
           },
-          { type: 'heading', text: '3. 路由器如何转发：最长前缀匹配 + TTL' },
+          { type: 'heading', text: '4. 路由器如何转发：最长前缀匹配 + TTL（选填/判断高频）' },
+          {
+            type: 'p',
+            text: '这一节<strong>不考复杂计算大题</strong>，但<strong>选择、填空、判断几乎必考</strong>。把路由器想成<strong>快递分拣中心</strong>：包裹（IP 数据包）送进来，路由器只看收件地址（<strong>目的 IP</strong>），查自己的分拣表（<strong>路由表</strong>），决定往哪个出口发。'
+          },
           {
             type: 'list',
             items: [
-              '<strong>路由器的核心职责：</strong>互联不同网络；根据数据包里的<strong>目的 IP 地址</strong>查路由表；<strong>隔离二层广播</strong>（所以不同网段不会互相广播风暴）。',
-              '<strong>{{最长前缀匹配}}原则：</strong>如果路由表里有好几条都能匹配目的 IP，选那个<strong>前缀长度（/后面的数字）最长、最精确</strong>的那一条！（就像寄快递，“北京市海淀区中关村大街1号”比“北京市”更精确，优先按最具体的走）。',
-              '<strong>{{TTL}}（生存时间）：</strong>IPv4 数据包每经过一台路由器，<strong>TTL 减 1</strong>；减到 <strong>0</strong> 时路由器直接<strong>丢弃</strong>该包，防止数据包在错误路由里死循环兜圈子。'
+              '<strong>① 路由器 3 大职责（对比交换机防混！）：</strong>工作在<strong>网络层（第 3 层）</strong>，负责① 互联不同网段；② 根据<strong>目的 IP 地址</strong>查路由表选路转发；③ <strong>隔离二层广播</strong>（交换机只隔离冲突域、<em>不</em>隔离广播；路由器<strong>冲突域、广播域全隔离</strong>，广播包撞到路由器直接挡住！）。',
+              '<strong>② 什么是「{{最长前缀匹配}}」？（2 步秒做选择题）：</strong><br>· <strong>第 1 步（先筛选：谁能把目的 IP 包进去）</strong>：看路由表里哪些网段能匹配上目的 IP（用前面学的块长法一眼就能看出来），包不进去的直接淘汰。<br>· <strong>第 2 步（再比长度：选 <code>/</code> 后数字最大的）</strong>：如果好几条都能包住，选<strong>前缀长度（<code>/</code> 后面的数字）最长、范围最精确</strong>的那一条！（就像寄快递，“北京市海淀区中关村大街 1 号”比“北京市”更具体，优先按最具体的发；<code>0.0.0.0/0</code> 长度是 0，叫<strong>默认路由</strong>，所有具体路由都配不上时最后兜底走它）。',
+              '<strong>③ 什么是「{{TTL}}（生存时间）」？</strong>数据包一出生身上就带一个倒计时数字（比如 <code>TTL = 64</code>）。<strong>每经过一台路由器，TTL 就减 1</strong>（64 → 63 → 62…）；一旦减到 <strong>0</strong>，路由器立刻<strong>丢弃该数据包</strong>（并可发 ICMP 超时报告），防止配置出错时包裹在几个路由器之间无限兜圈子死循环！<em>（注意：经过二层交换机不减 TTL，只有过路由器才减 1。）</em>'
             ]
           },
-          { type: 'heading', text: '4. 动态路由双雄：RIP vs OSPF' },
           {
             type: 'table',
-            headers: ['对比项', '{{RIP}}（路由信息协议）', '{{OSPF}}（开放最短路径优先）'],
+            headers: ['路由表目的网络', '覆盖范围（能不能包住 192.168.1.100？）', '前缀长度', '选路结果'],
             rows: [
-              ['算法类型', '<strong>距离矢量</strong>路由协议', '<strong>链路状态</strong>路由协议'],
-              ['选路标准', '按<strong>跳数</strong>（经过的路由器个数）', '按链路代价（带宽等综合计算最短路径）'],
-              ['规模与特殊规则', '<strong>1–15 跳可达，16 跳不可达</strong>（适合小网）', '支持多区域划分，<strong>Area 0 为骨干区域</strong>（适合大网）'],
-              ['传输封装与交换', '用 UDP 520 端口，每 30 秒只和<strong>邻居</strong>交换整张路由表', '直接封装在 IP 中，向全网<strong>洪泛</strong>链路状态']
+              ['<code>0.0.0.0/0</code>（默认路由）', '匹配所有 IP（兜底）', '0 位', '能匹配，但最短'],
+              ['<code>192.168.0.0/16</code>', '<code>192.168.*.*</code> → ✅ 包得住', '16 位', '能匹配'],
+              ['<code>192.168.1.0/24</code>', '<code>192.168.1.0~255</code> → ✅ 包得住', '24 位', '能匹配'],
+              ['<code>192.168.1.64/26</code>', '块长 64：<code>.64 ~ .127</code> → ✅ 包得住 100！', '<strong>26 位（最长）</strong>', '<strong>🏆 最终走这条！</strong>'],
+              ['<code>192.168.1.128/26</code>', '块长 64：<code>.128 ~ .191</code> → ❌ 包不住 100', '26 位', '直接淘汰']
             ]
+          },
+          { type: 'heading', text: '5. 动态路由双雄：RIP vs OSPF（选填对比 + RIP 填表大题）' },
+          {
+            type: 'p',
+            text: '一句话看懂两者的核心区别：<strong>{{RIP}} 像「问路人」</strong>——不知道全城地图，只问身边邻居「过几个路口」，挑<strong>跳数最少</strong>的路走（哪怕是烂泥小路）；<strong>{{OSPF}} 像「高德导航」</strong>——全网洪泛拼出完整路况地图，自己算<strong>总代价（带宽耗时）最小</strong>的高速路！点下面按钮切换对比实时动画：'
+          },
+          { type: 'interactive', widgetId: 'ripOspfWidget' },
+          {
+            type: 'list',
+            items: [
+              '<strong>{{RIP}} 必背 4 个关键词：</strong>① <strong>距离矢量</strong>协议（只存「目标网段、跳数、下一跳」）；② 选路只看<strong>跳数</strong>（经过几个路由器），<strong>1–15 跳可达，16 跳 = 不可达</strong>（所以只适合小型网络）；③ 封装在 <strong>UDP 520</strong> 端口，每 <strong>30 秒</strong>只向<strong>直连邻居</strong>发送自己的<strong>整张路由表</strong>；④ 收到邻居路由表更新时，牢记期末 10 分大题口诀：<strong>先全部跳数 +1 → 原本没有直接加，同一邻居必覆盖，不同邻居更短才换！</strong>',
+              '<strong>{{OSPF}} 必背 4 个关键词：</strong>① <strong>链路状态</strong>协议（不传整张表，只传「我和谁相连、带宽代价多大」）；② 向<strong>全网洪泛</strong>同步，大家各自用 <strong>Dijkstra 算法</strong>算最短路径，按<strong>链路代价（带宽越大代价越小）</strong>选路，没有 15 跳限制；③ <strong>直接封装在 IP 数据报中</strong>（不走 UDP/TCP！）；④ 支持大网分区域管理，<strong>Area 0（主干/骨干区域）</strong>连接所有其他区域，适合中大型网络。'
+            ]
+          },
+          {
+            type: 'table',
+            headers: ['对比项（选填高频）', '{{RIP}}（路由信息协议）', '{{OSPF}}（开放最短路径优先）'],
+            rows: [
+              ['生活类比', '<strong>问路人</strong>（只听邻居转述）', '<strong>高德导航</strong>（全网高清地图）'],
+              ['算法类型', '<strong>距离矢量</strong>路由协议', '<strong>链路状态</strong>路由协议（Dijkstra）'],
+              ['选路标准', '只看<strong>跳数</strong>（忽略带宽快慢）', '看<strong>链路代价</strong>（优先选大带宽高速路）'],
+              ['规模与区域', '<strong>1–15 跳可达，16 跳不可达</strong>（小网）', '无 15 跳限制，支持多区域（<strong>Area 0 为骨干区域</strong>，大网）'],
+              ['交换内容与方式', '每 30 秒只和<strong>邻居</strong>交换<strong>整张路由表</strong>', '链路变化时向<strong>全网洪泛</strong>链路状态（LSA）'],
+              ['封装协议', '封装在 <strong>UDP（端口 520）</strong>', '<strong>直接封装在 IP 中</strong>（无 UDP/TCP）']
+            ]
+          },
+          {
+            type: 'callout', style: 'exam',
+            title: '🎯 考场怎么考这两块？',
+            text: '• <strong>选择 / 填空 / 判断：</strong>死磕上面对比表——常考「RIP 16 跳不可达」「RIP 用 UDP、OSPF 直接封装在 IP」「OSPF Area 0 为骨干区域」「RIP 距离矢量 vs OSPF 链路状态」。<br>• <strong>期末 10 分计算大题（课本 4-37 / 4-38）：</strong>必考 <strong>RIP 路由表更新填表</strong>！看完本讲直接去底部「🧮 计算 → ③ RIP 填表」刷一遍原题就能稳拿满分。'
           }
         ]
       },
@@ -729,11 +830,19 @@
       },
       {
         id: 'l7',
-        title: '第 7 讲：网络安全、加密签名与华为基础命令',
-        summary: 'AES 对称加密 vs 非对称公私钥、数字签名、HTTPS 流程、防火墙（简答#5）、DoS（简答#6）、华为 4 条必考命令',
+        title: '第 7 讲：网络安全、加密签名、防护技术与华为命令',
+        summary: '逻辑安全五属性、流量分析 vs 主动攻击、AES/RSA/ECC 与信息隐藏、身份认证与数字签名、五代防火墙/VPN/IDS、DoS、系统加固与华为命令',
         scoreHint: '选填 + 2道简答',
         blocks: [
-          { type: 'heading', text: '1. 加密、数字签名与 HTTPS 组合拳' },
+          { type: 'heading', text: '1. 网络安全五属性与攻击分类（第 7 章 PPT 基础考点）' },
+          {
+            type: 'list',
+            items: [
+              '<strong>网络安全两大方面：</strong><strong>物理安全</strong>（机房设备与硬件免遭破坏、丢失）+ <strong>逻辑安全</strong>（信息本身的 <strong>5 大核心属性</strong>）：<br>· <strong>保密性</strong>：防止数据被非法截取或未经授权浏览；<br>· <strong>完整性</strong>：保证传输、接收或存储的数据完整且未被篡改；<br>· <strong>可用性</strong>：遭遇故障、灾害或攻击时系统仍能正常运行；<br>· <strong>可控性</strong>：可对信息及处理过程实施合法监控与检测；<br>· <strong>不可否认性</strong>：通信一方事后无法抵赖本次信息行为。',
+              '<strong>人为攻击两大类：</strong><br>· <strong>流量分析（截取）</strong>：<em>非显式、难检测</em>，只偷看分析通信内容、身份和地址，<strong>不直接干扰通信过程</strong>；<br>· <strong>主动攻击</strong>（更直接）：常见三种——① <strong>篡改</strong>（中断、更改或伪造报文，又称「更改报文流」）；② <strong>恶意程序（计算机病毒）</strong>（可自我复制，具传播性、隐蔽性、感染性、潜伏性、可激发性、破坏性）；③ <strong>拒绝服务（{{DoS}}）</strong>。'
+            ]
+          },
+          { type: 'heading', text: '2. 加密、信息隐藏、身份认证、数字签名与 HTTPS' },
           { type: 'svg', title: '对称加密 / 非对称加密 / 数字签名 / HTTPS 全景图', svg: SVG.httpsCrypto },
           {
             type: 'callout',
@@ -741,15 +850,39 @@
             title: '⚠️ 公钥私钥用途极易考反！记住两句口诀',
             text: '• <strong>保密通信（加密）</strong>：用<strong>接收方的公钥</strong>加密 → 只有接收方的<strong>私钥</strong>能解开（寄进上锁邮箱，只有房主有钥匙）。<br>• <strong>证明身份（{{数字签名}}）</strong>：用<strong>签名者的私钥</strong>签名 → 大家用签名者的<strong>公钥</strong>验证（盖私人印章，全天下都能验真假，但别人伪造不了你的印章）！'
           },
-          { type: 'heading', text: '2. 必考简答 #5 & #6：防火墙与拒绝服务（DoS）' },
           {
             type: 'list',
             items: [
-              '<strong>{{防火墙}}原理与功能：</strong>部署在网络或安全区域边界，检查经过的流量，按<strong>源/目的地址、端口、协议或连接状态</strong>匹配规则，允许或阻断流量。三大功能：<strong>访问控制、隔离安全区域、记录流量/安全事件供审计</strong>。',
-              '<strong>拒绝服务（{{DoS}}）：</strong>核心是破坏服务的<strong>可用性</strong>！通过制造异常负载耗尽服务器的<strong>带宽、CPU、内存或连接资源</strong>，导致正常用户访问变慢、失败甚至中断。'
+              '<strong>信息加密系统 4 要素：</strong><strong>明文</strong>、<strong>密文</strong>、<strong>加密/解密算法</strong>、<strong>加密/解密密钥</strong>。按加解密密钥是否相同分为<strong>{{对称加密}}</strong>（如 {{AES}}：计算快、适合大量数据，但<strong>密钥分发和管理困难、缺乏签名功能</strong>）与<strong>{{非对称加密}}</strong>（公私钥成对）。',
+              '<strong>两大非对称算法对比（PPT 专页）：</strong><strong>{{RSA}}</strong>（基于<strong>大整数因子分解</strong>难题，历史最久、最主流，用于 HTTPS/SSH/数字签名） vs <strong>{{ECC}}</strong>（椭圆曲线加密，基于<strong>椭圆曲线离散对数</strong>问题，同等安全强度下<strong>密钥更短、速度更快、省电省资源</strong>，适合移动端与物联网）。',
+              '<strong>{{信息隐藏}}（防攻击者发现与销毁）：</strong>两大分支——① <strong>隐写术</strong>：把秘密藏在图像/音视频中，最常见图像 <strong>LSB（最低有效位）替换</strong>（改像素 RGB 最低 1 位，肉眼无法分辨）；② <strong>数字水印</strong>：把版权/作者 ID 嵌入数据频域或空间域保护版权。',
+              '<strong>{{身份认证}} 3 大维度（混合两项 = 双因素认证）：</strong>① <strong>基于秘密</strong>（知道什么：密码/口令）；② <strong>基于信任物体</strong>（拥有什么：U盾/手机验证码）；③ <strong>基于生物特征</strong>（你是什么：指纹/人脸）。',
+              '<strong>{{数字签名}}（单向 Hash 摘要 + 非对称密钥）完整流程：</strong><br>· <strong>发送端签名</strong>：原文用<strong>单向 Hash 函数</strong>算报文摘要 → 用<strong>发送方私钥</strong>加密摘要 → <strong>原文 + 加密摘要</strong>一起发；<br>· <strong>接收端验证</strong>：对原文重新算 Hash 摘要 + 用<strong>发送方公钥</strong>解密摘要密文 → <strong>比对两份摘要</strong>，一致则证明未篡改且发送方不可抵赖！'
             ]
           },
-          { type: 'heading', text: '3. 华为网络设备 4 条必考基础命令（选填送分！）' },
+          { type: 'heading', text: '3. 防火墙（简答 #5）、VPN / IDS、DoS（简答 #6）与系统加固' },
+          {
+            type: 'list',
+            items: [
+              '<strong>{{防火墙}}原理与功能（简答 #5）：</strong>部署在网络或安全区域边界，检查经过的流量，按<strong>源/目的地址、端口、协议或连接状态</strong>匹配规则，允许或阻断流量。三大功能：<strong>访问控制、隔离安全区域、记录流量/安全事件供审计</strong>。按形态分<strong>硬件防火墙</strong>和<strong>软件防火墙</strong>。',
+              '<strong>{{VPN}}（虚拟专用网）：</strong>在<strong>公用网络</strong>上建立传输数据的<strong>逻辑链路</strong>（没有传统专网端到端的物理链路），实现低成本安全互联。',
+              '<strong>{{IDS}}（入侵检测系统）：</strong>从关键点收集分析信息判断违规或攻击迹象。工作 3 步：<strong>数据收集 → 数据分析 → 结果处理（告警响应）</strong>；主要方法：模式匹配、统计分析、神经网络、机器学习。',
+              '<strong>拒绝服务（{{DoS}}，简答 #6）：</strong>核心是破坏服务的<strong>可用性</strong>！通过制造异常负载耗尽服务器的<strong>带宽、CPU、内存或连接资源</strong>，导致正常用户访问变慢、失败甚至中断。',
+              '<strong>操作系统安全加固 6 要点（PPT 7.3）：</strong>① 配置账户密码策略（启用复杂度、最小长度 ≥ 8 位、最长使用期限 30 天）；② 磁盘分区用支持加密与权限管理的 <strong>NTFS</strong>（优于 FAT32）；③ 默认禁用 <strong>Guest 来宾账户</strong>（或策略中拒绝其从网络访问）；④ 重命名默认管理员 <strong>Administrator</strong>；⑤ 开启防火墙；⑥ 关闭非必要端口并开启杀毒软件。'
+            ]
+          },
+          {
+            type: 'table',
+            headers: ['防火墙类型（代次）', 'OSI 层级', '工作原理与核心特点', '优缺点 / 定位'],
+            rows: [
+              ['<strong>包过滤防火墙</strong>（第一代）', '网络层 L3 / 传输层 L4', '只查包头（源/目的 IP、端口、协议），不查内容与状态', '速度极快、透明便宜；安全性低，不支持应用层协议'],
+              ['<strong>电路级网关</strong>（第二代）', '会话层 L5', '仅监控 TCP/UDP 连接握手合法性，提供<strong>代理服务器</strong>', '性能较好；不检查应用层数据内容'],
+              ['<strong>应用级网关</strong>（第二代）', '应用层 L7', '作为代理终止连接，深度检查 HTTP/FTP 等应用内容', '传统中安全性最高；性能开销大、缺乏透明性'],
+              ['<strong>状态检测防火墙</strong>（第三代）', 'L3 – L7', '结合包过滤速度与<strong>连接状态追踪</strong>动态放行', '<strong>现代传统主流</strong>，兼顾高效与安全'],
+              ['<strong>下一代防火墙 NGFW</strong>', 'L2 – L7', '整合状态检测、应用识别、IPS、深度包检测（DPI）', '功能最强、按应用精细控制；成本高、管理复杂']
+            ]
+          },
+          { type: 'heading', text: '4. 华为网络设备 4 条必考基础命令（选填送分！）' },
           {
             type: 'text',
             text: '华为路由器/交换机的命令行有不同的“视图”（就像进不同房间干不同事）：尖括号 <code>&lt;Huawei&gt;</code> 是<strong>用户视图</strong>（只能查看/保存），方括号 <code>[Huawei]</code> 是<strong>系统视图</strong>（可以改配置）。'

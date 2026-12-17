@@ -557,6 +557,60 @@
       related: ['防火墙']
     },
     {
+      term: 'RSA',
+      en: 'Rivest-Shamir-Adleman（主流非对称加密算法）',
+      category: '第7章·安全与命令',
+      plain: '历史最悠久、应用最广泛的非对称加密算法，安全性基于「大整数因子分解」数学难题。',
+      analogy: '把两个超大质数乘在一起很容易，但只给乘积让人反推原来的两个质数几乎不可能。',
+      exam: '第 7 章 PPT 重点：广泛用于安全传输、数字签名与密钥交换（HTTPS/TLS、SSH），常与 ECC 对比考选择。',
+      related: ['ECC', '非对称加密', '数字签名']
+    },
+    {
+      term: 'ECC',
+      en: 'Elliptic Curve Cryptography（椭圆曲线加密）',
+      category: '第7章·安全与命令',
+      plain: '基于椭圆曲线离散对数问题的非对称加密算法，用更短的密钥就能达到与 RSA 同等的安全等级。',
+      analogy: '同样防盗等级的门锁，RSA 钥匙很长很重，ECC 钥匙小巧轻便、开锁更快更省电。',
+      exam: '核心优势：密钥更短、计算更快、占用资源少，非常适合移动端和物联网（IoT）设备。',
+      related: ['RSA', '非对称加密']
+    },
+    {
+      term: '信息隐藏',
+      en: 'Information Hiding（隐写术与数字水印）',
+      category: '第7章·安全与命令',
+      plain: '把秘密信息藏在看似普通的图像、音频或视频载体里，让攻击者根本察觉不到秘密的存在。',
+      analogy: '加密是把信装进铁箱上锁（别人知道里面有宝贝但打不开），信息隐藏是用隐形墨水写在普通明信片背面（别人根本不知道有秘密）。',
+      exam: '两大分支：隐写术（如图像 LSB 最低有效位替换，肉眼难辨）与数字水印（版权保护）。',
+      related: ['对称加密', '非对称加密']
+    },
+    {
+      term: '身份认证',
+      en: 'Identity Authentication',
+      category: '第7章·安全与命令',
+      plain: '在网络中确认“正在操作这个数字身份的人，确实是本人而不是冒充者”的技术。',
+      analogy: '银行取钱既要刷卡（信任物体）又要输密码（秘密），这就是混合两项的「双因素认证」。',
+      exam: '三大验证途径：基于秘密（密码）、基于信任物体（手机/U盾）、基于生物特征（指纹/人脸）。',
+      related: ['数字签名', 'HTTPS']
+    },
+    {
+      term: 'VPN',
+      en: 'Virtual Private Network（虚拟专用网）',
+      category: '第7章·安全与命令',
+      plain: '在公用互联网上建立加密逻辑隧道，让两地设备像连在一条专属私有网络里一样安全通信。',
+      analogy: '在公共高速公路上搭一条只有公司员工才能进出的加密防弹专车通道，不用自己花巨资单独修路。',
+      exam: '关键词：基于「公用网络」建立「逻辑链路」，没有传统专网端到端的物理链路。',
+      related: ['防火墙', 'IDS']
+    },
+    {
+      term: 'IDS',
+      en: 'Intrusion Detection System（入侵检测系统）',
+      category: '第7章·安全与命令',
+      plain: '在网络或系统关键节点实时监测分析流量与日志，一旦发现违规行为或黑客攻击迹象立刻告警。',
+      analogy: '防火墙是小区大门的保安，IDS 就是装在小区各处的 24 小时智能监控摄像头，发现翻墙可疑人员立刻拉响警报。',
+      exam: '工作三步：数据收集 → 数据分析 → 结果处理；常用方法：模式匹配、统计分析、神经网络、机器学习。',
+      related: ['防火墙', 'VPN', 'DoS']
+    },
+    {
       term: 'C/S',
       en: 'Client/Server（客户端/服务器模式）',
       category: '第6章·网络应用',
@@ -618,6 +672,33 @@
       analogy: '就像排版设计稿，规定哪里是标题、哪里是图片、点哪行蓝字能跳到下一个网页。',
       exam: '万维网四大基础对应：URL 标识文档、HTTP 传送超链、HTML 显示页面、搜索引擎查找信息。',
       related: ['URL', 'HTTP']
+    },
+    {
+      term: 'OSI',
+      en: 'Open Systems Interconnection（开放系统互连参考模型）',
+      category: '第1章·基础',
+      plain: '由国际标准化组织（ISO）制定的 7 层网络体系结构参考模型，自下而上为物理、数据链路、网络、传输、会话、表示、应用层。',
+      analogy: '就像一套最完整的 7 级国际邮局分工标准，学习时常用五层模型（把会话层和表示层合并进应用层）。',
+      exam: '参考题送分：OSI 共 7 层，由 ISO（国际标准化组织）制定！',
+      related: ['网络协议', '分组交换']
+    },
+    {
+      term: 'SMTP',
+      en: 'Simple Mail Transfer Protocol（简单邮件传输协议）',
+      category: '第6章·网络应用',
+      plain: '电子邮件系统中专门负责「发送邮件」的应用层协议（底层用 TCP）。',
+      analogy: '发快递填寄件单把信投出去靠 SMTP，去快递柜把信取回家靠 POP3/IMAP。',
+      exam: '参考题必记：发送邮件用 SMTP；合法邮箱格式必须是「用户名@完整域名」（如 student@school.edu.cn）。',
+      related: ['TCP', 'HTTP']
+    },
+    {
+      term: 'LAN',
+      en: 'Local Area Network（局域网）',
+      category: '第1章·基础',
+      plain: '覆盖较小地理范围（如一栋教学楼、一个公司或一所学校校园内部）的计算机网络，传输速率高、延迟低。',
+      analogy: '学校校园网、家里 Wi-Fi 都是局域网（LAN）；覆盖整座城市叫城域网（MAN），跨省跨国叫广域网（WAN）。',
+      exam: '参考题送分：某学校校园内部计算机组成的网络属于局域网（LAN）。',
+      related: ['交换机', '路由器']
     }
   ];
 
@@ -993,6 +1074,372 @@
       options: ['HTTP 与 DNS；仅需通过身份验证', 'DNS 与 HTML；仅需配置默认文档', 'HTML 与 URL；关闭防火墙即可', 'URL 与 HTML；FTP 身份验证和 FTP 授权规则'],
       answer: 3,
       explain: '万维网四件套：URL 标识文档、HTTP 传送超链、HTML 显示页面、搜索引擎查信息；非匿名访问 FTP 须同时通过身份验证与授权规则。'
+    },
+    {
+      id: 'q54', tag: '第7章·安全与命令',
+      question: '网络安全的逻辑安全包含五大属性，其中「防止通信一方事后抵赖本次交换曾经发生」对应的是（ ），而「攻击者只偷看分析通信内容、不直接干扰通信过程」属于（ ）。',
+      options: ['不可否认性；流量分析（截取）', '可控性；主动攻击中的篡改', '完整性；拒绝服务攻击', '保密性；恶意程序攻击'],
+      answer: 0,
+      explain: '第 7 章 PPT 考点：逻辑安全五属性为保密性、完整性、可用性、可控性、<strong>不可否认性</strong>；<strong>流量分析（截取）</strong>是非显式被动监听，不直接干扰通信过程。'
+    },
+    {
+      id: 'q55', tag: '第7章·安全与命令',
+      question: '关于主流非对称加密算法 {{RSA}} 与 {{ECC}} 以及{{信息隐藏}}技术，下列说法错误的是（ ）。',
+      options: [
+        'RSA 基于大整数因子分解难题，广泛用于 HTTPS/TLS、SSH 与数字签名',
+        'ECC 基于椭圆曲线离散对数问题，同等安全等级下密钥更短、计算更快，适合移动与物联网设备',
+        '信息隐藏包含隐写术（如图像 LSB 最低有效位替换）和数字水印两大分支',
+        '对称加密虽然密钥分发困难，但天生具备完善的数字签名功能'
+      ],
+      answer: 3,
+      explain: '对称加密的三大缺点：密钥分发困难、密钥数量几何级增长难管理、<strong>缺乏签名功能</strong>！数字签名需借助非对称密码（私钥签名、公钥验证）。'
+    },
+    {
+      id: 'q56', tag: '第7章·安全与命令',
+      question: '在{{数字签名}}与验证过程中，发送端和接收端分别如何配合单向 Hash 函数与非对称密钥？（ ）',
+      options: [
+        '发送端用公钥加密全文；接收端用私钥解密全文',
+        '发送端用 Hash 生成报文摘要并用发送方私钥加密摘要；接收端对原文重算 Hash，并用发送方公钥解密摘要密文进行比对',
+        '发送端用对称密钥加密摘要；接收端用同一对称密钥比对',
+        '发送端用接收方私钥加密摘要；接收端用发送方私钥解密比对'
+      ],
+      answer: 1,
+      explain: 'PPT 7.2.2 完整流程：发送端「原文 → Hash 摘要 → <strong>发送方私钥</strong>加密摘要 → 连同原文发出」；接收端「原文重算 Hash + <strong>发送方公钥</strong>解密摘要密文 → 两份比对一致即未被篡改」。'
+    },
+    {
+      id: 'q57', tag: '第7章·安全与命令',
+      question: '关于各代{{防火墙}}的工作层级与特点，下列对应关系完全正确的是（ ）。',
+      options: [
+        '包过滤防火墙工作在应用层，安全性最高但速度最慢',
+        '应用级网关工作在网络层，只看 IP 和端口号',
+        '包过滤工作在 L3/L4、电路级网关工作在 L5 会话层、应用级网关工作在 L7 应用层，现代传统主流是第三代状态检测防火墙',
+        '状态检测防火墙属于第一代防火墙，不能跟踪连接状态'
+      ],
+      answer: 2,
+      explain: '牢记第 7 章 PPT 防火墙代次表：第一代包过滤（L3/L4，快但安全低）→ 第二代电路级（L5 会话层）& 应用级（L7 应用层，最安全但开销大）→ 第三代<strong>状态检测防火墙</strong>（L3–L7，现代传统主流）→ 下一代 NGFW。'
+    },
+    {
+      id: 'q58', tag: '第7章·安全与命令',
+      question: '关于 {{VPN}}、{{IDS}} 及 Windows 系统安全加固，下列说法正确的是（ ）。',
+      options: [
+        'VPN 在任意两节点间必须铺设独立的端到端物理专线',
+        'IDS 工作三步为「数据收集 → 数据分析 → 结果处理」；磁盘选 NTFS 比 FAT32 更安全，且应默认禁用 Guest 并重命名 Administrator',
+        'FAT32 比 NTFS 支持更强的加密与权限管理，适合高安全系统',
+        '为方便访问应默认启用 Guest 来宾账户并允许其从网络登录'
+      ],
+      answer: 1,
+      explain: 'VPN 基于<strong>公用网络建立逻辑链路</strong>（无物理专线）；IDS 三步为数据收集→数据分析→结果处理；系统加固应选 <strong>NTFS</strong>、禁用/限制 Guest 并重命名默认管理员 Administrator。'
+    },
+    // ================= 官方《计算机网络及应用》参考题（40 道单选） =================
+    {
+      id: 'ref01', tag: '官方参考题',
+      question: '【参考题 1】在计算机网络中，数据传输延迟的主要组成部分不包括（ ）。',
+      options: ['加密延迟', '排队延迟', '传播延迟', '传输延迟'],
+      answer: 0,
+      explain: '计算机网络四大时延为：发送（传输）时延、传播时延、处理时延、排队时延，<strong>不包括加密延迟</strong>。'
+    },
+    {
+      id: 'ref02', tag: '官方参考题',
+      question: '【参考题 2】回退 N 帧协议（{{GBN}}）使用 3 位帧序号时，发送窗口最大为（ ）。',
+      options: ['7', '3', '4', '8'],
+      answer: 0,
+      explain: 'GBN 发送窗口上限 = <code>2^k − 1</code>，本题 k = 3 → <code>2^3 − 1 = 8 − 1 = 7</code>。'
+    },
+    {
+      id: 'ref03', tag: '官方参考题',
+      question: '【参考题 3】用于{{数字签名}}的非对称密码体制中，验证签名通常使用（ ）。',
+      options: ['接收者私钥', '签名者私钥', '对称会话密钥', '签名者公钥'],
+      answer: 3,
+      explain: '数字签名铁律：<strong>签名者私钥签名，签名者公钥验证</strong>！'
+    },
+    {
+      id: 'ref04', tag: '官方参考题',
+      question: '【参考题 4】数据链路层在相邻节点之间传输数据时，使用的数据单位是（ ）。',
+      options: ['比特', '进程', '帧', '报文段'],
+      answer: 2,
+      explain: '五层数据单位：物理层=比特、<strong>数据链路层=帧</strong>、网络层=IP分组/数据报、传输层=报文段。'
+    },
+    {
+      id: 'ref05', tag: '官方参考题',
+      question: '【参考题 5】{{ARP}} 解析 IPv4 地址时，其请求报文在本地以太网一般采用（ ）。',
+      options: ['仅单播', 'TCP连接', '任播', '广播'],
+      answer: 3,
+      explain: '以太网上 ARP 请求通常<strong>广播</strong>（群里喊话找人），ARP 应答通常<strong>单播</strong>（私聊回复）。'
+    },
+    {
+      id: 'ref06', tag: '官方参考题',
+      question: '【参考题 6】关于{{对称加密}}和{{非对称加密}}，下列说法正确的是（ ）。',
+      options: [
+        'HTTPS 协议仅使用非对称加密，不使用对称加密',
+        '对称加密使用一对密钥（公钥和私钥），而非对称加密只使用一个密钥',
+        '非对称加密无法用于数字签名',
+        '对称加密的加密速度通常比非对称加密快，适合加密大量数据'
+      ],
+      answer: 3,
+      explain: 'A 错（HTTPS 先非对称认证协商密钥，再用对称加密应用数据）；B 说反了；C 错（非对称正是数字签名核心）；<strong>D 正确</strong>。'
+    },
+    {
+      id: 'ref07', tag: '官方参考题',
+      question: '【参考题 7】{{IPv6}} 地址的长度是（ ）位。',
+      options: ['64', '256', '128', '32'],
+      answer: 2,
+      explain: 'IPv4 为 32 位，<strong>IPv6 为 128 位</strong>（8 组 × 16 位十六进制数）。'
+    },
+    {
+      id: 'ref08', tag: '官方参考题',
+      question: '【参考题 8】{{路由器}}转发 IP 分组时，主要依据（ ）。',
+      options: ['应用进程名', '网页标题', '源MAC地址', '目的IP地址与路由表'],
+      answer: 3,
+      explain: '路由器工作在网络层，根据数据包的<strong>目的 IP 地址</strong>查询<strong>路由表</strong>，按最长前缀匹配选路转发。'
+    },
+    {
+      id: 'ref09', tag: '官方参考题',
+      question: '【参考题 9】总线型拓扑结构的特点是（ ）。',
+      options: [
+        '设备之间点对点连接',
+        '形成一个闭合环',
+        '所有设备通过一条公共信道相连',
+        '所有设备通过一个中心节点相连'
+      ],
+      answer: 2,
+      explain: '<strong>总线型</strong>=所有设备挂在一条公共总线/公共信道上；B 是环形拓扑；D 是星型拓扑。'
+    },
+    {
+      id: 'ref10', tag: '官方参考题',
+      question: '【参考题 10】在 TCP/IP 协议簇中，负责将 IP 地址解析为 MAC 地址的协议是（ ）。',
+      options: ['RARP', 'ARP', 'DHCP', 'DNS'],
+      answer: 1,
+      explain: '<strong>ARP</strong>（地址解析协议）将已知的 IPv4 地址解析为对应的 MAC 地址；DNS 解析域名到 IP；DHCP 动态分配 IP。'
+    },
+    {
+      id: 'ref11', tag: '官方参考题',
+      question: '【参考题 11】分组在路由器输出队列中等待发送所经历的是（ ）。',
+      options: ['传播时延', '编码时延', '排队时延', '发送时延'],
+      answer: 2,
+      explain: '在路由器输入/输出队列中排队等待的时间就是<strong>{{排队时延}}</strong>。'
+    },
+    {
+      id: 'ref12', tag: '官方参考题',
+      question: '【参考题 12】{{TCP}} 收到从序号 200 开始的连续 100 字节数据后，下一期待序号为（ ）。',
+      options: ['300', '200', '201', '299'],
+      answer: 0,
+      explain: 'TCP 确认号公式：<code>ACK = seq + 数据字节数 = 200 + 100 = 300</code>。'
+    },
+    {
+      id: 'ref13', tag: '官方参考题',
+      question: '【参考题 13】是世界上第一个分组交换网络且在计算机网络发展过程中对计算机网络的形成与发展影响最大的是（ ）。',
+      options: ['Cernet', 'ARPANET', 'ChinaNet', 'Telenet'],
+      answer: 1,
+      explain: '<strong>{{ARPANET}}</strong> 是世界上第一个分组交换网络，被公认为现代互联网的前身。'
+    },
+    {
+      id: 'ref14', tag: '官方参考题',
+      question: '【参考题 14】{{IPv6}} 未指定地址的简写形式是（ ）。',
+      options: ['FF02::1', 'FE80::1', '::1', '::'],
+      answer: 3,
+      explain: 'IPv6 四大特殊地址：<strong><code>::</code> 未指定地址</strong>、<code>::1/128</code> 环回地址、<code>FE80::/10</code> 链路本地单播、<code>FF02::1</code> 链路所有节点组播。'
+    },
+    {
+      id: 'ref15', tag: '官方参考题',
+      question: '【参考题 15】{{DNS}} 的主要功能是（ ）。',
+      options: ['文件加密', '物理寻址', '路由交换', '域名解析为IP地址'],
+      answer: 3,
+      explain: 'DNS（域名系统）核心功能是把好记的<strong>域名解析为 IP 地址</strong>（正向查询）。'
+    },
+    {
+      id: 'ref16', tag: '官方参考题',
+      question: '【参考题 16】下列哪项技术不是计算机网络中常用的信道复用技术？（ ）',
+      options: ['频分复用', '帧分复用', '波分复用', '码分复用'],
+      answer: 1,
+      explain: '常见四大复用技术是频分（FDM）、时分（TDM）、波分（WDM）、码分（CDM），<strong>没有「帧分复用」</strong>！'
+    },
+    {
+      id: 'ref17', tag: '官方参考题',
+      question: '【参考题 17】下列介质中，利用光信号传输数据的是（ ）。',
+      options: ['同轴电缆', '双绞线', '微波', '光纤'],
+      answer: 3,
+      explain: '<strong>{{光纤}}</strong>利用光脉冲（光信号）传输数据，带宽最大、抗电磁干扰能力最强。'
+    },
+    {
+      id: 'ref18', tag: '官方参考题',
+      question: '【参考题 18】星型拓扑中，各终端通常连接到（ ）。',
+      options: ['中心节点', '一条公共总线', '闭合环', '卫星信道'],
+      answer: 0,
+      explain: '<strong>星型拓扑</strong>中所有终端都独立连向一个<strong>中心节点</strong>（如交换机），易排障但中心故障会影响全网。'
+    },
+    {
+      id: 'ref19', tag: '官方参考题',
+      question: '【参考题 19】下列 {{IPv6}} 地址中，正确的是（ ）。',
+      options: ['1000::2589::7/28', 'FE80::/10', 'FG00::/7', '::HABC/10'],
+      answer: 1,
+      explain: '避坑：① <code>::</code> 最多只能用一次，排除 A；② IPv6 用<strong>十六进制（只有 0–9、A–F）</strong>，没有字母 G 和 H，排除 C、D！故 <strong><code>FE80::/10</code></strong> 正确。'
+    },
+    {
+      id: 'ref20', tag: '官方参考题',
+      question: '【参考题 20】{{IPv6}} 地址通常分成多少组十六进制数表示？（ ）',
+      options: ['8组', '6组', '16组', '4组'],
+      answer: 0,
+      explain: 'IPv6 长 128 位，分成 <strong>8 组</strong>十六进制数，每组 16 位（4 个十六进制字符），用冒号分隔。'
+    },
+    {
+      id: 'ref21', tag: '官方参考题',
+      question: '【参考题 21】发送端发送一个 {{TCP}} 报文段，其序列号为 <code>seq=101</code>，报文段中包含 1 字节数据。假设接收端已按序收到此前所有数据，且该报文段也被正确接收，接收端返回的确认号是（ ）。',
+      options: ['seq=101', 'ack=102', 'ack=101', 'seq=102'],
+      answer: 1,
+      explain: '确认号字段记作 <strong>ack</strong>，值为下一个期待收到的字节序号：<code>ack = 101 + 1 = 102</code>！注意不要误选 seq。'
+    },
+    {
+      id: 'ref22', tag: '官方参考题',
+      question: '【参考题 22】不属于数据链路层的功能是（ ）。',
+      options: [
+        '为应用进程之间提供端到端的可靠通信',
+        '提供差错检测机制',
+        '使用滑动窗口协议进行流量控制',
+        '提供数据的透明传输机制'
+      ],
+      answer: 0,
+      explain: '「为不同主机的<strong>应用进程</strong>提供端到端通信」是<strong>传输层</strong>的职责！数据链路层管成帧、透明传输、差错检测与相邻节点流量控制。'
+    },
+    {
+      id: 'ref23', tag: '官方参考题',
+      question: '【参考题 23】华为设备中，进入系统视图的命令是（ ）。',
+      options: ['save', 'display version', 'system-view', 'user-view'],
+      answer: 2,
+      explain: '华为必考 4 条命令：<code>system-view</code> 进系统视图、<code>sysname</code> 改名、<code>quit</code> 退上一级、<code>save</code> 在用户视图保存。'
+    },
+    {
+      id: 'ref24', tag: '官方参考题',
+      question: '【参考题 24】下列不是{{路由器}}的主要功能的是（ ）。',
+      options: ['根据路由表转发 IP 分组', '网络互联', '增大网络流量', '隔离广播风暴'],
+      answer: 2,
+      explain: '路由器负责网络互联、查路由表转发 IP 分组、隔离二层广播（防止广播风暴），绝不是为了「增大网络流量」。'
+    },
+    {
+      id: 'ref25', tag: '官方参考题',
+      question: '【参考题 25】频分复用（FDM）通过什么区分不同信道？（ ）',
+      options: ['不同帧长度', '不同路由器', '不同频段', '不同IP地址'],
+      answer: 2,
+      explain: '<strong>频分复用</strong>按「<strong>不同频段（频率）</strong>」区分信道；时分复用按不同时间片区分。'
+    },
+    {
+      id: 'ref26', tag: '官方参考题',
+      question: '【参考题 26】以下哪项属于无线传输介质？（ ）',
+      options: ['同轴电缆', '微波', '光纤', '双绞线'],
+      answer: 1,
+      explain: '双绞线、同轴电缆、光纤都是有线（导向）介质；<strong>微波</strong>、无线电波、红外线属于无线（非导向）介质。'
+    },
+    {
+      id: 'ref27', tag: '官方参考题',
+      question: '【参考题 27】若数据链路层采用回退 N 帧（{{GBN}}）滑动窗口协议，发送帧的序号用 7 bit 表示，发送窗口的最大值为（ ）。',
+      options: ['127', '64', '128', '7'],
+      answer: 0,
+      explain: 'GBN 发送窗口上限 = <code>2^k − 1 = 2^7 − 1 = 128 − 1 = 127</code>（如果是 SR 选择重传才是 <code>2^(7−1) = 64</code>）。'
+    },
+    {
+      id: 'ref28', tag: '官方参考题',
+      question: '【参考题 28】使用 WWW 浏览器浏览网页时，用户点击某个超链接，从协议分析的角度看，此时浏览器首先需要进行（ ）。',
+      options: [
+        '域名到IP地址的解析',
+        '建立TCP连接',
+        '建立会话连接，发出获取某个文件的命令',
+        'IP地址到MAC地址的解析'
+      ],
+      answer: 0,
+      explain: '打开网页三部曲固定顺序：① <strong>DNS 域名解析拿到 IP</strong> → ② 建立 TCP 三次握手连接 → ③ 交换 HTTP 请求与响应。'
+    },
+    {
+      id: 'ref29', tag: '官方参考题',
+      question: '【参考题 29】华为设备中，以下哪个命令可以修改设备名字为 Router？（ ）',
+      options: ['do name Router', 'sysname Router', 'hostname', 'rename Router'],
+      answer: 1,
+      explain: '华为设备在系统视图下用 <strong><code>sysname Router</code></strong> 修改设备名称。'
+    },
+    {
+      id: 'ref30', tag: '官方参考题',
+      question: '【参考题 30】{{ARPANET}} 早期采用的主要交换方式是（ ）。',
+      options: ['线路交换', '分组交换', '报文交换', '电路交换'],
+      answer: 1,
+      explain: 'ARPANET 是最早且最具代表性的<strong>{{分组交换}}</strong>网络。'
+    },
+    {
+      id: 'ref31', tag: '官方参考题',
+      question: '【参考题 31】{{OSI}} 参考模型共分为（ ）层。',
+      options: ['5', '8', '6', '7'],
+      answer: 3,
+      explain: 'OSI 参考模型共 <strong>7 层</strong>（物、链、网、传、会、表、应）；教学常用五层模型是把会话/表示层并入应用层。'
+    },
+    {
+      id: 'ref32', tag: '官方参考题',
+      question: '【参考题 32】计算机网络最主要的功能是（ ）。',
+      options: ['文字处理和表格计算', '病毒防治和安全管理', '资源共享和数据通信', '图像处理和动画制作'],
+      answer: 2,
+      explain: '计算机网络两大最基本、最核心的功能就是<strong>数据通信</strong>和<strong>资源共享</strong>（硬件、软件、数据共享）。'
+    },
+    {
+      id: 'ref33', tag: '官方参考题',
+      question: '【参考题 33】{{IPv4}} 地址的长度是（ ）位。',
+      options: ['64', '48', '16', '32'],
+      answer: 3,
+      explain: 'IPv4 地址为 <strong>32 位</strong>（4 段 × 8 位）；顺记：MAC 地址 48 位，IPv6 地址 128 位。'
+    },
+    {
+      id: 'ref34', tag: '官方参考题',
+      question: '【参考题 34】下列关于 {{UDP}} 协议的说法，正确的是（ ）。',
+      options: [
+        '无连接，不保证可靠传输',
+        '面向连接，不保证可靠传输',
+        '无连接，提供可靠的数据传输',
+        '面向连接，提供可靠的数据传输'
+      ],
+      answer: 0,
+      explain: 'UDP 是<strong>无连接、不可靠（尽最大努力交付）</strong>的传输层协议，开销小速度快；TCP 才是面向连接且可靠。'
+    },
+    {
+      id: 'ref35', tag: '官方参考题',
+      question: '【参考题 35】{{OSI}} 参考模型是由（ ）制定的。',
+      options: [
+        '国际电信联盟（ITU）',
+        '互联网工程任务组（IETF）',
+        '国际标准化组织（ISO）',
+        '美国电气电子工程师学会（IEEE）'
+      ],
+      answer: 2,
+      explain: '巧记字母对称：<strong>ISO</strong>（国际标准化组织）制定了 <strong>OSI</strong>（开放系统互连）七层参考模型！'
+    },
+    {
+      id: 'ref36', tag: '官方参考题',
+      question: '【参考题 36】在电子邮件系统中，用于发送邮件的应用层协议是（ ）。',
+      options: ['SNMP', 'SMTP', 'Telnet', 'HTTP'],
+      answer: 1,
+      explain: '<strong>{{SMTP}}</strong>（简单邮件传输协议）专门用于发送电子邮件；接收邮件常用 POP3 / IMAP。'
+    },
+    {
+      id: 'ref37', tag: '官方参考题',
+      question: '【参考题 37】下列电子邮件地址中，书写正确的是（ ）。',
+      options: ['student.school.edu.cn', 'student@school', 'student@school.edu.cn', 'student#school.edu.cn'],
+      answer: 2,
+      explain: '电子邮件标准格式为 <strong><code>用户名@邮件服务器完整域名</code></strong>，必须包含 <code>@</code> 且域名完整，故 <code>student@school.edu.cn</code> 正确。'
+    },
+    {
+      id: 'ref38', tag: '官方参考题',
+      question: '【参考题 38】用于编写网页的超文本标记语言是（ ）。',
+      options: ['XML', 'HTML', 'JavaScript', 'CSS'],
+      answer: 1,
+      explain: '<strong>{{HTML}}</strong>（HyperText Markup Language）即超文本标记语言，用于编写和展示网页结构。'
+    },
+    {
+      id: 'ref39', tag: '官方参考题',
+      question: '【参考题 39】某学校校园内部计算机组成的网络，一般属于（ ）。',
+      options: ['局域网（LAN）', '个人区域网（PAN）', '城域网（MAN）', '广域网（WAN）'],
+      answer: 0,
+      explain: '校园网、企业办公网覆盖较小区域，属于<strong>{{LAN|局域网（LAN）}}</strong>。'
+    },
+    {
+      id: 'ref40', tag: '官方参考题',
+      question: '【参考题 40】下列选项中，书写正确（合法）的{{子网掩码}}是（ ）。',
+      options: ['255.252.0.0', '255.192.255.0', '192.168.1', '255.255.192.192'],
+      answer: 0,
+      explain: '子网掩码铁律：<strong>二进制必须前面连续全是 1、后面连续全是 0</strong>！<code>255.252.0.0</code>（即 <code>/14</code>：11111111.11111100.00000000.00000000）合法；B 和 D 出现 192（含 0）后又出现 255/192（又变回 1）非法；C 少了一段！'
     }
   ];
 })();

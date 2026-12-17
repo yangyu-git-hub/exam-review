@@ -247,7 +247,9 @@
 
     var fmtDrill = function (s) {
       var e = esc(s);
-      return course.id === 'math-2026' ? formatMathExpression(e) : e;
+      if (course.id === 'math-2026') return formatMathExpression(e);
+      if (course.id === 'net-2026') return formatNetPowers(e);
+      return e;
     };
 
     if (drill.type === 'cloze') {
@@ -1128,7 +1130,26 @@
     }).join('');
   }
 
-  // 把文本里的 {{术语}} 渲染成可点击的气泡按钮（高数科目自动启用试卷级公式排版）
+  // 计算机网络专用次方上标排版（把 2^主机位、2^(k−1)、2^k、10^8 等统一放到右上角缩小显示，不干扰代码类科目）
+  function formatNetPowers(html) {
+    if (!html) return html;
+    var str = String(html);
+    if (str.indexOf('^') < 0 && !/[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(str)) return html;
+    var supNumMap = { '⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9' };
+    var parts = str.split(/(<svg[\s\S]*?<\/svg>|<[^>]+>)/g);
+    return parts.map(function (seg) {
+      if (!seg || seg[0] === '<') return seg;
+      var s = seg.replace(/(\d+)\^\(([^)]+)\)/g, '$1<sup class="pow-sup">$2</sup>');
+      s = s.replace(/(\d+)\^([0-9a-zA-Z\u4e00-\u9fff]+)/g, '$1<sup class="pow-sup">$2</sup>');
+      s = s.replace(/(\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, function (_, base, sup) {
+        var dec = sup.replace(/./g, function (c) { return supNumMap[c] || c; });
+        return base + '<sup class="pow-sup">' + dec + '</sup>';
+      });
+      return s;
+    }).join('');
+  }
+
+  // 把文本里的 {{术语}} 渲染成可点击的气泡按钮（高数自动启用 MathML，计网自动启用次方上标）
   function renderRichText(htmlOrText) {
     if (!htmlOrText) return '';
     var out = String(htmlOrText).replace(/\{\{([^}|]+)(?:\|([^}]+))?\}\}/g, function (_, termKey, display) {
@@ -1138,6 +1159,8 @@
     });
     if (state && state.courseId === 'math-2026') {
       out = formatMathExpression(out);
+    } else if (state && state.courseId === 'net-2026') {
+      out = formatNetPowers(out);
     }
     return out;
   }
@@ -1756,7 +1779,9 @@
         if (!seg) return '';
         if (seg.slice(0, 2) === '[[' && seg.slice(-2) === ']]') {
           var kwRaw = seg.slice(2, -2);
-          var kwHtml = course.id === 'math-2026' ? formatMathExpression(esc(kwRaw)) : esc(kwRaw);
+          var kwHtml = course.id === 'math-2026'
+            ? formatMathExpression(esc(kwRaw))
+            : (course.id === 'net-2026' ? formatNetPowers(esc(kwRaw)) : esc(kwRaw));
           return '<span class="cloze" data-toggle-cloze="1">' + kwHtml + '</span>';
         }
         return renderRichText(seg);
@@ -1825,7 +1850,9 @@
           (g.en ? '<div class="term-en" style="margin:2px 0 5px;">' + esc(g.en) + '</div>' : '') +
           '<div style="font-size:14px;">' + (function () {
             var plainEsc = esc(g.plain.replace(/\{\{([^}|]+)(?:\|([^}]+))?\}\}/g, function (_, a, b) { return b || a; }));
-            return course.id === 'math-2026' ? formatMathExpression(plainEsc) : plainEsc;
+            if (course.id === 'math-2026') return formatMathExpression(plainEsc);
+            if (course.id === 'net-2026') return formatNetPowers(plainEsc);
+            return plainEsc;
           })() + '</div>' +
         '</div>';
       });

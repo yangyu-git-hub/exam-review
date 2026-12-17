@@ -451,8 +451,8 @@
           '</div>' +
           '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;text-align:center;font-size:12.5px;">' +
             '<div style="background:var(--surface);padding:7px;border-radius:8px;border:1px solid var(--border);"><div class="muted" style="font-size:11px;">SW 发送窗口</div><strong>1</strong></div>' +
-            '<div style="background:var(--surface);padding:7px;border-radius:8px;border:1px solid var(--border);"><div class="muted" style="font-size:11px;">GBN (2^k−1)</div><strong data-win-gbn="1" style="color:var(--primary);">' + maxGBN + '</strong></div>' +
-            '<div style="background:var(--surface);padding:7px;border-radius:8px;border:1px solid var(--border);"><div class="muted" style="font-size:11px;">SR (2^(k−1))</div><strong data-win-sr="1" style="color:var(--success);">' + maxSR + '</strong></div>' +
+            '<div style="background:var(--surface);padding:7px;border-radius:8px;border:1px solid var(--border);"><div class="muted" style="font-size:11px;">GBN (2<sup class="pow-sup">k</sup>−1)</div><strong data-win-gbn="1" style="color:var(--primary);">' + maxGBN + '</strong></div>' +
+            '<div style="background:var(--surface);padding:7px;border-radius:8px;border:1px solid var(--border);"><div class="muted" style="font-size:11px;">SR (2<sup class="pow-sup">k−1</sup>)</div><strong data-win-sr="1" style="color:var(--success);">' + maxSR + '</strong></div>' +
           '</div>' +
         '</div>';
 
@@ -869,7 +869,7 @@
             '<strong>3 步秒杀法（不用背二进制也能做对！）</strong><br>' +
             '① 找变化字节的<strong>块长 = 256 − 该字节掩码</strong>（如 /27 末字节 224 → 块长 = 32）<br>' +
             '② 找 IP 落入的块区间 <code>[起点 ～ 末尾]</code>：<strong>起点 = 网络地址</strong>，<strong>末尾 = 广播地址</strong><br>' +
-            '③ 地址总数 = <code>2^(32−前缀)</code>；有效主机 = <strong>起点+1 至 末尾−1</strong>' +
+            '③ 地址总数 = <code>2<sup class="pow-sup">32−前缀</sup></code>；有效主机 = <strong>起点+1 至 末尾−1</strong>' +
           '</div>' +
           '<div class="btn-row">' +
             presets.map(function (p, i) {
@@ -911,7 +911,7 @@
               '• 变化字节（第 ' + (changeOctIdx + 1) + ' 字节）块长 = 256 − ' + res.maskOcts[changeOctIdx] + ' = <strong>' + blockSize + '</strong>，数值 <strong>' + targetVal + '</strong> 落在块 <strong>' + blockStart + '～' + blockEnd + '</strong>。' + extraNote + '<br>' +
               '• <strong>网络前缀 / 网络地址：</strong><code>' + res.net + '/' + res.prefix + '</code>（第一个地址：<code>' + res.net + '</code>）<br>' +
               '• <strong>广播地址 / 最后地址：</strong><code>' + res.bcast + '</code><br>' +
-              '• <strong>地址总数（地址空间大小）：</strong>2^' + (32 - res.prefix) + ' = <strong>' + res.total + '</strong> 个（含特殊地址范围：<code>' + res.net + '</code> 至 <code>' + res.bcast + '</code>）<br>' +
+              '• <strong>地址总数（地址空间大小）：</strong>2<sup class="pow-sup">' + (32 - res.prefix) + '</sup> = <strong>' + res.total + '</strong> 个（含特殊地址范围：<code>' + res.net + '</code> 至 <code>' + res.bcast + '</code>）<br>' +
               '• <strong>有效主机范围（通常可用 ' + res.usable + ' 个）：</strong><code>' + res.firstHost + '</code> 至 <code>' + res.lastHost + '</code>' +
             '</div>' +
           '</div>';
@@ -1427,10 +1427,208 @@
     draw();
   }
 
+  // =========================================================================
+  // 互动微组件 4：RIP vs OSPF 实时循环对比动画（第 4 讲：邻居传表/跳数 vs 全网洪泛/带宽代价）
+  // =========================================================================
+  function ripOspfWidget(container) {
+    var mode = 'RIP'; // RIP | OSPF
+    var playing = true;
+    var elapsed = 0;
+    var lastTs = 0;
+    var rafId = null;
+    var DUR = 8.4;
+
+    var NODES = {
+      R1: { x: 64,  y: 112, label: 'R1', sub: '起点' },
+      R2: { x: 300, y: 48,  label: 'R2', sub: '小路中转' },
+      R3: { x: 205, y: 174, label: 'R3', sub: '高速1' },
+      R5: { x: 395, y: 174, label: 'R5', sub: '高速2' },
+      R4: { x: 536, y: 112, label: 'R4', sub: '终点' }
+    };
+    var EDGES = [
+      { a: 'R1', b: 'R2', bw: '10M 慢', cost: 100, top: true },
+      { a: 'R2', b: 'R4', bw: '10M 慢', cost: 100, top: true },
+      { a: 'R1', b: 'R3', bw: '10G 快', cost: 1,   top: false },
+      { a: 'R3', b: 'R5', bw: '10G 快', cost: 1,   top: false },
+      { a: 'R5', b: 'R4', bw: '10G 快', cost: 1,   top: false }
+    ];
+
+    function lerp(a, b, p) { return a + (b - a) * Math.max(0, Math.min(1, p)); }
+
+    function drawPacket(x, y, fill, text) {
+      return '<g>' +
+        '<rect x="' + (x - 24).toFixed(1) + '" y="' + (y - 11).toFixed(1) + '" width="48" height="22" rx="11" fill="' + fill + '" stroke="#fff" stroke-width="1.5"/>' +
+        '<text x="' + x.toFixed(1) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">' + text + '</text>' +
+      '</g>';
+    }
+
+    function getCaption(t) {
+      if (mode === 'RIP') {
+        if (t < 2.8) return '① 每 30 秒只和直连邻居交换「整张路由表」（UDP 520），彼此看不到全网地图';
+        if (t < 5.6) return '② RIP 只数跳数不看带宽：上路 2 跳 < 下路 3 跳 → 硬走 10M 慢速小路！';
+        return '③ RIP 上限 15 跳（16 跳 = 不可达），适合小型网络；更新口诀：邻居跳数 +1，更短才换！';
+      }
+      if (t < 2.8) return '① 链路变化时向全网「洪泛」链路状态（直接封装在 IP 中），所有人拿到同一张完整地图';
+      if (t < 5.6) return '② 各自用 Dijkstra 算最小代价：下路总代价 1+1+1 = 3 ≪ 上路 200 → 秒选 10G 高速路！';
+      return '③ OSPF 无 15 跳限制，支持分区域管理（Area 0 为骨干区域），适合中大型网络！';
+    }
+
+    function renderSvg(t) {
+      var isRip = mode === 'RIP';
+      var phase = t < 2.8 ? 1 : (t < 5.6 ? 2 : 3);
+      var p1 = Math.min(1, t / 2.6);
+      var p2 = Math.max(0, Math.min(1, (t - 2.8) / 2.6));
+
+      var svg = '<rect x="6" y="6" width="588" height="218" rx="12" fill="var(--surface)" stroke="var(--border)"/>';
+
+      // Area 0 背景框（OSPF 第 3 阶段浮现）
+      if (!isRip && phase === 3) {
+        svg += '<rect x="148" y="18" width="304" height="184" rx="14" fill="rgba(15,118,153,0.07)" stroke="#0f7699" stroke-width="1.4" stroke-dasharray="5,4"/>' +
+          '<text x="300" y="34" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f7699">Area 0 · 骨干区域（可连多个非骨干区）</text>';
+      }
+
+      // 链路边
+      EDGES.forEach(function (e) {
+        var na = NODES[e.a], nb = NODES[e.b];
+        var chosen = phase >= 2 && ((isRip && e.top) || (!isRip && !e.top));
+        var stroke = chosen ? (isRip ? '#D97706' : '#0f7699') : 'var(--border)';
+        var sw = chosen ? 4 : 2.2;
+        var dash = (!chosen && phase >= 2) ? '5,4' : '';
+        svg += '<line x1="' + na.x + '" y1="' + na.y + '" x2="' + nb.x + '" y2="' + nb.y + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+        var mx = (na.x + nb.x) / 2;
+        var my = (na.y + nb.y) / 2 + (e.top ? -10 : 15);
+        var lbl = isRip ? ('1跳 · ' + e.bw) : ('代价 ' + e.cost + ' (' + e.bw + ')');
+        svg += '<rect x="' + (mx - 40).toFixed(1) + '" y="' + (my - 10).toFixed(1) + '" width="80" height="16" rx="6" fill="var(--surface-2)"/>' +
+          '<text x="' + mx.toFixed(1) + '" y="' + (my + 1.5).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + (chosen ? stroke : 'var(--text-muted)') + '">' + lbl + '</text>';
+      });
+
+      // 阶段 1 动画：RIP 邻居交换表 vs OSPF 全网洪泛
+      if (phase === 1) {
+        if (isRip) {
+          // 仅 R1↔R2 与 R1↔R3 邻接来回传表
+          var bounce = p1 < 0.5 ? p1 * 2 : (1 - p1) * 2;
+          svg += drawPacket(lerp(NODES.R1.x, NODES.R2.x, bounce), lerp(NODES.R1.y, NODES.R2.y, bounce), '#D97706', '整张表');
+          svg += drawPacket(lerp(NODES.R1.x, NODES.R3.x, bounce), lerp(NODES.R1.y, NODES.R3.y, bounce), '#D97706', '整张表');
+        } else {
+          // OSPF 全网所有边同步洪泛脉冲
+          EDGES.forEach(function (e) {
+            var na = NODES[e.a], nb = NODES[e.b];
+            var px = lerp(na.x, nb.x, p1);
+            var py = lerp(na.y, nb.y, p1);
+            svg += drawPacket(px, py, '#0f7699', 'LSA');
+          });
+        }
+      }
+
+      // 阶段 2/3 动画：数据包沿选中路径飞驰
+      if (phase >= 2) {
+        var runP = phase === 2 ? p2 : ((t - 5.6) / 2.8);
+        var pathNodes = isRip ? [NODES.R1, NODES.R2, NODES.R4] : [NODES.R1, NODES.R3, NODES.R5, NODES.R4];
+        var segs = pathNodes.length - 1;
+        var scaled = Math.min(segs - 0.001, runP * segs);
+        var idx = Math.floor(scaled);
+        var frac = scaled - idx;
+        var px2 = lerp(pathNodes[idx].x, pathNodes[idx + 1].x, frac);
+        var py2 = lerp(pathNodes[idx].y, pathNodes[idx + 1].y, frac);
+        svg += drawPacket(px2, py2, isRip ? '#D97706' : '#1d7a5f', isRip ? '2跳(慢)' : '代价3(快)');
+      }
+
+      // 路由器节点
+      Object.keys(NODES).forEach(function (k) {
+        var n = NODES[k];
+        var isEnd = k === 'R1' || k === 'R4';
+        var fill = isEnd ? (isRip ? '#D97706' : '#0f7699') : 'var(--surface-2)';
+        var txtFill = isEnd ? '#fff' : 'var(--text)';
+        var stroke = isEnd ? fill : 'var(--border)';
+        svg += '<circle cx="' + n.x + '" cy="' + n.y + '" r="21" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2"/>' +
+          '<text x="' + n.x + '" y="' + (n.y + 4) + '" text-anchor="middle" font-size="12" font-weight="800" fill="' + txtFill + '">' + n.label + '</text>' +
+          '<text x="' + n.x + '" y="' + (n.y + 34) + '" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">' + n.sub + '</text>';
+      });
+
+      // 右上角结果徽章
+      if (phase >= 2) {
+        var bText = isRip ? 'RIP 选上路：2 跳（忽略带宽！）' : 'OSPF 选下路：总代价 3（按带宽最优）';
+        var bFill = isRip ? 'var(--surface-warm)' : 'var(--surface-green)';
+        var bCol = isRip ? '#B45309' : '#1d7a5f';
+        svg += '<rect x="372" y="14" width="212" height="24" rx="8" fill="' + bFill + '" stroke="' + bCol + '" stroke-width="1"/>' +
+          '<text x="478" y="30" text-anchor="middle" font-size="10.5" font-weight="800" fill="' + bCol + '">' + bText + '</text>';
+      }
+
+      // 底部进度条
+      var progW = Math.round((t / DUR) * 572);
+      svg += '<rect x="14" y="213" width="572" height="3" rx="1.5" fill="var(--border)"/>' +
+        '<rect x="14" y="213" width="' + progW + '" height="3" rx="1.5" fill="' + (isRip ? '#D97706' : '#0f7699') + '"/>';
+      return svg;
+    }
+
+    function updateDom() {
+      var svgEl = container.querySelector('[data-ro-svg]');
+      var capEl = container.querySelector('[data-ro-cap]');
+      if (svgEl) svgEl.innerHTML = renderSvg(elapsed);
+      if (capEl) capEl.textContent = getCaption(elapsed);
+    }
+
+    function tick(ts) {
+      if (!document.body.contains(container)) { rafId = null; return; }
+      if (!lastTs) lastTs = ts;
+      var dt = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (playing) {
+        elapsed = (elapsed + dt) % DUR;
+        updateDom();
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function drawShell() {
+      container.innerHTML =
+        '<div class="diagram-title"><span>🎮 RIP vs OSPF 选路与同步实时动画（同一张网对比！）</span></div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+          '<div class="btn-row" style="margin:0;">' +
+            '<button type="button" class="btn btn-sm ' + (mode === 'RIP' ? 'btn-primary' : 'btn-outline') + '" data-ro-mode="RIP">🐢 RIP（问邻居 · 只看跳数）</button>' +
+            '<button type="button" class="btn btn-sm ' + (mode === 'OSPF' ? 'btn-primary' : 'btn-outline') + '" data-ro-mode="OSPF">🚀 OSPF（全网洪泛 · 看带宽代价）</button>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="btn btn-soft btn-sm" data-ro-play="1">' + (playing ? '⏸ 暂停' : '▶ 播放') + '</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" data-ro-reset="1">↺ 重播</button>' +
+          '</div>' +
+        '</div>' +
+        '<svg viewBox="0 0 600 230" style="width:100%;height:auto;display:block;" data-ro-svg="1"></svg>' +
+        '<div data-ro-cap="1" style="margin-top:6px;padding:7px 11px;border-radius:9px;background:var(--accent-soft);color:var(--accent);font-size:12.5px;font-weight:600;"></div>';
+      updateDom();
+      if (!rafId) { lastTs = 0; rafId = requestAnimationFrame(tick); }
+    }
+
+    container.addEventListener('click', function (e) {
+      var mb = e.target.closest('[data-ro-mode]');
+      if (mb) {
+        mode = mb.getAttribute('data-ro-mode');
+        elapsed = 0; playing = true; lastTs = 0;
+        drawShell(); return;
+      }
+      var pb = e.target.closest('[data-ro-play]');
+      if (pb) {
+        playing = !playing; lastTs = 0;
+        pb.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+        return;
+      }
+      var rb = e.target.closest('[data-ro-reset]');
+      if (rb) {
+        elapsed = 0; playing = true; lastTs = 0;
+        var pBtn = container.querySelector('[data-ro-play]');
+        if (pBtn) pBtn.textContent = '⏸ 暂停';
+        updateDom();
+      }
+    });
+
+    drawShell();
+  }
+
   window.ExamSprint.registerLabs('net-2026', {
     encapWidget: encapWidget,
     windowWidget: windowWidget,
     doraWidget: doraWidget,
+    ripOspfWidget: ripOspfWidget,
     delay: renderDelayLab,
     subnet: renderSubnetLab,
     rip: renderRipLab,

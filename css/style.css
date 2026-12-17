@@ -2842,6 +2842,17 @@ code math.m-inline {
 .quiz-option math.m-inline {
   font-size: 1.08em;
 }
+/* 计网次方右上角上标（2^主机位、2^k−1、10^8 等） */
+sup.pow-sup {
+  font-size: 0.72em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+  top: -0.48em;
+  margin-left: 1px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
 @media (max-width: 600px) {
   .pg-schema-grid { grid-template-columns: 1fr; }
 }
