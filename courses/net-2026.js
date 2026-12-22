@@ -400,7 +400,7 @@
       { day: 'Day 1', tag: '搭骨架', title: '看懂第 1–3 讲 + 拿下时延计算', desc: '掌握五层模型、四类时延、介质复用、CSMA/CD、GBN/SR 滑动窗口，并把「发送/传播时延」练熟。', tab: 'lessons', target: 'l1', lessons: ['l1', 'l2', 'l3'] },
       { day: 'Day 2', tag: '攻大头', title: '死磕第 4 讲 + 练爆 IPv4 子网 & RIP 填表', desc: 'IPv4 块长法（含课本 4-31、4-32）+ RIP 路由更新（含课本 4-37、4-38），直接锁定约 25 分大题！', tab: 'labs', target: 'subnet', lessons: ['l4'] },
       { day: 'Day 3', tag: '通协议', title: '看懂第 5–7 讲 + 拿下 TCP 计算题', desc: 'ARP/ICMP/DNS/DHCP/FTP、TCP 确认号与慢开始曲线、AES/数字签名/HTTPS、华为 4 条基础命令。', tab: 'labs', target: 'tcp', lessons: ['l5', 'l6', 'l7'] },
-      { day: 'Day 4', tag: '锁高分', title: '狂刷 98 道高频与参考题 + 挖空背熟 6 大简答', desc: '清空错题本 + 官方 40 题参考题全刷通 + 6 大简答挖空自测全绿，自信上考场！', tab: 'practice', target: 'essay', checkType: 'mastery' }
+      { day: 'Day 4', tag: '锁高分', title: '狂刷 104 道高频与参考题 + 挖空背熟 6 大简答', desc: '清空错题本 + 官方 40 题参考题全刷通 + 6 大简答挖空自测全绿，自信上考场！', tab: 'practice', target: 'essay', checkType: 'mastery' }
     ],
 
     labs: [
@@ -621,7 +621,7 @@
               '<strong>① 地址总数（这片网段一共有几个 IP）= <code>2^主机位</code>：</strong>主机位就是那几个 <code>0</code> 的格子，每个格子填 <code>0</code> 或 <code>1</code>（2 种选法），有 <code>n</code> 个 <code>0</code> 就能组合出 <code>2^n</code> 个地址。例：<code>/27</code> 剩 5 个 <code>0</code> → 从 <code>00000</code> 数到 <code>11111</code>，一共 <code>2^5 = 32</code> 个地址。',
               '<strong>② 可用主机数（能分给电脑/手机的有几个）= <code>2^主机位 − 2</code>（最常考！）：</strong>为什么一定要<strong>减 2</strong>？因为 <code>00000</code> 到 <code>11111</code> 里<strong>一头一尾两个地址被系统征用</strong>，不能分给任何一台电脑：<br>· <strong>第一个地址（主机位全 <code>0</code>，即 <code>00000</code>）= 网络地址</strong>：代表「整个小区本身」（像“阳光小区”门牌，不是具体哪一家）；<br>· <strong>最后一个地址（主机位全 <code>1</code>，即 <code>11111</code>）= 广播地址</strong>：代表「小区大喇叭」（往这个地址发消息 = 给小区里每台电脑群发）；<br>· 所以真正能分给主机的只有中间 <code>00001</code> ~ <code>11110</code>（十进制就是 <code>起点+1</code> 到 <code>末尾−1</code>），共 <code>32 − 2 = 30</code> 个！',
               '<strong>③ 子网数（大网切成了几个小网）= <code>2^借位数</code>：</strong>原本一个标准 C 类网是 <code>/24</code>（前 3 段全 <code>1</code>，第 4 段 8 个格子原本全是 <code>0</code>）。现在划成 <code>/27</code>，相当于从第 4 段最左边<strong>强行借走 <code>27 − 24 = 3</code> 个格子改成 <code>1</code></strong>（也就是 <code>÷8</code> 算出的余数 3）。这 3 个格子能填 <code>000、001、010、011、100、101、110、111</code> 共 <strong><code>2^3 = 8</code> 种组合</strong>，每种组合就是一个独立的小子网！刚好 <code>8 个子网 × 每个 32 个地址 = 256</code>（把第 4 段切得严丝合缝）。',
-              '<strong>④ 块长切块法（免算二进制，10 秒锁定网络地址 &amp; 广播地址）：</strong><br>· <strong>什么是「变化段」和「变化段掩码值」？</strong>看掩码的 4 段数字：<strong>既不是 <code>255</code> 也不是 <code>0</code> 的那一段</strong>就是变化段（也就是前面 <code>÷8</code> 算出的余数段）！例：<code>255.255.255.<strong>224</strong></code> 变化段是第 4 段（掩码值 <code>224</code>）；<code>255.255.<strong>240</strong>.0</code> 变化段是第 3 段（掩码值 <code>240</code>）。<br>· <strong>其他段怎么填？无脑照抄！</strong>掩码为 <code>255</code> 的段<strong>原样照抄原 IP</strong>；变化段后面掩码为 <code>0</code> 的段，网络地址填 <strong><code>.0</code></strong>、广播地址填 <strong><code>.255</code></strong>。<br>· <strong>「块长」怎么切？不用先算几块！</strong>块长 = <code>256 − 变化段掩码值</code>（256 是 0~255 的总个数），它就是<strong>每一刀切多宽</strong>。从 <code>0</code> 开始每次 <strong>+ 块长</strong> 等宽切吐司，上一块末尾 = 下一块起点 − 1（切完刚好就是前面 <code>2^借位数</code> 个子网！）。例 <code>/27</code> 块长 = <code>256 − 224 = 32</code>：切出 <code>0~31</code>、<code>32~63</code>、<code>64~95</code>、<strong><code>96~127</code></strong>…共 8 块。<br>· <strong>考场 3 秒偷懒法：</strong>不用从 0 往下写，直接找<strong>不超过该段 IP 的最大「块长倍数」</strong>当起点，末尾 = <code>起点 + 块长 − 1</code>！例：<code>109</code> 找 32 的倍数 → <code>32×3 = 96</code>（32×4=128 超了）→ 立刻锁定 <strong><code>96 ~ 127</code></strong>（起点 <code>96</code> = 网络地址，末尾 <code>127</code> = 广播地址）！'
+              '<strong>④ 块长切块法（免算二进制，10 秒锁定网络地址 &amp; 广播地址）：</strong><br>· <strong>什么是「变化段」和「变化段掩码值」？</strong>看掩码的 4 段数字：<strong>既不是 <code>255</code> 也不是 <code>0</code> 的那一段</strong>就是变化段（也就是前面 <code>÷8</code> 算出的余数段）！例：<code>255.255.255.<strong>224</strong></code> 变化段是第 4 段（掩码值 <code>224</code>）；<code>255.255.<strong>240</strong>.0</code> 变化段是第 3 段（掩码值 <code>240</code>）。<br>· <strong>其他段怎么填？无脑照抄！</strong>掩码为 <code>255</code> 的段<strong>原样照抄原 IP</strong>；变化段后面掩码为 <code>0</code> 的段，网络地址填 <strong><code>.0</code></strong>、广播地址填 <strong><code>.255</code></strong>。<br>· <strong>「块长」怎么切？不用先算几块！</strong>块长 = <code>256 − 变化段掩码值</code>（256 是 0~255 的总个数），它就是<strong>每一刀切多宽</strong>。从 <code>0</code> 开始每次 <strong>+ 块长</strong> 等宽切吐司，上一块末尾 = 下一块起点 − 1（切完刚好就是前面 <code>2^借位数</code> 个子网！）。例 <code>/27</code> 块长 = <code>256 − 224 = 32</code>：切出 <code>0~31</code>、<code>32~63</code>、<code>64~95</code>、<strong><code>96~127</code></strong>…共 8 块。<br>· <strong>⚠️ 头号防混：「块长」和「地址总数」什么时候相等、什么时候不等？</strong>只有<strong>第 4 段切割（/25~/30）</strong>时后面没有 <code>.0</code> 段，<code>地址总数</code> 才刚好 <code>= 块长</code>；一旦在<strong>第 3 段切割（/17~/23）</strong>，第 4 段还有整整 <code>256</code> 个数，所以 <strong><code>地址总数 = 块长 × 256 = 2^主机位</code></strong>（如 <code>/20</code> 块长只是 <code>16</code>，地址总数却是 <code>16 × 256 = 4096</code>），千万别画等号！<br>· <strong>考场 3 秒偷懒法：</strong>不用从 0 往下写，直接找<strong>不超过该段 IP 的最大「块长倍数」</strong>当起点，末尾 = <code>起点 + 块长 − 1</code>！例：<code>109</code> 找 32 的倍数 → <code>32×3 = 96</code>（32×4=128 超了）→ 立刻锁定 <strong><code>96 ~ 127</code></strong>（起点 <code>96</code> = 网络地址，末尾 <code>127</code> = 广播地址）！'
             ]
           },
           {
@@ -941,6 +941,56 @@
         mnemonic: '答题三件套：破坏「可用性」+ 耗尽「四类资源」+ 正常用户「慢/败/断」。',
         scoringTip: '讲义明确要求写清三点：① 被耗尽的资源；② 后果；③ 受影响的对象（正常用户）。',
         answer: '拒绝服务（DoS）攻击的核心目标是破坏网络或服务的[[可用性]]。<br>攻击者通过发送大量异常请求或异常负载，耗尽目标系统的[[带宽]]、[[CPU]]、[[内存]]或[[连接资源]]，导致[[正常用户]]访问服务时出现[[变慢]]、[[失败]]或[[中断]]。'
+      }
+    ],
+
+    // ================= 主观题模拟卷配置（综合卷：选择+计算+简答，可导出给 AI 批改） =================
+    comboPaper: { mcq: 15, calc: 5, short: 2, minutes: 75 },
+    calcQuestions: [
+      {
+        id: 'calc-delay',
+        kind: 'calc',
+        tag: '计算题·时延',
+        points: 6,
+        question: '发送数据长度为 3×10^6 bit，链路发送速率为 150 Mbit/s，距离 600 km，信号传播速率为 2×10^8 m/s。求发送时延、传播时延和总时延，并写出单位换算。',
+        referenceAnswer: '<strong>发送时延</strong> = 3×10^6 bit ÷ (150×10^6 bit/s) = 0.02 s = 20 ms。<br><strong>传播时延</strong> = 600×1000 m ÷ (2×10^8 m/s) = 0.003 s = 3 ms。<br><strong>总时延</strong> = 20 + 3 = 23 ms。',
+        scoringTip: '发送时延、传播时延、总时延三个结果都要有；注意 1 km=1000 m、1 s=1000 ms。'
+      },
+      {
+        id: 'calc-subnet',
+        kind: 'calc',
+        tag: '计算题·IPv4子网',
+        points: 8,
+        question: '已知主机 IP 为 192.168.7.109，子网掩码为 255.255.255.224。求前缀长度、主机位数、块长、网络地址、广播地址、地址总数、可用主机数和有效主机范围。',
+        referenceAnswer: '<strong>前缀 /27</strong>，主机位 = 32−27 = 5 位，块长 = 256−224 = 32。<br><strong>网络地址</strong> = 192.168.7.96（109 落在 96～127 这一块）；<strong>广播地址</strong> = 192.168.7.127（96+32−1，块长含块头 96）。<br><strong>有效主机</strong> = 192.168.7.97～192.168.7.126；<strong>地址总数</strong> = 2^5 = 32；<strong>可用主机</strong> = 32−2 = 30。',
+        scoringTip: '前缀、块长、网络地址、广播地址、有效主机范围、可用主机数各占分；块长含块头，96 起算 32 个到 127，128 是下一块头。'
+      },
+      {
+        id: 'calc-rip',
+        kind: 'calc',
+        tag: '计算题·RIP',
+        points: 12,
+        question: '某路由器收到直连邻居 C 发来的 RIP 通告。原路由：甲 2,C；乙 7,D；丙 4,D；丁 2,D；戊 无；己 5,D。C 的通告：甲 5、乙 3、丙 3、丁 6、戊 2、己 未通告。请按距离矢量算法更新路由表，写出每行的新距离和新下一跳，并说明理由。',
+        referenceAnswer: '<strong>甲</strong>：原下一跳就是 C，必须更新为 6,C。<br><strong>乙</strong>：C 通告 3，候选 4＜原 7，更新为 4,C。<br><strong>丙</strong>：C 通告 3，候选 4＝原 4，等长保留 4,D。<br><strong>丁</strong>：C 通告 6，候选 7＞原 2，保留 2,D。<br><strong>戊</strong>：新目的，C 通告 2，候选 3＜16，新增 3,C。<br><strong>己</strong>：C 未通告，保留 5,D。',
+        scoringTip: '先全部+1；原下一跳同一邻居必改；不同邻居更短才换；新目的新增；未通告保留。'
+      },
+      {
+        id: 'calc-tcp1',
+        kind: 'calc',
+        tag: '计算题·TCP超时',
+        points: 8,
+        question: '设 TCP 拥塞窗口 cwnd 初值为 1（单位：报文段），ssthresh 初值为 8。cwnd 上升到 14 时发生超时。请计算第 1 轮到第 15 轮的 cwnd，并写出超时后的新 ssthresh 和 cwnd 处理。',
+        referenceAnswer: '<strong>第1～4轮（慢开始）</strong>：1 → 2 → 4 → 8。<br><strong>第5～10轮（拥塞避免）</strong>：9 → 10 → 11 → 12 → 13 → 14。<br><strong>第10轮 cwnd=14 时超时</strong>：新 ssthresh=14÷2=7，cwnd 重置为 1。<br><strong>第11～15轮（重新慢开始）</strong>：1 → 2 → 4 → 8 → 9。<br>完整序列：1,2,4,8,9,10,11,12,13,14,1,2,4,8,9。',
+        scoringTip: '每轮 cwnd、超时后新阈值 7、重置为 1 都要写；第15轮为 9。'
+      },
+      {
+        id: 'calc-tcp2',
+        kind: 'calc',
+        tag: '计算题·TCP快恢复',
+        points: 8,
+        question: 'TCP 发送方从 cwnd=1K 开始慢开始，到 16K 时收到 3 个连续重复 ACK，随后 5 次 RTT 均成功传输（每个报文段 1KB）。求：（1）随后 5 次 RTT 中的第 5 次 cwnd；（2）累计传输的报文段总数；（3）该过程采用了哪些拥塞控制方法；（4）3 个重复 ACK 后 ssthresh 与 cwnd 的变化。',
+        referenceAnswer: '（1）<strong>13K</strong>；（2）<strong>86 个报文段</strong>；（3）<strong>慢开始、拥塞避免、快重传、快恢复</strong>；（4）<strong>ssthresh=8K，cwnd=8K</strong>。<br>过程：慢开始 1→2→4→8→16K（累计发送 31 个）；3 个重复 ACK 触发快重传/快恢复后 cwnd=8K；随后 9→10→11→12→13K，累计 31+(9+10+11+12+13)=86。',
+        scoringTip: '快恢复后 cwnd=8K 不归 1；随后窗口 13K；累计 86 个；四种方法都要写。'
       }
     ],
 

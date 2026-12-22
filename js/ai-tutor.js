@@ -1,109 +1,171 @@
 /**
- * 期末速通舱 · 电脑端右侧双模式 AI 助教（零外部依赖，纯原生 JS）
- * 模式 1：本机独享 API Key 直连（DeepSeek / Gemini API / 硅基流动 / 自定义 OpenAI 兼容接口）
- *         Key 仅存于当前用户浏览器 localStorage，绝不写入代码或上传仓库，他人无法查看或使用。
- * 模式 2：免 Key 网页联动模式（自动拼接学科+章节上下文 Prompt 并复制 + 屏幕右侧对齐弹出并排小窗：Gemini / DeepSeek / ChatGPT / Kimi）
- * 触发方式：顶栏开关、术语弹窗「问 AI / 出考题」、全文划词浮窗（解释 / 举例子 / 怎么考 / 帮我背 / 网页问）。
+ * 期末速通舱 · 电脑端右侧 API 直连 AI 助教（零外部依赖，纯原生 JS）
+ * 支持本机/局域网/Tailscale 自建（Strata / Ollama / LM Studio）及 DeepSeek / Gemini / 硅基流动 / 自定义 OpenAI 兼容接口。
+ * 接口地址与 Key 仅存于当前用户浏览器 localStorage，绝不写入代码或上传仓库。
+ * 触发方式：顶栏开关、术语弹窗「问 AI / 出考题」、全文划词浮窗（解释 / 举例子 / 怎么考 / 帮我背）。
  */
 (function () {
   'use strict';
 
   var CFG_KEY = 'exam_sprint_ai_cfg_v1';
   var OPEN_KEY = 'exam_sprint_ai_open_v1';
+  var HIST_KEY = 'exam_sprint_ai_hist_v1';
+  var WIDTH_KEY = 'exam_sprint_ai_width_v1';
 
   var PROVIDERS = {
+    local: {
+      name: '自建本地 / Tailscale（Strata · Ollama · LM Studio）',
+      short: '自建模型',
+      type: 'openai',
+      requireKey: false,
+      baseUrl: '',
+      models: [],
+      defaultModel: '',
+      urlPlaceholder: '如 http://100.x.x.x:8080/v1 或 https://xxx.ts.net/v1',
+      modelPlaceholder: '点「测连并拉取模型」自动识别，或手动输入模型名',
+      placeholder: '可留空（未开启接口鉴权时无需填写）',
+      hint: '支持 Windows Strata、Ollama、LM Studio、llama.cpp 等 OpenAI 兼容服务；填到 /v1 或 IP:端口 即可，会自动补全 /chat/completions。'
+    },
     deepseek: {
       name: 'DeepSeek 官方',
+      short: 'DeepSeek',
       type: 'openai',
+      requireKey: true,
       baseUrl: 'https://api.deepseek.com/chat/completions',
       models: ['deepseek-chat', 'deepseek-reasoner'],
       defaultModel: 'deepseek-chat',
+      urlPlaceholder: 'https://api.deepseek.com/chat/completions',
+      modelPlaceholder: '如 deepseek-chat / deepseek-reasoner',
       placeholder: 'sk-xxxxxxxxxxxxxxxx（仅存本机浏览器）',
       hint: 'DeepSeek 官方接口：deepseek-chat 秒回，deepseek-reasoner 带深度思考过程。'
     },
     gemini: {
       name: 'Gemini API (Google AI Studio)',
+      short: 'Gemini API',
       type: 'gemini',
+      requireKey: true,
       baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
       models: ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-pro'],
       defaultModel: 'gemini-2.5-flash',
+      urlPlaceholder: '',
+      modelPlaceholder: '如 gemini-2.5-flash',
       placeholder: 'AIzaSy...（Google AI Studio 免费 Key）',
       hint: 'Google AI Studio 提供免费额度，且原生允许浏览器跨域直连。'
     },
     siliconflow: {
       name: '硅基流动 SiliconFlow',
+      short: '硅基流动',
       type: 'openai',
+      requireKey: true,
       baseUrl: 'https://api.siliconflow.cn/v1/chat/completions',
       models: ['deepseek-ai/DeepSeek-V3', 'deepseek-ai/DeepSeek-R1', 'Qwen/Qwen2.5-7B-Instruct'],
       defaultModel: 'deepseek-ai/DeepSeek-V3',
+      urlPlaceholder: 'https://api.siliconflow.cn/v1/chat/completions',
+      modelPlaceholder: '如 deepseek-ai/DeepSeek-V3',
       placeholder: 'sk-xxxxxxxxxxxxxxxx（硅基流动 API Key）',
       hint: '国内直连、浏览器跨域友好，支持 DeepSeek-V3 / R1 与通义千问。'
     },
     custom: {
-      name: '自定义 OpenAI 兼容接口',
+      name: '自定义 OpenAI 兼容接口（中转 / 百炼 / OpenRouter）',
+      short: '自定义接口',
       type: 'openai',
+      requireKey: false,
       baseUrl: '',
       models: [],
       defaultModel: '',
-      placeholder: '你的 API Key（本地 Ollama 可留空或填 ollama）',
-      hint: '支持阿里云百炼、OpenRouter、中转站或本机 Ollama（http://localhost:11434/v1/chat/completions）。'
+      urlPlaceholder: 'https://.../v1 或 https://.../v1/chat/completions',
+      modelPlaceholder: '输入模型 ID，或点「测连并拉取模型」',
+      placeholder: 'API Key（如接口免鉴权可留空）',
+      hint: '支持阿里云百炼、OpenRouter、各类中转站或任意 OpenAI 兼容接口，填到 /v1 会自动补全。'
     }
   };
 
-  var WEB_TARGETS = {
-    gemini: {
-      name: 'Gemini 网页版',
-      short: 'Gemini',
-      url: 'https://gemini.google.com/app',
-      supportsQuery: false
-    },
-    deepseek: {
-      name: 'DeepSeek 网页版',
-      short: 'DeepSeek',
-      url: 'https://chat.deepseek.com/',
-      supportsQuery: false
-    },
-    chatgpt: {
-      name: 'ChatGPT 网页版',
-      short: 'ChatGPT',
-      url: 'https://chatgpt.com/',
-      supportsQuery: true,
-      buildUrl: function (prompt) {
-        if (prompt.length <= 1500) {
-          return 'https://chatgpt.com/?q=' + encodeURIComponent(prompt);
-        }
-        return 'https://chatgpt.com/';
-      }
-    },
-    kimi: {
-      name: 'Kimi 网页版',
-      short: 'Kimi',
-      url: 'https://www.kimi.com/',
-      supportsQuery: false
+  var EFFORT_LEVELS = [
+    { key: 'off', label: 'Off', apiVal: 'none', geminiBudget: 0, desc: '关闭思考 · 极速直出' },
+    { key: 'low', label: 'Low', apiVal: 'low', geminiBudget: 1024, desc: '轻量思考 · 兼顾速度' },
+    { key: 'high', label: 'High', apiVal: 'high', geminiBudget: 8192, desc: '深度推理 · 推荐解题' },
+    { key: 'xhigh', label: 'XHigh', apiVal: 'xhigh', geminiBudget: 24576, desc: '极限思考 · 复杂推导' }
+  ];
+
+  function getEffortIndex(key) {
+    for (var i = 0; i < EFFORT_LEVELS.length; i++) {
+      if (EFFORT_LEVELS[i].key === key) return i;
     }
-  };
+    return 2; // 默认 High
+  }
+
+  function getEffortSpec(key) {
+    return EFFORT_LEVELS[getEffortIndex(key)] || EFFORT_LEVELS[2];
+  }
 
   var cfg = loadCfg();
   var isOpen = false;
   var showSettings = false;
+  var effortExpanded = false;
   var includeCtx = true;
-  var messages = []; // { id, role: 'user'|'assistant'|'web', text, thinking, tag, promptText, webTarget, error, streaming }
+  var activeCourseKey = '';
+  var messages = []; // { id, role: 'user'|'assistant', text, thinking, tag, apiContent, promptText, error, streaming }
   var abortCtrl = null;
-  var webPopupRef = null;
+  var streamRafId = null;
+  var streamPendingMsg = null;
   var currentSelectionText = '';
   var currentSelectionSnippet = '';
-  var isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '');
-  var pasteShortcut = isMac ? '⌘V' : 'Ctrl+V';
+  var probeState = { loading: false, ok: null, msg: '', models: [] };
+
+  function loadAllHistory() {
+    try {
+      var raw = localStorage.getItem(HIST_KEY);
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveCourseHistory() {
+    if (!activeCourseKey) return;
+    try {
+      var all = loadAllHistory();
+      var clean = messages.filter(function (m) { return !m.streaming; }).slice(-24).map(function (m) {
+        return {
+          id: m.id,
+          role: m.role,
+          text: m.text || '',
+          thinking: m.thinking || '',
+          tag: m.tag || '',
+          apiContent: m.apiContent && m.apiContent.length <= 12000 ? m.apiContent : undefined,
+          error: m.error || ''
+        };
+      });
+      all[activeCourseKey] = clean;
+      localStorage.setItem(HIST_KEY, JSON.stringify(all));
+    } catch (e) {}
+  }
+
+  function loadCourseHistory(courseKey) {
+    if (!courseKey) return [];
+    var all = loadAllHistory();
+    return Array.isArray(all[courseKey]) ? all[courseKey] : [];
+  }
+
+  function supportsEffort() {
+    if (cfg.provider === 'local' || cfg.provider === 'custom') return true;
+    if (cfg.provider === 'gemini') {
+      var gm = (cfg.model || PROVIDERS.gemini.defaultModel || '').trim();
+      return /gemini-(?:2\.5|3)/i.test(gm);
+    }
+    return false;
+  }
 
   function defaultCfg() {
     return {
-      mode: 'web', // 'web' | 'api'
-      provider: 'deepseek',
+      provider: 'local',
       apiKey: '',
-      baseUrl: PROVIDERS.deepseek.baseUrl,
-      model: PROVIDERS.deepseek.defaultModel,
-      webTarget: 'gemini',
-      autoPopup: true
+      baseUrl: '',
+      model: '',
+      reasoningEffort: 'high',
+      profiles: {}
     };
   }
 
@@ -113,8 +175,11 @@
       if (!raw) return defaultCfg();
       var parsed = JSON.parse(raw);
       var merged = Object.assign(defaultCfg(), parsed);
-      if (!PROVIDERS[merged.provider]) merged.provider = 'deepseek';
-      if (!WEB_TARGETS[merged.webTarget]) merged.webTarget = 'gemini';
+      if (!PROVIDERS[merged.provider]) merged.provider = 'local';
+      if (EFFORT_LEVELS.map(function (x) { return x.key; }).indexOf(merged.reasoningEffort) === -1) {
+        merged.reasoningEffort = 'high';
+      }
+      if (!merged.profiles || typeof merged.profiles !== 'object') merged.profiles = {};
       return merged;
     } catch (e) {
       return defaultCfg();
@@ -123,11 +188,70 @@
 
   function saveCfg() {
     try {
+      if (!cfg.profiles || typeof cfg.profiles !== 'object') cfg.profiles = {};
+      cfg.profiles[cfg.provider] = {
+        apiKey: cfg.apiKey || '',
+        baseUrl: cfg.baseUrl || '',
+        model: cfg.model || ''
+      };
       localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
     } catch (e) {}
   }
 
+  function normalizeOpenAIEndpoints(rawUrl) {
+    var s = String(rawUrl || '').trim();
+    if (!s) return { chatUrl: '', modelsUrl: '', normalizedBase: '' };
+    if (!/^https?:\/\//i.test(s)) {
+      s = 'http://' + s;
+    }
+    s = s.replace(/\/+$/, '');
+    var chatUrl = '';
+    var modelsUrl = '';
+    if (/\/chat\/completions$/i.test(s)) {
+      chatUrl = s;
+      modelsUrl = s.replace(/\/chat\/completions$/i, '/models');
+    } else if (/\/models$/i.test(s)) {
+      modelsUrl = s;
+      chatUrl = s.replace(/\/models$/i, '/chat/completions');
+    } else if (/\/v\d+(?:beta\d*)?$/i.test(s)) {
+      chatUrl = s + '/chat/completions';
+      modelsUrl = s + '/models';
+    } else {
+      var hasPath = /^https?:\/\/[^/]+\/.+/i.test(s);
+      if (!hasPath) {
+        chatUrl = s + '/v1/chat/completions';
+        modelsUrl = s + '/v1/models';
+      } else {
+        chatUrl = s + '/chat/completions';
+        modelsUrl = s + '/models';
+      }
+    }
+    return { chatUrl: chatUrl, modelsUrl: modelsUrl, normalizedBase: s };
+  }
+
+  function isMixedContentRisk(rawUrl) {
+    if (typeof window === 'undefined' || !window.location) return false;
+    if (window.location.protocol !== 'https:') return false;
+    var s = String(rawUrl || '').trim();
+    if (!s) return false;
+    if (!/^https?:\/\//i.test(s)) s = 'http://' + s;
+    if (!/^http:\/\//i.test(s)) return false;
+    return !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(s);
+  }
+
+  function isApiReady() {
+    var prov = PROVIDERS[cfg.provider] || PROVIDERS.deepseek;
+    if (prov.requireKey && !(cfg.apiKey || '').trim()) return false;
+    if (prov.type === 'openai') {
+      var u = (cfg.baseUrl || prov.baseUrl || '').trim();
+      var m = (cfg.model || prov.defaultModel || '').trim();
+      if (!u || !m) return false;
+    }
+    return true;
+  }
+
   function esc(str) {
+    if (window.ExamSprint && typeof window.ExamSprint.esc === 'function') return window.ExamSprint.esc(str);
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -182,57 +306,89 @@
       escaped = escaped.replace(/&lt;br\s*\/?&gt;/gi, '<br>');
       escaped = escaped.replace(/`([^`]+)`/g, '<code class="ai-inline-code">$1</code>');
       escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      escaped = escaped.replace(/~~([^~]+)~~/g, '<del>$1</del>');
       escaped = escaped.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
       return escaped;
     }
 
-    lines.forEach(function (rawLine) {
-      var line = rawLine.trimEnd();
+    function splitTableRow(rowLine) {
+      var s = rowLine.trim();
+      if (s[0] === '|') s = s.slice(1);
+      if (s[s.length - 1] === '|') s = s.slice(0, -1);
+      return s.split('|').map(function (c) { return c.trim(); });
+    }
+
+    function isTableSep(rowLine) {
+      return /^\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?$/.test(rowLine.trim());
+    }
+
+    for (var li = 0; li < lines.length; li++) {
+      var line = lines[li].trimEnd();
       var trimmed = line.trim();
 
       if (/^@@(?:CODEBLOCK|DETAILS)_(\d+)@@$/.test(trimmed)) {
         closeLists();
         out.push(trimmed);
-        return;
+        continue;
       }
       if (!trimmed) {
         closeLists();
-        return;
+        continue;
       }
       if (/^([-*_])\1{2,}$/.test(trimmed)) {
         closeLists();
         out.push('<hr class="ai-md-hr" />');
-        return;
+        continue;
+      }
+      // Markdown 表格
+      if (trimmed.indexOf('|') >= 0 && li + 1 < lines.length && isTableSep(lines[li + 1])) {
+        closeLists();
+        var headers = splitTableRow(trimmed);
+        var tbl = '<div class="ai-table-wrap"><table class="ai-md-table"><thead><tr>' +
+          headers.map(function (h) { return '<th>' + inlineFmt(h) + '</th>'; }).join('') +
+          '</tr></thead><tbody>';
+        li += 2;
+        while (li < lines.length && lines[li].trim().indexOf('|') >= 0) {
+          var cells = splitTableRow(lines[li]);
+          tbl += '<tr>' + headers.map(function (_, ci) {
+            return '<td>' + inlineFmt(cells[ci] != null ? cells[ci] : '') + '</td>';
+          }).join('') + '</tr>';
+          li++;
+        }
+        li -= 1;
+        tbl += '</tbody></table></div>';
+        out.push(tbl);
+        continue;
       }
       var hMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
       if (hMatch) {
         closeLists();
         var level = Math.min(4, hMatch[1].length + 1);
         out.push('<h' + level + ' class="ai-md-h">' + inlineFmt(hMatch[2]) + '</h' + level + '>');
-        return;
+        continue;
       }
       var ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
       if (ulMatch) {
         if (inOl) { out.push('</ol>'); inOl = false; }
         if (!inUl) { out.push('<ul class="ai-md-list">'); inUl = true; }
         out.push('<li>' + inlineFmt(ulMatch[1]) + '</li>');
-        return;
+        continue;
       }
       var olMatch = trimmed.match(/^\d+[.)、]\s+(.+)$/);
       if (olMatch) {
         if (inUl) { out.push('</ul>'); inUl = false; }
         if (!inOl) { out.push('<ol class="ai-md-list">'); inOl = true; }
         out.push('<li>' + inlineFmt(olMatch[1]) + '</li>');
-        return;
+        continue;
       }
       if (/^>\s?/.test(trimmed)) {
         closeLists();
         out.push('<blockquote class="ai-md-quote">' + inlineFmt(trimmed.replace(/^>\s?/, '')) + '</blockquote>');
-        return;
+        continue;
       }
       closeLists();
       out.push('<p class="ai-md-p">' + inlineFmt(trimmed) + '</p>');
-    });
+    }
     closeLists();
 
     var html = out.join('');
@@ -240,6 +396,15 @@
       return codeBlocks[parseInt(idx, 10)] || '';
     });
     return html;
+  }
+
+  function detectGradeJsonInfo(text) {
+    var raw = String(text || '');
+    if (!raw || raw.indexOf('{') < 0) return null;
+    if (window.ExamSprint && window.ExamSprint.power && typeof window.ExamSprint.power.parseAiGrade === 'function') {
+      return window.ExamSprint.power.parseAiGrade(raw);
+    }
+    return null;
   }
 
   function renderMarkdown(md) {
@@ -250,7 +415,27 @@
     var codeBlocks = [];
     text = text.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, function (_, lang, code) {
       var idx = codeBlocks.length;
-      codeBlocks.push('<pre class="ai-code-block"><code>' + esc(code.replace(/\n$/, '')) + '</code></pre>');
+      var cleanCode = code.replace(/\n$/, '');
+      var langLabel = (lang || 'code').trim();
+      var isGradeJson = /exam-grade-json/i.test(langLabel) || (/^json$/i.test(langLabel) && /"exam-sprint-grade-v1"|"(?:items|grades|subjective)"\s*:/i.test(cleanCode));
+      if (isGradeJson) {
+        codeBlocks.push(
+          '<details class="ai-grade-raw">' +
+            '<summary>🧾 查看结构化批改 JSON（可点下方按钮一键导入成绩页）</summary>' +
+            '<div class="ai-code-wrap">' +
+              '<div class="ai-code-bar"><span>json</span><button type="button" class="ai-code-copy" data-ai-copy-code="1">复制</button></div>' +
+              '<pre class="ai-code-block"><code>' + esc(cleanCode) + '</code></pre>' +
+            '</div>' +
+          '</details>'
+        );
+      } else {
+        codeBlocks.push(
+          '<div class="ai-code-wrap">' +
+            '<div class="ai-code-bar"><span>' + esc(langLabel) + '</span><button type="button" class="ai-code-copy" data-ai-copy-code="1">复制</button></div>' +
+            '<pre class="ai-code-block"><code>' + esc(cleanCode) + '</code></pre>' +
+          '</div>'
+        );
+      }
       return '\n@@CODEBLOCK_' + idx + '@@\n';
     });
 
@@ -297,70 +482,10 @@
   }
 
   function copyText(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () {
-        return fallbackCopy(text);
-      });
+    if (window.ExamSprint && typeof window.ExamSprint.copyText === 'function') {
+      return window.ExamSprint.copyText(text);
     }
-    return Promise.resolve(fallbackCopy(text));
-  }
-
-  function fallbackCopy(text) {
-    try {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '-9999px';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      var ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      return ok;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function openDockedWebWindow(targetKey, promptText) {
-    var target = WEB_TARGETS[targetKey] || WEB_TARGETS.gemini;
-    var url = (target.supportsQuery && target.buildUrl && promptText)
-      ? target.buildUrl(promptText)
-      : target.url;
-
-    var availW = window.screen && window.screen.availWidth ? window.screen.availWidth : 1440;
-    var availH = window.screen && window.screen.availHeight ? window.screen.availHeight : 900;
-    var availLeft = window.screen && typeof window.screen.availLeft === 'number' ? window.screen.availLeft : 0;
-    var availTop = window.screen && typeof window.screen.availTop === 'number' ? window.screen.availTop : 0;
-
-    var w = Math.min(560, Math.max(400, Math.round(availW * 0.36)));
-    var h = Math.max(620, availH - 48);
-    var left = Math.max(availLeft, availLeft + availW - w - 8);
-    var top = availTop + 24;
-
-    var features = 'popup=yes,width=' + w + ',height=' + h + ',left=' + left + ',top=' + top + ',resizable=yes,scrollbars=yes';
-    try {
-      if (webPopupRef && !webPopupRef.closed && !target.supportsQuery) {
-        // 如果已有打开的同目标窗口，优先直接聚焦，避免打断当前对话
-        try {
-          if (webPopupRef.__aiTarget === targetKey) {
-            webPopupRef.focus();
-            return { ok: true, reused: true, url: url };
-          }
-        } catch (e) {}
-      }
-      var win = window.open(url, 'examSprintWebAi', features);
-      if (win) {
-        try { win.__aiTarget = targetKey; } catch (e) {}
-        webPopupRef = win;
-        win.focus();
-        return { ok: true, reused: false, url: url };
-      }
-      return { ok: false, blocked: true, url: url };
-    } catch (e) {
-      return { ok: false, blocked: true, url: url };
-    }
+    return Promise.resolve(false);
   }
 
   // ================= 构造精准考试提示词 =================
@@ -426,8 +551,21 @@
   }
 
   function updateContextBadge() {
+    var ctx = getAppContext();
     var el = document.getElementById('ai-ctx-label');
-    if (el) el.textContent = formatContextLabel(getAppContext());
+    if (el) el.textContent = formatContextLabel(ctx);
+    var nextKey = ctx.courseId || 'default';
+    if (!abortCtrl && nextKey !== activeCourseKey) {
+      activeCourseKey = nextKey;
+      messages = loadCourseHistory(activeCourseKey);
+      var feedSw = document.getElementById('ai-feed');
+      if (feedSw) {
+        feedSw.innerHTML = renderMessagesHtml();
+        feedSw.scrollTop = feedSw.scrollHeight;
+        updateScrollBottomBtn();
+      }
+      return;
+    }
     if (!messages.length) {
       var feed = document.getElementById('ai-feed');
       if (feed) feed.innerHTML = renderMessagesHtml();
@@ -435,74 +573,79 @@
   }
 
   function getStatusLabel() {
-    if (cfg.mode === 'web') {
-      var wt = WEB_TARGETS[cfg.webTarget] || WEB_TARGETS.gemini;
-      return wt.short + ' 网页联动';
-    }
-    var p = PROVIDERS[cfg.provider] || PROVIDERS.deepseek;
-    if (!cfg.apiKey && cfg.provider !== 'custom') return p.name + ' · 未填 Key';
-    return (cfg.model || p.defaultModel || p.name);
+    var p = PROVIDERS[cfg.provider] || PROVIDERS.local;
+    if (p.requireKey && !cfg.apiKey.trim()) return (p.short || p.name) + ' · 未填 Key';
+    if (p.type === 'openai' && !(cfg.baseUrl || p.baseUrl || '').trim()) return (p.short || p.name) + ' · 未填地址';
+    if (p.type === 'openai' && !(cfg.model || p.defaultModel || '').trim()) return (p.short || p.name) + ' · 未填模型';
+    return (cfg.model || p.defaultModel || p.short || p.name);
   }
 
   function renderSettingsHtml() {
     if (!showSettings) return '';
-    if (cfg.mode === 'web') {
-      var optsHtml = Object.keys(WEB_TARGETS).map(function (k) {
-        var t = WEB_TARGETS[k];
-        return '<button type="button" class="ai-chip ' + (cfg.webTarget === k ? 'active' : '') + '" data-ai-web-target="' + k + '">' + esc(t.name) + '</button>';
-      }).join('');
-      return '<div class="ai-settings-panel">' +
-        '<div class="ai-settings-title">🌐 网页版联动设置（零配置 · 免费）</div>' +
-        '<div class="ai-field-label">选择要唤起的网页版 AI</div>' +
-        '<div class="ai-chip-row">' + optsHtml + '</div>' +
-        '<label class="ai-check-row">' +
-          '<input type="checkbox" id="ai-auto-popup" ' + (cfg.autoPopup ? 'checked' : '') + ' />' +
-          '<span>提问时自动在屏幕右侧弹出并排小窗</span>' +
-        '</label>' +
-        '<div class="ai-privacy-note">💡 原理：网页版 Gemini 等站点禁止 iframe 内嵌，所以点击名词或划词时会自动把带上下文的提问词复制到剪贴板，并在右侧对齐打开独立小窗，切过去按 <strong>' + pasteShortcut + ' + 回车</strong> 即可。</div>' +
-      '</div>';
-    }
-
-    var prov = PROVIDERS[cfg.provider] || PROVIDERS.deepseek;
+    var prov = PROVIDERS[cfg.provider] || PROVIDERS.local;
+    var isSelfHost = (cfg.provider === 'local' || cfg.provider === 'custom');
     var provOptions = Object.keys(PROVIDERS).map(function (k) {
       return '<option value="' + k + '" ' + (cfg.provider === k ? 'selected' : '') + '>' + esc(PROVIDERS[k].name) + '</option>';
     }).join('');
 
-    var modelSuggestions = prov.models && prov.models.length
-      ? '<div class="ai-chip-row" style="margin-top:6px;">' + prov.models.map(function (m) {
+    var mergedModels = [];
+    (probeState.models || []).concat(prov.models || []).forEach(function (m) {
+      if (m && mergedModels.indexOf(m) === -1) mergedModels.push(m);
+    });
+    var modelSuggestions = mergedModels.length
+      ? '<div class="ai-chip-row" style="margin-top:6px;">' + mergedModels.map(function (m) {
           return '<button type="button" class="ai-chip ' + (cfg.model === m ? 'active' : '') + '" data-ai-pick-model="' + esc(m) + '">' + esc(m) + '</button>';
         }).join('') + '</div>'
       : '';
 
+    var urlFieldHtml = prov.type === 'openai'
+      ? '<div class="ai-field">' +
+          '<label class="ai-field-label" for="ai-url-input">接口地址 Base URL（支持自动补全 /v1/chat/completions）</label>' +
+          '<input type="text" id="ai-url-input" class="ai-input" spellcheck="false" placeholder="' + esc(prov.urlPlaceholder || 'http://100.x.x.x:8080/v1') + '" value="' + esc(cfg.baseUrl) + '" />' +
+        '</div>'
+      : '';
+
+    var modelFieldHtml = '<div class="ai-field">' +
+      '<label class="ai-field-label" for="ai-model-input">模型名称</label>' +
+      '<input type="text" id="ai-model-input" class="ai-input" spellcheck="false" placeholder="' + esc(prov.modelPlaceholder || '如 deepseek-chat / Qwen4-35B-A3B') + '" value="' + esc(cfg.model) + '" />' +
+      modelSuggestions +
+    '</div>';
+
+    var keyFieldHtml = '<div class="ai-field">' +
+      '<label class="ai-field-label" for="ai-key-input">' + (prov.requireKey ? 'API Key（本机私密存储）' : 'API Key（可选，免鉴权留空即可）') + '</label>' +
+      '<div class="ai-key-row">' +
+        '<input type="password" id="ai-key-input" class="ai-input" autocomplete="off" spellcheck="false" placeholder="' + esc(prov.placeholder) + '" value="' + esc(cfg.apiKey) + '" />' +
+        '<button type="button" class="ai-mini-btn" id="ai-key-vis" title="显示/隐藏 Key" aria-label="显示或隐藏 API Key">👁</button>' +
+      '</div>' +
+    '</div>';
+
+    var mixedWarnHtml = (prov.type === 'openai' && isMixedContentRisk(cfg.baseUrl))
+      ? '<div class="ai-privacy-note warn">⚠️ <strong>HTTPS 混合内容提示：</strong>当前网页通过 <code>https://</code> 打开，浏览器会拦截访问 <code>http://</code> 的局域网/Tailscale IP。二选一解决：<br>① 直接打开本地离线 HTML 文件（<code>file://</code>）或 <code>http://localhost</code>；<br>② 在 Windows 端执行 <code>tailscale serve --bg http://127.0.0.1:端口</code>，把生成的 <code>https://xxx.ts.net/v1</code> 填在上方即可跨设备直连！</div>'
+      : '';
+
+    var probeHtml = probeState.msg
+      ? '<div class="ai-probe-status ' + (probeState.loading ? 'loading' : (probeState.ok ? 'ok' : 'err')) + '">' + esc(probeState.msg) + '</div>'
+      : '';
+
+    var fieldsOrder = isSelfHost
+      ? (urlFieldHtml + modelFieldHtml + keyFieldHtml)
+      : (keyFieldHtml + modelFieldHtml + urlFieldHtml);
+
     return '<div class="ai-settings-panel">' +
-      '<div class="ai-settings-title">🔑 本机独享 API Key 设置</div>' +
-      '<div class="ai-privacy-note ok">🔒 <strong>仅你自己可用：</strong>API Key 只保存在当前电脑浏览器的 <code>localStorage</code>，绝不会上传到 GitHub 或服务器，其他打开链接的人看不到也用不了你的 Key。</div>' +
+      '<div class="ai-settings-title">🔑 本机独享 API 设置（支持远程自建 / Tailscale）</div>' +
+      '<div class="ai-privacy-note ok">🔒 <strong>仅你自己可用：</strong>接口地址与 Key 只保存在当前浏览器的 <code>localStorage</code>，绝不上传 GitHub 或服务器。</div>' +
       '<div class="ai-field">' +
         '<label class="ai-field-label" for="ai-provider-sel">服务商预设</label>' +
         '<select id="ai-provider-sel" class="ai-input">' + provOptions + '</select>' +
       '</div>' +
-      '<div class="ai-field">' +
-        '<label class="ai-field-label" for="ai-key-input">API Key（本机私密存储）</label>' +
-        '<div class="ai-key-row">' +
-          '<input type="password" id="ai-key-input" class="ai-input" autocomplete="off" spellcheck="false" placeholder="' + esc(prov.placeholder) + '" value="' + esc(cfg.apiKey) + '" />' +
-          '<button type="button" class="ai-mini-btn" id="ai-key-vis" title="显示/隐藏 Key">👁</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="ai-field">' +
-        '<label class="ai-field-label" for="ai-model-input">模型名称</label>' +
-        '<input type="text" id="ai-model-input" class="ai-input" spellcheck="false" placeholder="如 deepseek-chat / gemini-2.5-flash" value="' + esc(cfg.model) + '" />' +
-        modelSuggestions +
-      '</div>' +
-      (cfg.provider === 'custom' || cfg.provider === 'deepseek' || cfg.provider === 'siliconflow' ? (
-        '<div class="ai-field">' +
-          '<label class="ai-field-label" for="ai-url-input">接口地址 Base URL</label>' +
-          '<input type="text" id="ai-url-input" class="ai-input" spellcheck="false" placeholder="https://.../chat/completions" value="' + esc(cfg.baseUrl) + '" />' +
-        '</div>'
-      ) : '') +
+      fieldsOrder +
+      mixedWarnHtml +
+      probeHtml +
       '<div class="ai-hint-text">' + esc(prov.hint) + '</div>' +
       '<div class="ai-settings-actions">' +
         '<button type="button" class="btn btn-primary btn-sm" id="ai-save-cfg">保存配置</button>' +
-        (cfg.apiKey ? '<button type="button" class="btn btn-outline btn-sm" id="ai-clear-key">清除本机 Key</button>' : '') +
+        (prov.type === 'openai' ? '<button type="button" class="btn btn-outline btn-sm" id="ai-probe-models"' + (probeState.loading ? ' disabled' : '') + '>' + (probeState.loading ? '检测中…' : '🔍 测连并拉取模型') + '</button>' : '') +
+        (cfg.apiKey ? '<button type="button" class="btn btn-outline btn-sm" id="ai-clear-key">清除 Key</button>' : '') +
       '</div>' +
     '</div>';
   }
@@ -512,12 +655,11 @@
       var ctx = getAppContext();
       var courseName = ctx.courseName || '当前科目';
       return '<div class="ai-empty">' +
-        '<div class="ai-empty-badge">' + (cfg.mode === 'api' ? '🔑 本机 API 直连' : '🌐 网页并排联动') + '</div>' +
+        '<div class="ai-empty-badge">✨ 本机 API 直连</div>' +
         '<p class="ai-empty-sub">选中正文文字或点击术语即可直接提问</p>' +
-        (cfg.mode === 'api' && !cfg.apiKey ? (
+        (!isApiReady() ? (
           '<div class="ai-empty-cta">' +
-            '<button type="button" class="btn btn-primary btn-sm" id="ai-open-settings-inline">填入我的 DeepSeek / Gemini Key</button>' +
-            '<button type="button" class="btn btn-outline btn-sm" data-ai-switch-mode="web">先用免 Key 网页版</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" id="ai-open-settings-inline">⚙️ 配置 API 接口 / 模型</button>' +
           '</div>'
         ) : '') +
         '<div class="ai-starter-list">' +
@@ -536,76 +678,141 @@
         '</div>';
       }
 
-      if (m.role === 'web') {
-        var wt = WEB_TARGETS[m.webTarget] || WEB_TARGETS.gemini;
-        return '<div class="ai-msg ai-msg-ai">' +
-          '<div class="ai-msg-bubble ai-web-card">' +
-            '<div class="ai-web-head">' +
-              '<span>🌐 ' + esc(wt.name) + ' · ' + (m.copied ? '已自动复制提问词' : '提问词已生成') + '</span>' +
-            '</div>' +
-            '<div class="ai-web-guide">' +
-              (m.popupOk
-                ? '右侧小窗已打开/聚焦，切过去按 <strong>' + pasteShortcut + ' + 回车</strong> 即可发问！'
-                : '点下方按钮在屏幕右侧打开 ' + esc(wt.short) + ' 小窗，然后按 <strong>' + pasteShortcut + ' + 回车</strong>！') +
-            '</div>' +
-            '<pre class="ai-prompt-preview">' + esc(m.promptText) + '</pre>' +
-            '<div class="ai-msg-actions">' +
-              '<button type="button" class="ai-mini-btn" data-ai-copy-msg="' + esc(m.id) + '">📋 复制提问词</button>' +
-              '<button type="button" class="ai-mini-btn primary" data-ai-reopen-web="' + esc(m.id) + '">↗ 打开右侧 ' + esc(wt.short) + '</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
-      }
-
       // assistant message (API mode)
       var thinkHtml = m.thinking
-        ? '<details class="ai-think"><summary>💭 深度思考过程</summary><div class="ai-think-body">' + esc(m.thinking).replace(/\n/g, '<br>') + '</div></details>'
+        ? '<details class="ai-think"><summary>💭 深度思考过程 · ' + m.thinking.length + ' 字</summary><div class="ai-think-body">' + esc(m.thinking).replace(/\n/g, '<br>') + '</div></details>'
         : '';
       var bodyHtml = m.error
         ? '<div class="ai-err-box">' +
             '<div class="ai-err-title">⚠️ 接口请求未成功</div>' +
             '<div class="ai-err-detail">' + esc(m.error) + '</div>' +
             '<div class="ai-msg-actions" style="margin-top:8px;">' +
-              '<button type="button" class="ai-mini-btn primary" data-ai-fallback-web="' + esc(m.id) + '">🌐 改用网页版 ' + esc((WEB_TARGETS[cfg.webTarget] || WEB_TARGETS.gemini).short) + ' 问这题</button>' +
+              '<button type="button" class="ai-mini-btn primary" data-ai-retry-msg="' + esc(m.id) + '">↻ 重试</button>' +
               '<button type="button" class="ai-mini-btn" data-ai-open-cfg="1">⚙️ 检查 API 配置</button>' +
             '</div>' +
           '</div>'
         : (thinkHtml + (m.text ? renderMarkdown(m.text) : '<span class="ai-typing">正在思考…</span>'));
 
+      var gradeInfo = (!m.streaming && !m.error && m.text) ? detectGradeJsonInfo(m.text) : null;
+      var importCardHtml = gradeInfo
+        ? '<div class="ai-grade-import-card">' +
+            '<div class="ai-grade-import-meta">' +
+              '<span class="ai-grade-import-badge">✨ 已识别批改 JSON</span>' +
+              '<span class="ai-grade-import-sub">已批改 ' + gradeInfo.items.length + ' 题' + (gradeInfo.weakPoints && gradeInfo.weakPoints.length ? ' · ' + gradeInfo.weakPoints.length + ' 个薄弱点' : '') + '</span>' +
+            '</div>' +
+            '<button type="button" class="btn btn-primary btn-sm ai-grade-import-btn" data-ai-import-grade="' + esc(m.id) + '">📊 一键导入模拟考成绩报告 →</button>' +
+          '</div>'
+        : '';
+
       var actionsHtml = (!m.streaming && !m.error && m.text)
         ? '<div class="ai-msg-actions">' +
             '<button type="button" class="ai-mini-btn" data-ai-copy-msg="' + esc(m.id) + '">📋 复制回答</button>' +
+            '<button type="button" class="ai-mini-btn" data-ai-retry-msg="' + esc(m.id) + '">↻ 重答</button>' +
           '</div>'
         : '';
 
       return '<div class="ai-msg ai-msg-ai" data-msg-id="' + esc(m.id) + '">' +
-        '<div class="ai-msg-bubble">' + bodyHtml + actionsHtml + '</div>' +
+        '<div class="ai-msg-bubble">' + bodyHtml + importCardHtml + actionsHtml + '</div>' +
       '</div>';
     }).join('');
   }
 
-  function renderDrawer() {
+  function renderEffortControlHtml() {
+    if (!supportsEffort()) return '';
+    var idx = getEffortIndex(cfg.reasoningEffort);
+    var spec = EFFORT_LEVELS[idx];
+    var p = (idx / (EFFORT_LEVELS.length - 1)).toFixed(4);
+    if (!effortExpanded) {
+      return '<button type="button" class="ai-effort-compact" id="ai-effort-toggle" data-level="' + esc(spec.key) + '" title="点击展开推理等级滑块">' +
+        '<span class="ai-effort-compact-left">⚡ 推理等级</span>' +
+        '<span class="ai-effort-compact-right"><strong class="ai-effort-val">' + esc(spec.label) + '</strong><span class="ai-effort-desc">' + esc(spec.desc) + '</span><span>▾</span></span>' +
+      '</button>';
+    }
+    var stopsHtml = EFFORT_LEVELS.map(function (lv, i) {
+      return '<button type="button" class="ai-effort-stop' + (i === idx ? ' active' : '') + '" data-ai-effort-idx="' + i + '" title="' + esc(lv.desc) + '">' + esc(lv.label) + '</button>';
+    }).join('');
+    return '<div class="ai-effort-card" id="ai-effort-card" data-level="' + esc(spec.key) + '" style="--p:' + p + '">' +
+      '<div class="ai-effort-head">' +
+        '<button type="button" class="ai-effort-head-btn" id="ai-effort-toggle"><span class="ai-effort-title">⚡ 推理等级</span><span class="ai-effort-collapse-hint">收起 ▴</span></button>' +
+        '<span class="ai-effort-val" id="ai-effort-val">' + esc(spec.label) + '</span>' +
+      '</div>' +
+      '<div class="ai-effort-slider">' +
+        '<div class="ai-effort-track">' +
+          '<div class="ai-effort-dots" aria-hidden="true">' +
+            '<span></span><span></span><span></span><span></span>' +
+          '</div>' +
+          '<div class="ai-effort-fill">' +
+            '<div class="ai-effort-sparkles" aria-hidden="true"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ai-effort-thumb" aria-hidden="true"></div>' +
+        '<input type="range" id="ai-effort-range" class="ai-effort-input" min="0" max="3" step="1" value="' + idx + '" aria-label="推理等级" aria-valuetext="' + esc(spec.label + ' - ' + spec.desc) + '" />' +
+      '</div>' +
+      '<div class="ai-effort-stops">' + stopsHtml + '</div>' +
+    '</div>';
+  }
+
+  function syncEffortDom(idx) {
+    var clamped = Math.max(0, Math.min(EFFORT_LEVELS.length - 1, parseInt(idx, 10) || 0));
+    var spec = EFFORT_LEVELS[clamped];
+    var p = (clamped / (EFFORT_LEVELS.length - 1)).toFixed(4);
+    var card = document.getElementById('ai-effort-card');
+    if (card) {
+      card.setAttribute('data-level', spec.key);
+      card.style.setProperty('--p', p);
+    }
+    var valEl = document.getElementById('ai-effort-val');
+    if (valEl) valEl.textContent = spec.label;
+    var rangeEl = document.getElementById('ai-effort-range');
+    if (rangeEl) {
+      if (String(rangeEl.value) !== String(clamped)) rangeEl.value = String(clamped);
+      rangeEl.setAttribute('aria-valuetext', spec.label + ' - ' + spec.desc);
+    }
+    if (card) {
+      var btns = card.querySelectorAll('[data-ai-effort-idx]');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('active', i === clamped);
+      }
+    }
+    return spec;
+  }
+
+  function updateScrollBottomBtn() {
+    var feed = document.getElementById('ai-feed');
+    var btn = document.getElementById('ai-scroll-bottom-btn');
+    if (!feed || !btn) return;
+    var gap = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
+    var show = messages.length > 0 && gap > 44;
+    btn.classList.toggle('hidden', !show);
+  }
+
+  function renderDrawer(opts) {
+    opts = opts || {};
     var drawer = document.getElementById('ai-drawer');
     if (!drawer) return;
 
     var statusEl = document.getElementById('ai-status-pill');
     if (statusEl) statusEl.textContent = getStatusLabel();
 
-    var modeApiBtn = drawer.querySelector('[data-ai-mode="api"]');
-    var modeWebBtn = drawer.querySelector('[data-ai-mode="web"]');
-    if (modeApiBtn) modeApiBtn.classList.toggle('active', cfg.mode === 'api');
-    if (modeWebBtn) modeWebBtn.classList.toggle('active', cfg.mode === 'web');
-
     var settingsWrap = document.getElementById('ai-settings-wrap');
     if (settingsWrap) settingsWrap.innerHTML = renderSettingsHtml();
+
+    var effortWrap = document.getElementById('ai-effort-wrap');
+    if (effortWrap) effortWrap.innerHTML = renderEffortControlHtml();
 
     var cfgBtn = document.getElementById('ai-btn-cfg');
     if (cfgBtn) cfgBtn.classList.toggle('active', showSettings);
 
     var feed = document.getElementById('ai-feed');
     if (feed) {
+      var prevScrollTop = feed.scrollTop;
       feed.innerHTML = renderMessagesHtml();
-      feed.scrollTop = feed.scrollHeight;
+      if (opts.scrollToBottom) {
+        feed.scrollTop = feed.scrollHeight;
+      } else {
+        feed.scrollTop = prevScrollTop;
+      }
+      updateScrollBottomBtn();
     }
 
     var sendBtn = document.getElementById('ai-btn-send');
@@ -614,23 +821,24 @@
         sendBtn.textContent = '停止';
         sendBtn.classList.add('is-stop');
       } else {
-        sendBtn.textContent = cfg.mode === 'web' ? '复制并问' : '发送';
+        sendBtn.textContent = '发送';
         sendBtn.classList.remove('is-stop');
       }
     }
 
     var inputEl = document.getElementById('ai-input');
     if (inputEl) {
-      var wt = WEB_TARGETS[cfg.webTarget] || WEB_TARGETS.gemini;
-      inputEl.placeholder = cfg.mode === 'web'
-        ? '输入问题（Enter 自动复制并唤起右侧 ' + wt.short + ' 小窗）'
-        : '输入问题（Enter 发送，Shift+Enter 换行）';
+      inputEl.placeholder = '输入问题（Enter 发送，Shift+Enter 换行）';
     }
 
     updateContextBadge();
   }
 
-  function updateStreamingBubble(msg) {
+  function flushStreamingBubble() {
+    streamRafId = null;
+    var msg = streamPendingMsg;
+    streamPendingMsg = null;
+    if (!msg) return;
     var feed = document.getElementById('ai-feed');
     if (!feed) return;
     var node = feed.querySelector('[data-msg-id="' + msg.id + '"] .ai-msg-bubble');
@@ -638,83 +846,276 @@
       renderDrawer();
       return;
     }
+    var prevScrollTop = feed.scrollTop;
+    var wasNearBottom = (feed.scrollHeight - feed.scrollTop - feed.clientHeight) <= 64;
+    var oldThink = node.querySelector('.ai-think');
+    var thinkOpenAttr = (!oldThink || oldThink.open) ? ' open' : '';
     var thinkHtml = msg.thinking
-      ? '<details class="ai-think" open><summary>💭 深度思考过程</summary><div class="ai-think-body">' + esc(msg.thinking).replace(/\n/g, '<br>') + '</div></details>'
+      ? '<details class="ai-think"' + thinkOpenAttr + '><summary>💭 深度思考过程 · ' + msg.thinking.length + ' 字</summary><div class="ai-think-body">' + esc(msg.thinking).replace(/\n/g, '<br>') + '</div></details>'
       : '';
     node.innerHTML = thinkHtml + (msg.text ? renderMarkdown(msg.text) : '<span class="ai-typing">正在思考…</span>');
-    feed.scrollTop = feed.scrollHeight;
+    // 智能跟随：用户在底部附近则顺滑跟踪新输出；若已向上翻阅历史则保持位置不打断
+    if (wasNearBottom) {
+      feed.scrollTop = feed.scrollHeight;
+    } else if (feed.scrollTop !== prevScrollTop) {
+      feed.scrollTop = prevScrollTop;
+    }
+    updateScrollBottomBtn();
   }
 
-  // ================= API 请求（支持 DeepSeek / OpenAI 兼容 & Gemini 原生流式） =================
+  function updateStreamingBubble(msg) {
+    streamPendingMsg = msg;
+    if (!streamRafId) {
+      streamRafId = requestAnimationFrame(flushStreamingBubble);
+    }
+  }
+
+  // ================= API 请求（支持 Strata/Ollama/DeepSeek 等 OpenAI 兼容 & Gemini 原生流式） =================
+  function createThinkSplitter(onDelta) {
+    var inThink = false;
+    var pending = '';
+    var OPEN_TAG = '<think>';
+    var CLOSE_TAG = '</think>';
+
+    function partialSuffixLen(str, tag) {
+      var max = Math.min(str.length, tag.length - 1);
+      for (var k = max; k >= 1; k--) {
+        if (str.slice(-k).toLowerCase() === tag.slice(0, k)) return k;
+      }
+      return 0;
+    }
+
+    function push(chunk) {
+      if (!chunk) return;
+      pending += chunk;
+      while (pending.length) {
+        var lower = pending.toLowerCase();
+        if (!inThink) {
+          var openIdx = lower.indexOf(OPEN_TAG);
+          if (openIdx !== -1) {
+            if (openIdx > 0) onDelta(pending.slice(0, openIdx), '');
+            pending = pending.slice(openIdx + OPEN_TAG.length);
+            inThink = true;
+            continue;
+          }
+          var keepOpen = partialSuffixLen(pending, OPEN_TAG);
+          var safeText = pending.slice(0, pending.length - keepOpen);
+          if (safeText) onDelta(safeText, '');
+          pending = pending.slice(pending.length - keepOpen);
+          break;
+        } else {
+          var closeIdx = lower.indexOf(CLOSE_TAG);
+          if (closeIdx !== -1) {
+            if (closeIdx > 0) onDelta('', pending.slice(0, closeIdx));
+            pending = pending.slice(closeIdx + CLOSE_TAG.length);
+            inThink = false;
+            continue;
+          }
+          var keepClose = partialSuffixLen(pending, CLOSE_TAG);
+          var safeThink = pending.slice(0, pending.length - keepClose);
+          if (safeThink) onDelta('', safeThink);
+          pending = pending.slice(pending.length - keepClose);
+          break;
+        }
+      }
+    }
+
+    function flush() {
+      if (!pending) return;
+      if (inThink) onDelta('', pending);
+      else onDelta(pending, '');
+      pending = '';
+    }
+
+    return { push: push, flush: flush };
+  }
+
+  function probeOpenAIModels() {
+    var prov = PROVIDERS[cfg.provider] || PROVIDERS.deepseek;
+    var rawUrl = (cfg.baseUrl || prov.baseUrl || '').trim();
+    if (!rawUrl) {
+      probeState = { loading: false, ok: false, msg: '请先填写接口地址 Base URL（如 http://100.x.x.x:8080/v1）', models: [] };
+      renderDrawer();
+      return;
+    }
+    var ep = normalizeOpenAIEndpoints(rawUrl);
+    if (isMixedContentRisk(rawUrl)) {
+      probeState = {
+        loading: false,
+        ok: false,
+        msg: '当前是 HTTPS 网页，浏览器会阻止请求 HTTP 远程 IP。请用本地离线 HTML 打开，或在 Windows 端运行 tailscale serve 启用 https://xxx.ts.net 后再试。',
+        models: []
+      };
+      renderDrawer();
+      return;
+    }
+
+    probeState = { loading: true, ok: null, msg: '正在连接 ' + ep.modelsUrl + ' …', models: probeState.models || [] };
+    renderDrawer();
+
+    var headers = {};
+    if (cfg.apiKey && cfg.apiKey.trim()) {
+      headers['Authorization'] = 'Bearer ' + cfg.apiKey.trim();
+    }
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 8000) : null;
+
+    fetch(ep.modelsUrl, {
+      method: 'GET',
+      headers: headers,
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      if (timer) clearTimeout(timer);
+      if (!res.ok) {
+        return res.text().then(function (t) {
+          throw new Error('HTTP ' + res.status + (t ? '：' + t.slice(0, 140) : ''));
+        });
+      }
+      return res.json();
+    }).then(function (data) {
+      var list = [];
+      if (data && Array.isArray(data.data)) {
+        data.data.forEach(function (item) {
+          var id = item && (item.id || item.name || item.model);
+          if (id && list.indexOf(id) === -1) list.push(String(id));
+        });
+      } else if (data && Array.isArray(data.models)) {
+        data.models.forEach(function (item) {
+          var id = typeof item === 'string' ? item : (item && (item.id || item.name || item.model));
+          if (id && list.indexOf(id) === -1) list.push(String(id));
+        });
+      }
+      if (list.length) {
+        if (!cfg.model.trim() || (cfg.provider === 'local' && list.indexOf(cfg.model.trim()) === -1)) {
+          cfg.model = list[0];
+          saveCfg();
+        }
+        probeState = {
+          loading: false,
+          ok: true,
+          msg: '✅ 连接成功！检测到 ' + list.length + ' 个模型（当前已选：' + cfg.model + '），点击「保存配置」即可开问。',
+          models: list
+        };
+      } else {
+        probeState = {
+          loading: false,
+          ok: true,
+          msg: '✅ 接口已连通，但未返回模型列表，请手动填写模型名称。',
+          models: []
+        };
+      }
+      renderDrawer();
+    }).catch(function (err) {
+      if (timer) clearTimeout(timer);
+      var msg = (err && err.name === 'AbortError')
+        ? '连接超时（8 秒无响应）：请确认 Tailscale 已连上且 Windows 端 Strata 端口正确/防火墙已放行。'
+        : ((err && err.message) ? err.message : String(err || '连接失败'));
+      if (/Failed to fetch|NetworkError|Load failed|CORS/i.test(msg)) {
+        msg = '无法直连 ' + ep.modelsUrl + '（可能被跨域 CORS / 防火墙拦截，或 Tailscale/端口未通）。请确认 Strata 已开启局域网共享与 CORS，且端口正确。';
+      }
+      probeState = { loading: false, ok: false, msg: '❌ ' + msg, models: [] };
+      renderDrawer();
+    });
+  }
+
   function callOpenAICompat(historyMsgs, onDelta, signal) {
     var prov = PROVIDERS[cfg.provider] || PROVIDERS.deepseek;
-    var url = (cfg.baseUrl || prov.baseUrl || '').trim();
-    if (!url) return Promise.reject(new Error('请先在设置中填写接口地址（Base URL）。'));
+    var rawUrl = (cfg.baseUrl || prov.baseUrl || '').trim();
+    if (!rawUrl) return Promise.reject(new Error('请先在设置中填写接口地址（Base URL）。'));
+    var ep = normalizeOpenAIEndpoints(rawUrl);
+    var url = ep.chatUrl;
     var model = (cfg.model || prov.defaultModel || '').trim();
-    if (!model) return Promise.reject(new Error('请先在设置中填写模型名称。'));
+    if (!model) return Promise.reject(new Error('请先在设置中填写模型名称（或点「测连并拉取模型」自动识别）。'));
 
     var headers = { 'Content-Type': 'application/json' };
     if (cfg.apiKey && cfg.apiKey.trim()) {
       headers['Authorization'] = 'Bearer ' + cfg.apiKey.trim();
     }
 
-    var payload = {
-      model: model,
-      stream: true,
-      messages: [{ role: 'system', content: buildSystemPrompt() }].concat(historyMsgs)
-    };
+    var effortSpec = getEffortSpec(cfg.reasoningEffort);
+    var attachEffort = (cfg.provider === 'local' || cfg.provider === 'custom');
 
-    return fetch(url, {
-      method: 'POST',
-      headers: headers,
-      body: JSON.stringify(payload),
-      signal: signal
-    }).then(function (res) {
-      if (!res.ok) {
-        return res.text().then(function (t) {
-          var detail = t.slice(0, 220);
-          try {
-            var j = JSON.parse(t);
-            if (j.error && j.error.message) detail = j.error.message;
-          } catch (e) {}
-          throw new Error('HTTP ' + res.status + '：' + detail);
-        });
+    function doRequest(withEffort) {
+      var payload = {
+        model: model,
+        stream: true,
+        messages: [{ role: 'system', content: buildSystemPrompt() }].concat(historyMsgs)
+      };
+      if (withEffort && effortSpec && effortSpec.apiVal) {
+        payload.reasoning_effort = effortSpec.apiVal;
       }
-      if (!res.body || !res.body.getReader) {
-        return res.json().then(function (j) {
-          var c = j.choices && j.choices[0] && j.choices[0].message;
-          if (c) onDelta(c.content || '', c.reasoning_content || '');
-        });
-      }
-      var reader = res.body.getReader();
-      var decoder = new TextDecoder('utf-8');
-      var buffer = '';
 
-      function pump() {
-        return reader.read().then(function (chunk) {
-          if (chunk.done) return;
-          buffer += decoder.decode(chunk.value, { stream: true });
-          var lines = buffer.split('\n');
-          buffer = lines.pop() || '';
-          lines.forEach(function (line) {
-            var trimmed = line.trim();
-            if (!trimmed || trimmed.indexOf('data:') !== 0) return;
-            var dataStr = trimmed.slice(5).trim();
-            if (dataStr === '[DONE]') return;
+      var splitter = createThinkSplitter(onDelta);
+
+      return fetch(url, {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify(payload),
+        signal: signal
+      }).then(function (res) {
+        if (!res.ok) {
+          return res.text().then(function (t) {
+            // 若个别非推理兼容接口不认识 reasoning_effort，则自动降级重试一次
+            if (withEffort && (res.status === 400 || res.status === 422) && /reasoning_effort|extra_forbidden|unrecognized|unknown field/i.test(t)) {
+              return doRequest(false);
+            }
+            var detail = t.slice(0, 220);
             try {
-              var parsed = JSON.parse(dataStr);
-              var delta = parsed.choices && parsed.choices[0] && parsed.choices[0].delta;
-              if (delta) {
-                if (delta.reasoning_content) onDelta('', delta.reasoning_content);
-                if (delta.content) onDelta(delta.content, '');
-              }
+              var j = JSON.parse(t);
+              if (j.error && j.error.message) detail = j.error.message;
             } catch (e) {}
+            throw new Error('HTTP ' + res.status + '：' + detail);
           });
-          return pump();
-        });
-      }
-      return pump();
-    });
+        }
+        var ct = (res.headers && res.headers.get('content-type')) || '';
+        if (!res.body || !res.body.getReader || /application\/json/i.test(ct)) {
+          return res.json().then(function (j) {
+            var c = j.choices && j.choices[0] && j.choices[0].message;
+            if (c) {
+              if (c.reasoning_content || c.reasoning) onDelta('', c.reasoning_content || c.reasoning);
+              if (c.content) {
+                splitter.push(c.content);
+                splitter.flush();
+              }
+            }
+          });
+        }
+        var reader = res.body.getReader();
+        var decoder = new TextDecoder('utf-8');
+        var buffer = '';
+
+        function pump() {
+          return reader.read().then(function (chunk) {
+            if (chunk.done) {
+              splitter.flush();
+              return;
+            }
+            buffer += decoder.decode(chunk.value, { stream: true });
+            var lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+            lines.forEach(function (line) {
+              var trimmed = line.trim();
+              if (!trimmed || trimmed.indexOf('data:') !== 0) return;
+              var dataStr = trimmed.slice(5).trim();
+              if (dataStr === '[DONE]') return;
+              try {
+                var parsed = JSON.parse(dataStr);
+                var delta = parsed.choices && parsed.choices[0] && parsed.choices[0].delta;
+                if (delta) {
+                  var reasonChunk = delta.reasoning_content || delta.reasoning;
+                  if (reasonChunk) onDelta('', reasonChunk);
+                  if (delta.content) splitter.push(delta.content);
+                }
+              } catch (e) {}
+            });
+            return pump();
+          });
+        }
+        return pump();
+      });
+    }
+
+    return doRequest(attachEffort);
   }
 
   function callGeminiNative(historyMsgs, onDelta, signal) {
@@ -736,6 +1137,14 @@
       systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
       contents: contents
     };
+    if (/gemini-(?:2\.5|3)/i.test(model)) {
+      var effortSpec = getEffortSpec(cfg.reasoningEffort);
+      var budget = effortSpec.geminiBudget;
+      if (/pro/i.test(model) && budget === 0) budget = 128;
+      payload.generationConfig = {
+        thinkingConfig: { thinkingBudget: budget }
+      };
+    }
 
     return fetch(endpoint, {
       method: 'POST',
@@ -793,55 +1202,23 @@
     if (!text) return;
 
     if (!isOpen) setOpen(true);
-    var forceWeb = !!opts.forceWeb;
-    var modeToUse = forceWeb ? 'web' : cfg.mode;
 
     var fullPrompt = (opts.termItem || opts.selection)
       ? buildRichPrompt(text, opts)
-      : (modeToUse === 'web' ? buildRichPrompt(text, opts) : text);
+      : text;
 
-    // 网页并排联动模式（方案 2）
-    if (modeToUse === 'web') {
-      var uMsg = {
-        id: 'u-' + Date.now(),
-        role: 'user',
-        text: text,
-        tag: opts.tag || ''
-      };
-      var wMsg = {
-        id: 'w-' + Date.now() + '-' + Math.floor(Math.random() * 999),
-        role: 'web',
-        webTarget: cfg.webTarget,
-        promptText: fullPrompt,
-        copied: false,
-        popupOk: false
-      };
-      messages.push(uMsg, wMsg);
-
-      // 必须在用户点击同步栈里先打开弹窗，避免被浏览器拦截！
-      if (cfg.autoPopup || forceWeb) {
-        var popRes = openDockedWebWindow(cfg.webTarget, fullPrompt);
-        wMsg.popupOk = popRes.ok;
-      }
-      copyText(fullPrompt).then(function (copiedOk) {
-        wMsg.copied = copiedOk;
-        var wt = WEB_TARGETS[cfg.webTarget] || WEB_TARGETS.gemini;
-        toast(copiedOk
-          ? ('已复制提问词，在右侧 ' + wt.short + ' 按 ' + pasteShortcut + ' 回车即可')
-          : '已生成提问词，可点下方按钮复制');
-        renderDrawer();
-      });
-      renderDrawer();
-      return;
-    }
-
-    // API 直连模式（方案 1）
-    if (!cfg.apiKey.trim() && cfg.provider !== 'custom') {
+    // API 直连模式
+    if (!isApiReady()) {
       showSettings = true;
-      toast('请先填入你的 API Key（仅存本机浏览器）或切到网页联动模式');
+      var curProv = PROVIDERS[cfg.provider] || PROVIDERS.local;
+      toast(curProv.requireKey
+        ? '请先填入你的 API Key（仅存本机浏览器）'
+        : '请先填写接口地址和模型名称（可点「测连并拉取模型」自动填入）');
       renderDrawer();
-      var kInp = document.getElementById('ai-key-input');
-      if (kInp) kInp.focus();
+      var focusEl = document.getElementById(
+        curProv.requireKey ? 'ai-key-input' : (!cfg.baseUrl.trim() ? 'ai-url-input' : 'ai-model-input')
+      );
+      if (focusEl) focusEl.focus();
       return;
     }
 
@@ -853,7 +1230,7 @@
     var userMsg = {
       id: 'u-' + Date.now(),
       role: 'user',
-      text: text,
+      text: opts.displayText || text,
       tag: opts.tag || '',
       apiContent: fullPrompt
     };
@@ -868,18 +1245,23 @@
     };
     messages.push(userMsg, aiMsg);
     showSettings = false;
-    renderDrawer();
+    runAiCompletion(aiMsg);
+  }
 
-    // 收集最近 10 轮有效对话上下文
+  function runAiCompletion(aiMsg) {
+    renderDrawer({ scrollToBottom: true });
+
+    // 收集最近 7 轮有效对话上下文（仅截止到当前 aiMsg 之前）
     var apiHistory = [];
-    messages.forEach(function (m) {
-      if (m.id === aiMsg.id) return;
+    for (var mi = 0; mi < messages.length; mi++) {
+      var m = messages[mi];
+      if (m.id === aiMsg.id) break;
       if (m.role === 'user') {
         apiHistory.push({ role: 'user', content: m.apiContent || m.text });
       } else if (m.role === 'assistant' && !m.error && m.text) {
         apiHistory.push({ role: 'assistant', content: m.text });
       }
-    });
+    }
     if (apiHistory.length > 14) apiHistory = apiHistory.slice(apiHistory.length - 14);
 
     abortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -899,11 +1281,14 @@
         }, signal);
 
     req.then(function () {
+      if (streamRafId) { cancelAnimationFrame(streamRafId); streamRafId = null; streamPendingMsg = null; }
       aiMsg.streaming = false;
       abortCtrl = null;
       if (!aiMsg.text && !aiMsg.error) aiMsg.text = '（模型未返回文本内容）';
+      saveCourseHistory();
       renderDrawer();
     }).catch(function (err) {
+      if (streamRafId) { cancelAnimationFrame(streamRafId); streamRafId = null; streamPendingMsg = null; }
       aiMsg.streaming = false;
       abortCtrl = null;
       if (err && err.name === 'AbortError') {
@@ -911,12 +1296,37 @@
       } else {
         var msg = (err && err.message) ? err.message : String(err || '请求失败');
         if (/Failed to fetch|NetworkError|Load failed|CORS/i.test(msg)) {
-          msg = '浏览器直连被网络或跨域策略(CORS)拦截（' + msg + '）。可点下方按钮一键用网页版提问，或在设置里切到支持跨域的 Gemini API / 硅基流动 / 中转接口。';
+          if (isMixedContentRisk(cfg.baseUrl)) {
+            msg = '浏览器拦截了 HTTPS 页面对 HTTP 远程地址的请求（Mixed Content）。请改用本地离线 HTML 打开，或在 Windows 端执行 tailscale serve --bg http://127.0.0.1:端口 后填写 https://xxx.ts.net/v1。';
+          } else {
+            msg = '浏览器直连被网络或跨域策略(CORS)拦截（' + msg + '）。若连接 Strata / Tailscale，请确认 Tailscale 在线、端口正确且服务开启了跨域允许。';
+          }
         }
         aiMsg.error = msg;
       }
+      saveCourseHistory();
       renderDrawer();
     });
+  }
+
+  function retryAssistantMessage(msgId) {
+    if (!isApiReady()) {
+      showSettings = true;
+      renderDrawer();
+      return;
+    }
+    var idx = messages.findIndex(function (m) { return m.id === msgId; });
+    if (idx < 0) return;
+    if (abortCtrl) {
+      try { abortCtrl.abort(); } catch (e) {}
+      abortCtrl = null;
+    }
+    var aiMsg = messages[idx];
+    aiMsg.text = '';
+    aiMsg.thinking = '';
+    aiMsg.error = '';
+    aiMsg.streaming = true;
+    runAiCompletion(aiMsg);
   }
 
   // ================= 划词浮窗（Selection Popover） =================
@@ -1015,14 +1425,12 @@
       explain: '请用零基础大白话解释我选中的内容「' + sel + '」，并说明它在期末考试中的地位和考点。',
       example: '请为「' + sel + '」举 1–2 个贴近日常生活的具体例子，让我一秒看懂。',
       exam: '「' + sel + '」在期末考试里一般怎么出题（单选/判断/简答/计算）？有哪些常见坑点？顺便出 1 道快测题。',
-      memo: '请帮我把「' + sel + '」提炼成考试踩分关键词 + 一句好记的口诀/记忆抓手。',
-      web: '请结合期末复习重点，用大白话给我讲透「' + sel + '」，包括核心意思、常见考法和易错坑点。'
+      memo: '请帮我把「' + sel + '」提炼成考试踩分关键词 + 一句好记的口诀/记忆抓手。'
     };
     sendQuestion(map[action] || map.explain, {
       selection: sel,
       snippet: snippet,
-      tag: shortTag,
-      forceWeb: action === 'web'
+      tag: shortTag
     });
   }
 
@@ -1041,24 +1449,25 @@
     drawer.setAttribute('aria-label', '右侧 AI 速通助教');
     drawer.setAttribute('aria-hidden', 'true');
     drawer.innerHTML =
+      '<div class="ai-resizer" id="ai-resizer" role="separator" aria-orientation="vertical" tabindex="0" aria-label="拖拽或用左右方向键调整 AI 助教宽度" title="拖拽调整右侧栏宽度"></div>' +
       '<div class="ai-head">' +
         '<div class="ai-head-left">' +
           '<span class="ai-head-title">✨ AI 助教</span>' +
           '<span class="ai-status-pill" id="ai-status-pill"></span>' +
         '</div>' +
         '<div class="ai-head-actions">' +
-          '<button type="button" class="ai-head-btn" id="ai-btn-cfg" title="API Key 与网页联动设置">⚙️</button>' +
-          '<button type="button" class="ai-head-btn" id="ai-btn-clear" title="清空当前对话">🗑</button>' +
-          '<button type="button" class="ai-head-btn" id="ai-btn-close" title="收起右侧栏">✕</button>' +
+          '<button type="button" class="ai-head-btn" id="ai-btn-cfg" title="API 接口与模型设置" aria-label="API 接口与模型设置">⚙️</button>' +
+          '<button type="button" class="ai-head-btn" id="ai-btn-clear" title="清空当前对话" aria-label="清空当前对话">🗑</button>' +
+          '<button type="button" class="ai-head-btn" id="ai-btn-close" title="收起右侧栏" aria-label="收起 AI 助教">✕</button>' +
         '</div>' +
       '</div>' +
-      '<div class="ai-mode-bar">' +
-        '<button type="button" class="ai-mode-tab" data-ai-mode="api">🔑 本机 API 直连</button>' +
-        '<button type="button" class="ai-mode-tab" data-ai-mode="web">🌐 网页并排小窗</button>' +
-      '</div>' +
       '<div id="ai-settings-wrap"></div>' +
-      '<div id="ai-feed" class="ai-feed"></div>' +
+      '<div class="ai-feed-wrap">' +
+        '<div id="ai-feed" class="ai-feed"></div>' +
+        '<button type="button" id="ai-scroll-bottom-btn" class="ai-scroll-bottom-btn hidden" title="滚到最新输出底部">↓ 回到底部</button>' +
+      '</div>' +
       '<div class="ai-footer">' +
+        '<div id="ai-effort-wrap"></div>' +
         '<div class="ai-ctx-row">' +
           '<label class="ai-ctx-toggle">' +
             '<input type="checkbox" id="ai-ctx-chk" checked />' +
@@ -1067,7 +1476,7 @@
           '</label>' +
         '</div>' +
         '<div class="ai-composer">' +
-          '<textarea id="ai-input" class="ai-textarea" rows="2" placeholder="输入问题…"></textarea>' +
+          '<textarea id="ai-input" class="ai-textarea" rows="2" aria-label="向 AI 助教提问" placeholder="输入问题…"></textarea>' +
           '<button type="button" class="btn btn-primary btn-sm ai-send-btn" id="ai-btn-send">发送</button>' +
         '</div>' +
       '</div>';
@@ -1082,8 +1491,7 @@
       '<button type="button" class="ai-sel-btn primary" data-sel-act="explain">✨ 解释</button>' +
       '<button type="button" class="ai-sel-btn" data-sel-act="example">💡 举例子</button>' +
       '<button type="button" class="ai-sel-btn" data-sel-act="exam">🎯 怎么考</button>' +
-      '<button type="button" class="ai-sel-btn" data-sel-act="memo">🧠 帮我背</button>' +
-      '<button type="button" class="ai-sel-btn" data-sel-act="web">↗ 网页问</button>';
+      '<button type="button" class="ai-sel-btn" data-sel-act="memo">🧠 帮我背</button>';
     document.body.appendChild(pop);
 
     // 顶栏按钮事件
@@ -1117,8 +1525,20 @@
     });
 
     // 面板内部事件委托
+    var feedEl = document.getElementById('ai-feed');
+    if (feedEl) {
+      feedEl.addEventListener('scroll', updateScrollBottomBtn, { passive: true });
+    }
+
     drawer.addEventListener('click', function (e) {
       var t = e.target;
+      if (t.closest('#ai-scroll-bottom-btn')) {
+        var f = document.getElementById('ai-feed');
+        if (f) {
+          f.scrollTo ? f.scrollTo({ top: f.scrollHeight, behavior: 'smooth' }) : (f.scrollTop = f.scrollHeight);
+        }
+        return;
+      }
       if (t.closest('#ai-btn-close')) { setOpen(false); return; }
       if (t.closest('#ai-btn-cfg')) {
         showSettings = !showSettings;
@@ -1128,36 +1548,55 @@
       if (t.closest('#ai-btn-clear')) {
         if (abortCtrl) { try { abortCtrl.abort(); } catch (err) {} abortCtrl = null; }
         messages = [];
+        saveCourseHistory();
         renderDrawer();
-        toast('已清空对话');
+        toast('已清空本科目对话');
+        return;
+      }
+      if (t.closest('#ai-effort-toggle')) {
+        effortExpanded = !effortExpanded;
+        var eWrap = document.getElementById('ai-effort-wrap');
+        if (eWrap) eWrap.innerHTML = renderEffortControlHtml();
+        return;
+      }
+      var copyCodeBtn = t.closest('[data-ai-copy-code]');
+      if (copyCodeBtn) {
+        var wrap = copyCodeBtn.closest('.ai-code-wrap');
+        var codeEl = wrap && wrap.querySelector('code');
+        if (codeEl) {
+          copyText(codeEl.textContent || '').then(function () {
+            copyCodeBtn.textContent = '✓ 已复制';
+            setTimeout(function () { copyCodeBtn.textContent = '复制'; }, 1400);
+          });
+        }
+        return;
+      }
+      var importGradeBtn = t.closest('[data-ai-import-grade]');
+      if (importGradeBtn) {
+        var gid = importGradeBtn.getAttribute('data-ai-import-grade');
+        var gMsg = messages.find(function (m) { return m.id === gid; });
+        if (gMsg && window.ExamSprint && window.ExamSprint.power && typeof window.ExamSprint.power.importAiGrade === 'function') {
+          var res = window.ExamSprint.power.importAiGrade(gMsg.text || '');
+          if (res && res.ok) {
+            toast('🎉 已导入成绩单：' + res.scoreLabel + '！');
+          } else {
+            toast((res && res.error) || '导入失败：请确认已交卷且 JSON 格式完整');
+          }
+        }
+        return;
+      }
+      var retryBtn = t.closest('[data-ai-retry-msg]');
+      if (retryBtn) {
+        retryAssistantMessage(retryBtn.getAttribute('data-ai-retry-msg'));
         return;
       }
       if (t.closest('#ai-open-settings-inline') || t.closest('[data-ai-open-cfg]')) {
         showSettings = true;
         renderDrawer();
-        var ki = document.getElementById('ai-key-input');
+        var ki = document.getElementById(
+          (cfg.provider === 'local' || cfg.provider === 'custom') ? 'ai-url-input' : 'ai-key-input'
+        );
         if (ki) ki.focus();
-        return;
-      }
-
-      var modeTab = t.closest('[data-ai-mode]') || t.closest('[data-ai-switch-mode]');
-      if (modeTab) {
-        var nextMode = modeTab.getAttribute('data-ai-mode') || modeTab.getAttribute('data-ai-switch-mode');
-        cfg.mode = nextMode === 'api' ? 'api' : 'web';
-        saveCfg();
-        if (cfg.mode === 'api' && !cfg.apiKey && cfg.provider !== 'custom') {
-          showSettings = true;
-        }
-        renderDrawer();
-        return;
-      }
-
-      var webBtn = t.closest('[data-ai-web-target]');
-      if (webBtn) {
-        cfg.webTarget = webBtn.getAttribute('data-ai-web-target');
-        saveCfg();
-        renderDrawer();
-        toast('已切换为 ' + (WEB_TARGETS[cfg.webTarget] || WEB_TARGETS.gemini).name);
         return;
       }
 
@@ -1175,6 +1614,20 @@
       if (t.closest('#ai-key-vis')) {
         var keyInp = document.getElementById('ai-key-input');
         if (keyInp) keyInp.type = keyInp.type === 'password' ? 'text' : 'password';
+        return;
+      }
+
+      if (t.closest('#ai-probe-models')) {
+        var pSel0 = document.getElementById('ai-provider-sel');
+        var kIn0 = document.getElementById('ai-key-input');
+        var mIn0 = document.getElementById('ai-model-input');
+        var uIn0 = document.getElementById('ai-url-input');
+        if (pSel0) cfg.provider = pSel0.value;
+        if (kIn0) cfg.apiKey = kIn0.value.trim();
+        if (mIn0) cfg.model = mIn0.value.trim();
+        if (uIn0) cfg.baseUrl = uIn0.value.trim();
+        saveCfg();
+        probeOpenAIModels();
         return;
       }
 
@@ -1213,37 +1666,22 @@
         var cid = copyBtn.getAttribute('data-ai-copy-msg');
         var found = messages.find(function (m) { return m.id === cid; });
         if (found) {
-          var payload = found.role === 'web' ? found.promptText : found.text;
-          copyText(payload).then(function () { toast('已复制到剪贴板'); });
-        }
-        return;
-      }
-
-      var reopenBtn = t.closest('[data-ai-reopen-web]');
-      if (reopenBtn) {
-        var rid = reopenBtn.getAttribute('data-ai-reopen-web');
-        var rMsg = messages.find(function (m) { return m.id === rid; });
-        if (rMsg) {
-          copyText(rMsg.promptText);
-          var res = openDockedWebWindow(rMsg.webTarget || cfg.webTarget, rMsg.promptText);
-          toast(res.ok ? ('已聚焦右侧窗口，按 ' + pasteShortcut + ' 回车') : '浏览器拦截了弹窗，请允许本站点弹出窗口');
-        }
-        return;
-      }
-
-      var fbWebBtn = t.closest('[data-ai-fallback-web]');
-      if (fbWebBtn) {
-        var fid = fbWebBtn.getAttribute('data-ai-fallback-web');
-        var fMsg = messages.find(function (m) { return m.id === fid; });
-        if (fMsg && fMsg.promptText) {
-          var pop = openDockedWebWindow(cfg.webTarget, fMsg.promptText);
-          copyText(fMsg.promptText).then(function () {
-            var wt = WEB_TARGETS[cfg.webTarget] || WEB_TARGETS.gemini;
-            toast(pop.ok
-              ? ('已复制提问词并打开右侧 ' + wt.short + '，按 ' + pasteShortcut + ' 回车')
-              : '已复制提问词，请粘贴到网页版 AI');
+          copyText(found.text || '').then(function () {
+            copyBtn.textContent = '✓ 已复制';
+            setTimeout(function () { if (document.body.contains(copyBtn)) copyBtn.textContent = '📋 复制回答'; }, 1400);
+            toast('已复制到剪贴板');
           });
         }
+        return;
+      }
+
+      var effortBtn = t.closest('[data-ai-effort-idx]');
+      if (effortBtn) {
+        var eIdx = parseInt(effortBtn.getAttribute('data-ai-effort-idx'), 10);
+        var eSpec = syncEffortDom(eIdx);
+        cfg.reasoningEffort = eSpec.key;
+        saveCfg();
+        toast('推理等级：' + eSpec.label + '（' + eSpec.desc + '）');
         return;
       }
 
@@ -1259,22 +1697,104 @@
         var val = ta.value.trim();
         if (!val) { ta.focus(); return; }
         ta.value = '';
+        ta.style.height = '';
         sendQuestion(val);
       }
     });
 
+    // 桌面端右侧抽屉左边缘拖拽调宽（指针安全 + 失焦自动清理 + 键盘左右微调）
+    try {
+      var savedW = parseInt(localStorage.getItem(WIDTH_KEY), 10);
+      if (savedW >= 320 && savedW <= 680) {
+        document.documentElement.style.setProperty('--ai-pane-w', savedW + 'px');
+      }
+    } catch (e) {}
+    var resizer = document.getElementById('ai-resizer');
+    if (resizer) {
+      var applyPaneWidth = function (w) {
+        var clamped = Math.max(320, Math.min(680, Math.round(w)));
+        document.documentElement.style.setProperty('--ai-pane-w', clamped + 'px');
+        return clamped;
+      };
+      var persistPaneWidth = function () {
+        try {
+          var curW = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--ai-pane-w'), 10);
+          if (curW >= 320 && curW <= 680) localStorage.setItem(WIDTH_KEY, String(curW));
+        } catch (err) {}
+      };
+      var dragActive = false;
+      var finishDrag = function () {
+        if (!dragActive) return;
+        dragActive = false;
+        drawer.classList.remove('is-resizing');
+        document.body.classList.remove('ai-resizing');
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', finishDrag);
+        window.removeEventListener('pointercancel', finishDrag);
+        window.removeEventListener('blur', finishDrag);
+        persistPaneWidth();
+      };
+      var onPointerMove = function (ev) {
+        if (!dragActive) return;
+        applyPaneWidth(window.innerWidth - ev.clientX);
+      };
+      resizer.addEventListener('pointerdown', function (e) {
+        if (window.innerWidth < 1024) return;
+        e.preventDefault();
+        dragActive = true;
+        drawer.classList.add('is-resizing');
+        document.body.classList.add('ai-resizing');
+        document.body.style.cursor = 'col-resize';
+        document.body.style.userSelect = 'none';
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', finishDrag);
+        window.addEventListener('pointercancel', finishDrag);
+        window.addEventListener('blur', finishDrag);
+      });
+      resizer.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        var curW = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--ai-pane-w'), 10) || 400;
+        applyPaneWidth(curW + (e.key === 'ArrowLeft' ? 24 : -24));
+        persistPaneWidth();
+      });
+    }
+
+    drawer.addEventListener('input', function (e) {
+      if (e.target.id === 'ai-effort-range') {
+        var spec = syncEffortDom(e.target.value);
+        cfg.reasoningEffort = spec.key;
+      }
+    });
+
     drawer.addEventListener('change', function (e) {
-      if (e.target.id === 'ai-provider-sel') {
+      if (e.target.id === 'ai-effort-range') {
+        var specE = syncEffortDom(e.target.value);
+        cfg.reasoningEffort = specE.key;
+        saveCfg();
+        toast('推理等级：' + specE.label + '（' + specE.desc + '）');
+      } else if (e.target.id === 'ai-provider-sel') {
+        // 先保存当前 provider 输入，再切换到目标 provider 的历史配置
+        var curKey = document.getElementById('ai-key-input');
+        var curModel = document.getElementById('ai-model-input');
+        var curUrl = document.getElementById('ai-url-input');
+        if (curKey) cfg.apiKey = curKey.value.trim();
+        if (curModel) cfg.model = curModel.value.trim();
+        if (curUrl) cfg.baseUrl = curUrl.value.trim();
+        saveCfg();
+
         var nextProv = e.target.value;
         var spec = PROVIDERS[nextProv] || PROVIDERS.deepseek;
+        var saved = (cfg.profiles && cfg.profiles[nextProv]) || null;
         cfg.provider = nextProv;
-        cfg.baseUrl = spec.baseUrl;
-        cfg.model = spec.defaultModel;
+        cfg.apiKey = saved ? (saved.apiKey || '') : '';
+        cfg.baseUrl = (saved && saved.baseUrl) ? saved.baseUrl : spec.baseUrl;
+        cfg.model = (saved && saved.model) ? saved.model : spec.defaultModel;
+        probeState = { loading: false, ok: null, msg: '', models: [] };
         saveCfg();
         renderDrawer();
-      } else if (e.target.id === 'ai-auto-popup') {
-        cfg.autoPopup = !!e.target.checked;
-        saveCfg();
       } else if (e.target.id === 'ai-ctx-chk') {
         includeCtx = !!e.target.checked;
       }
@@ -1282,6 +1802,10 @@
 
     var composerTa = document.getElementById('ai-input');
     if (composerTa) {
+      composerTa.addEventListener('input', function () {
+        composerTa.style.height = 'auto';
+        composerTa.style.height = Math.min(136, Math.max(40, composerTa.scrollHeight)) + 'px';
+      });
       composerTa.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
           e.preventDefault();
@@ -1291,7 +1815,10 @@
       });
     }
 
-    // 恢复上次电脑端打开状态（仅宽屏自动恢复，手机端永不自动弹出遮挡）
+    // 恢复当前科目对话历史与电脑端打开状态（仅宽屏自动恢复，手机端永不自动弹出遮挡）
+    var initCtx = getAppContext();
+    activeCourseKey = initCtx.courseId || 'default';
+    messages = loadCourseHistory(activeCourseKey);
     try {
       if (window.innerWidth >= 1024 && localStorage.getItem(OPEN_KEY) === '1') {
         setOpen(true, false);

@@ -520,16 +520,675 @@
   // =========================================================================
   var activeCat = '全部';
   var activeProbId = 1;
+  var onlyUnsolved = false;
+  var showProbList = false;
+  var probSearch = '';
   var savedCodes = {};
   var showPySolMap = {};
+  var pyAcEnabled = true;
+  try {
+    if (localStorage.getItem('exam_sprint_py_ac') === '0') pyAcEnabled = false;
+  } catch (e) {}
+
+  // =========================================================================
+  // 轻量零依赖 Python 智能补全 & 编辑器助手（补全弹窗 + 自动缩进 + 括号配对）
+  // =========================================================================
+  var PY_KW_ITEMS = [
+    { label: 'for', kind: 'snip', insert: 'for i in range($0):', desc: 'range 计数循环' },
+    { label: 'forin', kind: 'snip', insert: 'for item in $0:', desc: '遍历可迭代对象' },
+    { label: 'forenum', kind: 'snip', insert: 'for i, val in enumerate($0):', desc: '带下标遍历' },
+    { label: 'if', kind: 'kw', insert: 'if $0:', desc: '条件判断' },
+    { label: 'elif', kind: 'kw', insert: 'elif $0:', desc: '否则如果' },
+    { label: 'else', kind: 'kw', insert: 'else:\n    $0', desc: '否则分支' },
+    { label: 'while', kind: 'kw', insert: 'while $0:', desc: '条件循环' },
+    { label: 'def', kind: 'snip', insert: 'def func($0):', desc: '定义函数' },
+    { label: 'return', kind: 'kw', insert: 'return $0', desc: '函数返回值' },
+    { label: 'with', kind: 'snip', insert: "with open('$0', 'r', encoding='utf-8') as f:", desc: '安全打开文件' },
+    { label: 'try', kind: 'snip', insert: 'try:\n    $0\nexcept Exception as e:\n    ', desc: '异常捕获块' },
+    { label: 'except', kind: 'kw', insert: 'except $0:', desc: '捕获异常' },
+    { label: 'finally', kind: 'kw', insert: 'finally:\n    $0', desc: '总会执行块' },
+    { label: 'class', kind: 'kw', insert: 'class $0:', desc: '定义类' },
+    { label: 'import', kind: 'kw', insert: 'import $0', desc: '导入模块' },
+    { label: 'from', kind: 'kw', insert: 'from $0 import ', desc: '从模块导入' },
+    { label: 'lambda', kind: 'kw', insert: 'lambda x: $0', desc: '匿名函数' },
+    { label: 'break', kind: 'kw', insert: 'break', desc: '跳出当前循环' },
+    { label: 'continue', kind: 'kw', insert: 'continue', desc: '跳过本次循环' },
+    { label: 'pass', kind: 'kw', insert: 'pass', desc: '空语句占位' },
+    { label: 'True', kind: 'kw', insert: 'True', desc: '布尔真' },
+    { label: 'False', kind: 'kw', insert: 'False', desc: '布尔假' },
+    { label: 'None', kind: 'kw', insert: 'None', desc: '空值对象' },
+    { label: 'and', kind: 'kw', insert: 'and ', desc: '逻辑与' },
+    { label: 'or', kind: 'kw', insert: 'or ', desc: '逻辑或' },
+    { label: 'not', kind: 'kw', insert: 'not ', desc: '逻辑非' },
+    { label: 'in', kind: 'kw', insert: 'in ', desc: '成员判断/遍历' },
+    { label: 'is', kind: 'kw', insert: 'is ', desc: '对象身份比较' },
+    { label: 'global', kind: 'kw', insert: 'global $0', desc: '声明全局变量' },
+    { label: 'yield', kind: 'kw', insert: 'yield $0', desc: '生成器产出值' },
+    { label: 'raise', kind: 'kw', insert: 'raise $0', desc: '手动抛出异常' },
+    { label: 'main', kind: 'snip', insert: 'if __name__ == "__main__":\n    $0', desc: '脚本主入口' }
+  ];
+
+  var PY_BUILTIN_ITEMS = [
+    { label: 'print', kind: 'fn', insert: 'print($0)', desc: '打印输出' },
+    { label: 'input', kind: 'fn', insert: 'input($0)', desc: '读取键盘输入(str)' },
+    { label: 'int', kind: 'fn', insert: 'int($0)', desc: '转为整数' },
+    { label: 'float', kind: 'fn', insert: 'float($0)', desc: '转为浮点数' },
+    { label: 'str', kind: 'fn', insert: 'str($0)', desc: '转为字符串' },
+    { label: 'list', kind: 'fn', insert: 'list($0)', desc: '转为列表' },
+    { label: 'dict', kind: 'fn', insert: 'dict($0)', desc: '创建/转为字典' },
+    { label: 'set', kind: 'fn', insert: 'set($0)', desc: '创建/转为集合(去重)' },
+    { label: 'tuple', kind: 'fn', insert: 'tuple($0)', desc: '转为元组' },
+    { label: 'bool', kind: 'fn', insert: 'bool($0)', desc: '转为布尔值' },
+    { label: 'len', kind: 'fn', insert: 'len($0)', desc: '返回元素个数' },
+    { label: 'range', kind: 'fn', insert: 'range($0)', desc: '整数序列(左闭右开)' },
+    { label: 'sum', kind: 'fn', insert: 'sum($0)', desc: '序列求和' },
+    { label: 'max', kind: 'fn', insert: 'max($0)', desc: '求最大值' },
+    { label: 'min', kind: 'fn', insert: 'min($0)', desc: '求最小值' },
+    { label: 'abs', kind: 'fn', insert: 'abs($0)', desc: '求绝对值' },
+    { label: 'round', kind: 'fn', insert: 'round($0, 2)', desc: '四舍五入保留小数' },
+    { label: 'sorted', kind: 'fn', insert: 'sorted($0)', desc: '返回排序新列表' },
+    { label: 'reversed', kind: 'fn', insert: 'reversed($0)', desc: '返回逆序迭代器' },
+    { label: 'enumerate', kind: 'fn', insert: 'enumerate($0)', desc: '生成(索引,元素)' },
+    { label: 'zip', kind: 'fn', insert: 'zip($0)', desc: '并行打包多个序列' },
+    { label: 'map', kind: 'fn', insert: 'map($0)', desc: '对序列逐个映射函数' },
+    { label: 'filter', kind: 'fn', insert: 'filter($0)', desc: '按条件过滤序列' },
+    { label: 'open', kind: 'fn', insert: "open('$0', 'r', encoding='utf-8')", desc: '打开文件对象' },
+    { label: 'type', kind: 'fn', insert: 'type($0)', desc: '查看对象类型' },
+    { label: 'isinstance', kind: 'fn', insert: 'isinstance($0, )', desc: '判断类型归属' },
+    { label: 'chr', kind: 'fn', insert: 'chr($0)', desc: 'ASCII/Unicode转字符' },
+    { label: 'ord', kind: 'fn', insert: 'ord($0)', desc: '字符转ASCII/Unicode' },
+    { label: 'pow', kind: 'fn', insert: 'pow($0)', desc: '幂运算 x**y' },
+    { label: 'divmod', kind: 'fn', insert: 'divmod($0)', desc: '返回(商, 余数)' },
+    { label: 'eval', kind: 'fn', insert: 'eval($0)', desc: '计算字符串表达式' },
+    { label: 'repr', kind: 'fn', insert: 'repr($0)', desc: '返回对象规范表示' },
+    { label: 'format', kind: 'fn', insert: 'format($0)', desc: '格式化数值/文本' },
+    { label: 'all', kind: 'fn', insert: 'all($0)', desc: '全部为真才返回True' },
+    { label: 'any', kind: 'fn', insert: 'any($0)', desc: '任一为真即返回True' },
+    { label: 'next', kind: 'fn', insert: 'next($0)', desc: '取迭代器下一个值' },
+    { label: 'hex', kind: 'fn', insert: 'hex($0)', desc: '转为十六进制字符串' },
+    { label: 'bin', kind: 'fn', insert: 'bin($0)', desc: '转为二进制字符串' },
+    { label: 'oct', kind: 'fn', insert: 'oct($0)', desc: '转为八进制字符串' },
+    { label: 'math', kind: 'mod', insert: 'math', desc: '数学标准库' },
+    { label: 'random', kind: 'mod', insert: 'random', desc: '随机数标准库' },
+    { label: 'json', kind: 'mod', insert: 'json', desc: 'JSON 序列化库' },
+    { label: 'csv', kind: 'mod', insert: 'csv', desc: 'CSV 表格读写库' },
+    { label: 're', kind: 'mod', insert: 're', desc: '正则表达式库' },
+    { label: 'collections', kind: 'mod', insert: 'collections', desc: '高级容器库(Counter等)' },
+    { label: 'datetime', kind: 'mod', insert: 'datetime', desc: '日期时间库' },
+    { label: 'os', kind: 'mod', insert: 'os', desc: '操作系统路径库' }
+  ];
+
+  var PY_MODULE_MEMBERS = {
+    math: [
+      { label: 'sqrt', kind: 'meth', insert: 'sqrt($0)', desc: '平方根' },
+      { label: 'ceil', kind: 'meth', insert: 'ceil($0)', desc: '向上取整' },
+      { label: 'floor', kind: 'meth', insert: 'floor($0)', desc: '向下取整' },
+      { label: 'fabs', kind: 'meth', insert: 'fabs($0)', desc: '浮点绝对值' },
+      { label: 'gcd', kind: 'meth', insert: 'gcd($0)', desc: '最大公约数' },
+      { label: 'factorial', kind: 'meth', insert: 'factorial($0)', desc: '阶乘 n!' },
+      { label: 'pow', kind: 'meth', insert: 'pow($0)', desc: '浮点次幂' },
+      { label: 'pi', kind: 'var', insert: 'pi', desc: '圆周率 3.14159…' },
+      { label: 'sin', kind: 'meth', insert: 'sin($0)', desc: '正弦(弧度)' },
+      { label: 'cos', kind: 'meth', insert: 'cos($0)', desc: '余弦(弧度)' },
+      { label: 'log', kind: 'meth', insert: 'log($0)', desc: '对数' }
+    ],
+    random: [
+      { label: 'randint', kind: 'meth', insert: 'randint($0)', desc: '闭区间[a,b]随机整数' },
+      { label: 'choice', kind: 'meth', insert: 'choice($0)', desc: '随机选1个元素' },
+      { label: 'sample', kind: 'meth', insert: 'sample($0, k)', desc: '无放回抽k个元素' },
+      { label: 'shuffle', kind: 'meth', insert: 'shuffle($0)', desc: '原地打乱列表' },
+      { label: 'random', kind: 'meth', insert: 'random()', desc: '[0,1)随机小数' },
+      { label: 'uniform', kind: 'meth', insert: 'uniform($0)', desc: '[a,b]随机小数' },
+      { label: 'seed', kind: 'meth', insert: 'seed($0)', desc: '固定随机种子' }
+    ],
+    json: [
+      { label: 'loads', kind: 'meth', insert: 'loads($0)', desc: 'JSON字符串→Python对象' },
+      { label: 'dumps', kind: 'meth', insert: 'dumps($0, ensure_ascii=False)', desc: 'Python对象→JSON字符串' },
+      { label: 'load', kind: 'meth', insert: 'load($0)', desc: '从文件读取JSON' },
+      { label: 'dump', kind: 'meth', insert: 'dump($0, f, ensure_ascii=False)', desc: '写入JSON到文件' }
+    ],
+    csv: [
+      { label: 'reader', kind: 'meth', insert: 'reader($0)', desc: '按行读取CSV' },
+      { label: 'writer', kind: 'meth', insert: 'writer($0)', desc: '按行写入CSV' },
+      { label: 'DictReader', kind: 'meth', insert: 'DictReader($0)', desc: '按字典读取CSV' }
+    ],
+    re: [
+      { label: 'findall', kind: 'meth', insert: 'findall($0)', desc: '查找全部匹配列表' },
+      { label: 'search', kind: 'meth', insert: 'search($0)', desc: '搜索首个匹配' },
+      { label: 'match', kind: 'meth', insert: 'match($0)', desc: '从开头匹配' },
+      { label: 'sub', kind: 'meth', insert: 'sub($0)', desc: '正则替换' },
+      { label: 'split', kind: 'meth', insert: 'split($0)', desc: '正则分割' }
+    ],
+    collections: [
+      { label: 'Counter', kind: 'meth', insert: 'Counter($0)', desc: '频次统计器' },
+      { label: 'defaultdict', kind: 'meth', insert: 'defaultdict($0)', desc: '带默认值的字典' },
+      { label: 'deque', kind: 'meth', insert: 'deque($0)', desc: '双端队列' }
+    ],
+    os: [
+      { label: 'path.exists', kind: 'meth', insert: 'path.exists($0)', desc: '判断路径是否存在' },
+      { label: 'listdir', kind: 'meth', insert: 'listdir($0)', desc: '列出目录文件' },
+      { label: 'getcwd', kind: 'meth', insert: 'getcwd()', desc: '当前工作目录' }
+    ]
+  };
+
+  var PY_COMMON_METHODS = [
+    // 字符串高频
+    { label: 'split', kind: 'meth', insert: 'split($0)', desc: '按分隔符拆分为列表' },
+    { label: 'strip', kind: 'meth', insert: 'strip($0)', desc: '去除首尾空白/换行' },
+    { label: 'replace', kind: 'meth', insert: 'replace($0)', desc: '替换子串(旧, 新)' },
+    { label: 'join', kind: 'meth', insert: 'join($0)', desc: '用分隔符拼接序列' },
+    { label: 'format', kind: 'meth', insert: 'format($0)', desc: '格式化占位符' },
+    { label: 'lower', kind: 'meth', insert: 'lower()', desc: '转为小写' },
+    { label: 'upper', kind: 'meth', insert: 'upper()', desc: '转为大写' },
+    { label: 'find', kind: 'meth', insert: 'find($0)', desc: '查找子串下标(无则-1)' },
+    { label: 'startswith', kind: 'meth', insert: 'startswith($0)', desc: '判断是否某前缀开头' },
+    { label: 'endswith', kind: 'meth', insert: 'endswith($0)', desc: '判断是否某后缀结尾' },
+    { label: 'isdigit', kind: 'meth', insert: 'isdigit()', desc: '是否全为数字字符' },
+    { label: 'isalpha', kind: 'meth', insert: 'isalpha()', desc: '是否全为字母' },
+    { label: 'count', kind: 'meth', insert: 'count($0)', desc: '统计出现次数' },
+    // 列表/集合高频
+    { label: 'append', kind: 'meth', insert: 'append($0)', desc: '末尾追加单个元素' },
+    { label: 'extend', kind: 'meth', insert: 'extend($0)', desc: '末尾合并另一序列' },
+    { label: 'insert', kind: 'meth', insert: 'insert($0)', desc: '指定下标插入元素' },
+    { label: 'pop', kind: 'meth', insert: 'pop($0)', desc: '弹出并返回元素' },
+    { label: 'remove', kind: 'meth', insert: 'remove($0)', desc: '按值删除首个匹配' },
+    { label: 'sort', kind: 'meth', insert: 'sort($0)', desc: '原地排序(返回None!)' },
+    { label: 'reverse', kind: 'meth', insert: 'reverse()', desc: '原地反转列表' },
+    { label: 'index', kind: 'meth', insert: 'index($0)', desc: '返回首个匹配下标' },
+    { label: 'copy', kind: 'meth', insert: 'copy()', desc: '浅拷贝对象' },
+    { label: 'clear', kind: 'meth', insert: 'clear()', desc: '清空容器' },
+    { label: 'add', kind: 'meth', insert: 'add($0)', desc: '集合添加元素' },
+    // 字典高频
+    { label: 'get', kind: 'meth', insert: 'get($0, 0)', desc: '安全取值(无则返回默认)' },
+    { label: 'keys', kind: 'meth', insert: 'keys()', desc: '所有键视图' },
+    { label: 'values', kind: 'meth', insert: 'values()', desc: '所有值视图' },
+    { label: 'items', kind: 'meth', insert: 'items()', desc: '所有(键,值)对' },
+    { label: 'update', kind: 'meth', insert: 'update($0)', desc: '合并/更新键值' },
+    { label: 'setdefault', kind: 'meth', insert: 'setdefault($0)', desc: '无键时设默认值' },
+    // 文件高频
+    { label: 'read', kind: 'meth', insert: 'read($0)', desc: '读取文件内容' },
+    { label: 'readline', kind: 'meth', insert: 'readline()', desc: '读取一行' },
+    { label: 'readlines', kind: 'meth', insert: 'readlines()', desc: '读取全部行列表' },
+    { label: 'write', kind: 'meth', insert: 'write($0)', desc: '写入字符串到文件' },
+    { label: 'writelines', kind: 'meth', insert: 'writelines($0)', desc: '写入字符串列表' },
+    { label: 'seek', kind: 'meth', insert: 'seek(0)', desc: '移动文件指针位置' },
+    { label: 'tell', kind: 'meth', insert: 'tell()', desc: '当前文件字节位置' },
+    { label: 'close', kind: 'meth', insert: 'close()', desc: '关闭文件句柄' }
+  ];
+
+  var PY_STR_METHODS = PY_COMMON_METHODS.slice(0, 13);
+  var PY_LIST_METHODS = PY_COMMON_METHODS.slice(13, 24);
+  var PY_DICT_METHODS = PY_COMMON_METHODS.slice(24, 30);
+  var PY_FILE_METHODS = PY_COMMON_METHODS.slice(30);
+
+  var PY_KW_SET = {};
+  PY_KW_ITEMS.forEach(function (it) { PY_KW_SET[it.label] = true; });
+  PY_BUILTIN_ITEMS.forEach(function (it) { PY_KW_SET[it.label] = true; });
+
+  function extractCodeContext(code, excludeWord, caretPos) {
+    var seen = {};
+    var out = [];
+    var varTypes = {};
+    var beforeCaret = typeof caretPos === 'number' ? code.slice(0, caretPos) : code;
+
+    function add(name, kind, desc, near) {
+      if (!name || name.length < 2 || name === excludeWord || seen[name]) return;
+      if (PY_KW_SET[name] && kind === 'var') return;
+      seen[name] = true;
+      out.push({
+        label: name,
+        kind: kind,
+        insert: kind === 'fn' ? name + '($0)' : name,
+        desc: desc,
+        _near: !!near
+      });
+    }
+
+    function addVarList(lhs, desc, near) {
+      if (!lhs) return;
+      lhs.split(',').forEach(function (part) {
+        var clean = part.replace(/\[.*?\]/g, '').replace(/^\*+/, '').trim();
+        var m = clean.match(/^([A-Za-z_]\w*)/);
+        if (m) add(m[1], 'var', desc, near);
+      });
+    }
+
+    // 去除字符串字面量和注释后再扫描，避免把中文/提示词里的英文误识别为变量
+    var scanText = code.replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, '""').replace(/#[^\n]*/g, '');
+    var beforeScan = beforeCaret.replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, '""').replace(/#[^\n]*/g, '');
+
+    function scanPass(src, near) {
+      var m;
+      // 1) def 函数名与全部参数
+      var fnRe = /\bdef\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/g;
+      while ((m = fnRe.exec(src))) {
+        add(m[1], 'fn', '已定义函数', near);
+        (m[2] || '').split(',').forEach(function (arg) {
+          var an = arg.trim().split(/[=:]/)[0].replace(/^\*+/, '').trim();
+          if (/^[A-Za-z_]\w*$/.test(an)) add(an, 'var', '函数参数', near);
+        });
+      }
+      // 2) class 类名
+      var clsRe = /\bclass\s+([A-Za-z_]\w*)/g;
+      while ((m = clsRe.exec(src))) add(m[1], 'var', '已定义类', near);
+
+      // 3) 逐行扫描赋值（支持 a = 1、a, b, c = ...、total += 1、scores: list = []）
+      var lines = src.split('\n');
+      for (var i = 0; i < lines.length; i++) {
+        var ln = lines[i].trim();
+        if (!ln) continue;
+        // 跳过 == / != / <= / >= 判断行（if/elif/while/return）
+        if (/^(if|elif|while|return|assert)\b/.test(ln)) continue;
+        var assignM = ln.match(/^([A-Za-z_][\w,\s*()\[\]]*?)(?:\s*:\s*[^=]+)?\s*(?:[+\-*/%&|^]|\/\/|\*\*|<<|>>)?=(?!=)\s*(.*)$/);
+        if (assignM) {
+          var lhs = assignM[1];
+          var rhs = (assignM[2] || '').trim();
+          addVarList(lhs, '前文变量', near);
+          // 简单推断单变量类型，用于点号 . 补全优先排序
+          var singleM = lhs.trim().match(/^([A-Za-z_]\w*)$/);
+          if (singleM) {
+            var vn = singleM[1];
+            if (/^\[|^list\s*\(/.test(rhs)) varTypes[vn] = 'list';
+            else if (/^\{|^dict\s*\(/.test(rhs)) varTypes[vn] = 'dict';
+            else if (/^""|^(?:f|r)?""|^str\s*\(|^input\s*\(/.test(rhs)) varTypes[vn] = 'str';
+            else if (/^open\s*\(/.test(rhs)) varTypes[vn] = 'file';
+          }
+        }
+      }
+
+      // 4) for 循环变量（含多变量解包 & 列表推导式）
+      var forRe = /\bfor\s+([A-Za-z_][\w,\s()*]*?)\s+in\b/g;
+      while ((m = forRe.exec(src))) addVarList(m[1], '循环变量', near);
+
+      // 5) with ... as f / except ... as e / import ... as np
+      var asRe = /\bas\s+([A-Za-z_]\w*)/g;
+      while ((m = asRe.exec(src))) {
+        add(m[1], 'var', '别名变量', near);
+        if (/\bwith\s+open\b/.test(src.slice(Math.max(0, m.index - 80), m.index))) {
+          varTypes[m[1]] = 'file';
+        }
+      }
+
+      // 6) import / from ... import / global
+      var impRe = /\bimport\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)/g;
+      while ((m = impRe.exec(src))) {
+        m[1].split(',').forEach(function (part) {
+          var nm = part.trim().match(/^([A-Za-z_]\w*)/);
+          if (nm) add(nm[1], 'mod', '已导入模块', near);
+        });
+      }
+      var globRe = /\bglobal\s+([A-Za-z_][\w,\s]*)/g;
+      while ((m = globRe.exec(src))) addVarList(m[1], '全局变量', near);
+    }
+
+    // 先扫光标之前的声明（优先级更高），再补扫全文
+    scanPass(beforeScan, true);
+    scanPass(scanText, false);
+    return { items: out, varTypes: varTypes };
+  }
+
+  function getCaretPixelPos(textarea, pos) {
+    var style = window.getComputedStyle(textarea);
+    var div = document.createElement('div');
+    var props = [
+      'boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+      'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
+      'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight',
+      'tabSize', 'whiteSpace', 'wordBreak', 'overflowWrap'
+    ];
+    div.style.position = 'absolute';
+    div.style.visibility = 'hidden';
+    div.style.pointerEvents = 'none';
+    div.style.top = '0';
+    div.style.left = '-9999px';
+    div.style.overflow = 'hidden';
+    props.forEach(function (p) { div.style[p] = style[p]; });
+    div.textContent = textarea.value.slice(0, pos);
+    var marker = document.createElement('span');
+    marker.textContent = '\u200b';
+    div.appendChild(marker);
+    document.body.appendChild(div);
+    var top = marker.offsetTop - textarea.scrollTop;
+    var left = marker.offsetLeft - textarea.scrollLeft;
+    var lh = parseFloat(style.lineHeight) || 22;
+    document.body.removeChild(div);
+    return { top: top, left: left, lineHeight: lh };
+  }
+
+  function attachPyEditorAssist(editor, opts) {
+    if (!editor || !editor.parentNode) return;
+    opts = opts || {};
+    var wrap = editor.parentNode;
+    var popup = wrap.querySelector('.py-ac-popup');
+    if (!popup) {
+      popup = document.createElement('div');
+      popup.className = 'py-ac-popup';
+      popup.setAttribute('role', 'listbox');
+      popup.setAttribute('aria-label', 'Python 自动补全建议');
+      popup.hidden = true;
+      wrap.appendChild(popup);
+    }
+
+    var items = [];
+    var activeIdx = 0;
+    var replaceStart = 0;
+    var isOpen = false;
+
+    function closeAc() {
+      isOpen = false;
+      items = [];
+      popup.hidden = true;
+      popup.innerHTML = '';
+    }
+
+    function computeMatches(force) {
+      if (!pyAcEnabled && !force) return null;
+      var pos = editor.selectionStart;
+      if (pos !== editor.selectionEnd) return null;
+      var before = editor.value.slice(0, pos);
+      var lineStart = before.lastIndexOf('\n') + 1;
+      var lineBefore = before.slice(lineStart);
+      // 注释行内不打扰自动弹出（除非手动 Ctrl+Space）
+      if (!force && /(^|\s)#/.test(lineBefore)) return null;
+
+      // 1) 点号成员补全：obj. 或 obj.prefix
+      var dotM = lineBefore.match(/([A-Za-z_]\w*|\)|\]|['"])\.([A-Za-z0-9_]*)$/);
+      if (dotM) {
+        var receiver = dotM[1];
+        var pref = dotM[2];
+        var ctxForDot = extractCodeContext(editor.value, '', pos);
+        var inferredType = ctxForDot.varTypes[receiver];
+        var pool = PY_MODULE_MEMBERS[receiver]
+          ? PY_MODULE_MEMBERS[receiver]
+          : (inferredType === 'file' || /^(f|fp|file|fin|fout|f_in|f_out)$/i.test(receiver)
+            ? PY_FILE_METHODS.concat(PY_COMMON_METHODS)
+            : (inferredType === 'list'
+              ? PY_LIST_METHODS.concat(PY_COMMON_METHODS)
+              : (inferredType === 'dict'
+                ? PY_DICT_METHODS.concat(PY_COMMON_METHODS)
+                : (inferredType === 'str' || receiver === '"' || receiver === "'"
+                  ? PY_STR_METHODS.concat(PY_COMMON_METHODS)
+                  : PY_COMMON_METHODS))));
+        var q = pref.toLowerCase();
+        var seen = {};
+        var matched = [];
+        pool.forEach(function (it) {
+          if (seen[it.label]) return;
+          var low = it.label.toLowerCase();
+          var score = !q ? 2 : (low.indexOf(q) === 0 ? 3 : (low.indexOf(q) > 0 ? 1 : 0));
+          if (score > 0 && low !== q) {
+            seen[it.label] = true;
+            matched.push({ item: it, score: score });
+          }
+        });
+        matched.sort(function (a, b) { return b.score - a.score; });
+        return {
+          start: pos - pref.length,
+          list: matched.slice(0, 9).map(function (x) { return x.item; })
+        };
+      }
+
+      // 2) 标识符/关键字/内置函数/前文声明变量补全
+      var wordM = lineBefore.match(/([A-Za-z_]\w*)$/);
+      if (!wordM) {
+        if (!force) return null;
+        var ctxEmpty = extractCodeContext(editor.value, '', pos);
+        return { start: pos, list: ctxEmpty.items.slice(0, 5).concat(PY_KW_ITEMS.slice(0, 4)) };
+      }
+      var word = wordM[1];
+      if (!force && word.length < 1) return null;
+      var wLow = word.toLowerCase();
+      var codeCtx = extractCodeContext(editor.value, word, pos);
+      var allPool = codeCtx.items.concat(PY_KW_ITEMS, PY_BUILTIN_ITEMS);
+      var seen2 = {};
+      var res = [];
+      allPool.forEach(function (it) {
+        if (seen2[it.label]) return;
+        var low = it.label.toLowerCase();
+        if (low === wLow && it.insert === it.label) return; // 已完整打完普通词时不弹窗
+        var score = 0;
+        if (low === wLow && it.insert !== it.label) score = 5; // 如打完 for/print 仍给模板补全
+        else if (low.indexOf(wLow) === 0) score = it._near ? 6 : (it.kind === 'var' ? 4 : 3);
+        else if (word.length >= 2 && low.indexOf(wLow) > 0) score = it._near ? 2 : 1;
+        if (score > 0) {
+          seen2[it.label] = true;
+          res.push({ item: it, score: score });
+        }
+      });
+      res.sort(function (a, b) {
+        if (b.score !== a.score) return b.score - a.score;
+        return a.item.label.length - b.item.label.length;
+      });
+      return {
+        start: pos - word.length,
+        list: res.slice(0, 8).map(function (x) { return x.item; })
+      };
+    }
+
+    function renderPopup() {
+      if (!items.length) { closeAc(); return; }
+      isOpen = true;
+      popup.hidden = false;
+      popup.innerHTML =
+        '<div class="py-ac-list">' +
+          items.map(function (it, idx) {
+            return '<button type="button" class="py-ac-item' + (idx === activeIdx ? ' active' : '') + '" role="option" aria-selected="' + (idx === activeIdx ? 'true' : 'false') + '" data-ac-idx="' + idx + '">' +
+              '<span class="py-ac-kind kind-' + it.kind + '">' + it.kind + '</span>' +
+              '<span class="py-ac-label">' + esc(it.label) + '</span>' +
+              '<span class="py-ac-desc">' + esc(it.desc) + '</span>' +
+            '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="py-ac-foot"><span>↑↓ 选择</span><span>Tab / Enter 补全</span><span>Esc 关闭</span></div>';
+
+      // 定位到光标下方（接近编辑器底部则翻转到上方）
+      var caret = getCaretPixelPos(editor, editor.selectionStart);
+      var edW = editor.clientWidth || 320;
+      var edH = editor.clientHeight || 210;
+      var popW = Math.min(310, Math.max(220, edW - 16));
+      var left = Math.max(8, Math.min(caret.left, edW - popW - 8));
+      var belowTop = caret.top + caret.lineHeight + 4;
+      popup.style.width = popW + 'px';
+      popup.style.left = left + 'px';
+      var popH = popup.offsetHeight || 220;
+      if (belowTop + popH > edH + 40 && caret.top - popH > 4) {
+        popup.style.top = Math.max(4, caret.top - popH - 4) + 'px';
+      } else {
+        popup.style.top = Math.max(4, belowTop) + 'px';
+      }
+      var actEl = popup.querySelector('.py-ac-item.active');
+      if (actEl && actEl.scrollIntoView) {
+        try { actEl.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+      }
+    }
+
+    function applyChoice(idx) {
+      var it = items[idx];
+      if (!it) return;
+      var pos = editor.selectionStart;
+      var val = editor.value;
+      // 计算当前行缩进，多行模板自动对齐缩进
+      var lineStart = val.lastIndexOf('\n', replaceStart - 1) + 1;
+      var indentMatch = val.slice(lineStart, replaceStart).match(/^[ \t]*/);
+      var baseIndent = indentMatch ? indentMatch[0] : '';
+      var tpl = it.insert.replace(/\n/g, '\n' + baseIndent);
+      // 如果插入带括号函数且光标右侧已有 '('，避免重复套括号
+      if (/\(\$0\)$/.test(tpl) && val.charAt(pos) === '(') {
+        tpl = tpl.replace(/\(\$0\)$/, '$0');
+      }
+      var cursorOffset = tpl.indexOf('$0');
+      var cleanText = tpl.replace('$0', '');
+      var newCaret = replaceStart + (cursorOffset >= 0 ? cursorOffset : cleanText.length);
+      editor.value = val.slice(0, replaceStart) + cleanText + val.slice(pos);
+      editor.selectionStart = editor.selectionEnd = newCaret;
+      closeAc();
+      if (opts.onChange) opts.onChange(editor.value);
+      editor.focus();
+    }
+
+    function refreshAc(force) {
+      var m = computeMatches(force);
+      if (!m || !m.list.length) { closeAc(); return; }
+      replaceStart = m.start;
+      items = m.list;
+      activeIdx = 0;
+      renderPopup();
+    }
+
+    popup.addEventListener('mousedown', function (e) {
+      e.preventDefault(); // 点击候选项不让 textarea 失焦
+      var btn = e.target.closest('[data-ac-idx]');
+      if (btn) applyChoice(parseInt(btn.getAttribute('data-ac-idx'), 10));
+    });
+
+    editor.addEventListener('input', function () {
+      if (opts.onChange) opts.onChange(editor.value);
+      refreshAc(false);
+    });
+
+    editor.addEventListener('click', function () { closeAc(); });
+    editor.addEventListener('blur', function () { setTimeout(closeAc, 120); });
+    editor.addEventListener('scroll', function () { if (isOpen) renderPopup(); });
+
+    var PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
+    var CLOSERS = { ')': true, ']': true, '}': true, '"': true, "'": true };
+
+    editor.addEventListener('keydown', function (e) {
+      // Ctrl/⌘ + Enter 运行代码
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        closeAc();
+        if (opts.onRun) opts.onRun();
+        return;
+      }
+
+      // 手动唤起补全：Ctrl+Space 或 Alt+/
+      if ((e.ctrlKey && e.code === 'Space') || (e.altKey && e.key === '/')) {
+        e.preventDefault();
+        refreshAc(true);
+        return;
+      }
+
+      // 补全弹窗打开时的导航
+      if (isOpen) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          activeIdx = (activeIdx + 1) % items.length;
+          renderPopup();
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          activeIdx = (activeIdx - 1 + items.length) % items.length;
+          renderPopup();
+          return;
+        }
+        if (e.key === 'Tab' || e.key === 'Enter') {
+          e.preventDefault();
+          applyChoice(activeIdx);
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeAc();
+          return;
+        }
+      }
+
+      var s = editor.selectionStart, end = editor.selectionEnd, val = editor.value;
+
+      // Tab / Shift+Tab 缩进与反缩进
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          var ls = val.lastIndexOf('\n', s - 1) + 1;
+          var lineHead = val.slice(ls, ls + 4);
+          var cut = lineHead.match(/^ {1,4}/);
+          if (cut) {
+            var n = cut[0].length;
+            editor.value = val.slice(0, ls) + val.slice(ls + n);
+            editor.selectionStart = Math.max(ls, s - n);
+            editor.selectionEnd = Math.max(ls, end - n);
+            if (opts.onChange) opts.onChange(editor.value);
+          }
+        } else {
+          editor.value = val.slice(0, s) + '    ' + val.slice(end);
+          editor.selectionStart = editor.selectionEnd = s + 4;
+          if (opts.onChange) opts.onChange(editor.value);
+        }
+        return;
+      }
+
+      // 智能回车缩进：冒号行自动 +4 空格，普通行沿用当前缩进
+      if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        var lineStart2 = val.lastIndexOf('\n', s - 1) + 1;
+        var curLineBefore = val.slice(lineStart2, s);
+        var curIndent = (curLineBefore.match(/^[ \t]*/) || [''])[0];
+        var trimmed = curLineBefore.replace(/#.*$/, '').trim();
+        var extra = trimmed.endsWith(':') ? '    ' : '';
+        var ins = '\n' + curIndent + extra;
+        editor.value = val.slice(0, s) + ins + val.slice(end);
+        editor.selectionStart = editor.selectionEnd = s + ins.length;
+        if (opts.onChange) opts.onChange(editor.value);
+        return;
+      }
+
+      // 括号/引号自动配对 & 右括号跳过
+      if (pyAcEnabled && !e.ctrlKey && !e.metaKey && !e.altKey && s === end) {
+        var nextCh = val.charAt(s);
+        var prevCh = val.charAt(s - 1);
+        if (CLOSERS[e.key] && nextCh === e.key && (e.key !== '"' && e.key !== "'" || prevCh !== '\\')) {
+          e.preventDefault();
+          editor.selectionStart = editor.selectionEnd = s + 1;
+          return;
+        }
+        if (PAIRS[e.key] && (!nextCh || /[\s)\]},;:]/.test(nextCh))) {
+          if ((e.key === '"' || e.key === "'") && /\w/.test(prevCh)) return;
+          e.preventDefault();
+          editor.value = val.slice(0, s) + e.key + PAIRS[e.key] + val.slice(end);
+          editor.selectionStart = editor.selectionEnd = s + 1;
+          if (opts.onChange) opts.onChange(editor.value);
+          return;
+        }
+        if (e.key === 'Backspace' && s > 0 && PAIRS[prevCh] === nextCh) {
+          e.preventDefault();
+          editor.value = val.slice(0, s - 1) + val.slice(s + 1);
+          editor.selectionStart = editor.selectionEnd = s - 1;
+          if (opts.onChange) opts.onChange(editor.value);
+          return;
+        }
+      }
+    });
+  }
+
+  function shortProbTitle(title) {
+    return String(title || '').replace(/^第\s*\d+\s*题[：:]\s*/, '');
+  }
 
   function renderCodingLab(stage, api) {
+    var isProbSolved = function (pid) { return !!(api.isSolved && api.isSolved('coding', 'p' + pid)); };
     var cats = ['全部'];
     PROBLEMS.forEach(function (p) { if (cats.indexOf(p.cat) < 0) cats.push(p.cat); });
 
-    var filtered = activeCat === '全部' ? PROBLEMS : PROBLEMS.filter(function (p) { return p.cat === activeCat; });
+    var filtered = PROBLEMS.filter(function (p) {
+      if (activeCat !== '全部' && p.cat !== activeCat) return false;
+      if (onlyUnsolved && isProbSolved(p.id)) return false;
+      return true;
+    });
+    if (!filtered.length) {
+      onlyUnsolved = false;
+      filtered = activeCat === '全部' ? PROBLEMS : PROBLEMS.filter(function (p) { return p.cat === activeCat; });
+    }
     var cur = filtered.find(function (p) { return p.id === activeProbId; }) || filtered[0];
     activeProbId = cur.id;
+    var curPos = filtered.indexOf(cur);
+    var prevProb = filtered[(curPos - 1 + filtered.length) % filtered.length];
+    var nextProb = filtered[(curPos + 1) % filtered.length];
+    var curDone = isProbSolved(cur.id);
+    var solvedTotal = PROBLEMS.filter(function (p) { return isProbSolved(p.id); }).length;
+    var unsolvedTotal = PROBLEMS.length - solvedTotal;
+    var solvedPct = Math.round((solvedTotal / PROBLEMS.length) * 100);
 
     var curCode = savedCodes[cur.id] != null ? savedCodes[cur.id] : cur.starter;
 
@@ -556,32 +1215,76 @@
         }).join('') + '</div>';
     }
 
+    var q = probSearch.trim().toLowerCase();
+    var drawerList = showProbList ? PROBLEMS.filter(function (p) {
+      if (!q) return true;
+      return (p.title + ' ' + p.cat + ' ' + p.prompt).toLowerCase().indexOf(q) >= 0;
+    }) : [];
+
     stage.innerHTML =
       '<div class="py-status-bar">' +
         '<span id="py-engine-status">' + statusText + '</span>' +
       '</div>' +
 
-      // 分类筛选 + 题目选择
-      '<div class="card" style="padding:12px 14px;">' +
-        '<div class="pill-tabs" style="padding-bottom:6px;margin-bottom:6px;">' +
+      // 人性化题号导航面板（可视化题号矩阵 + 进度条 + 未做筛选 + 题单抽屉）
+      '<div class="card code-nav-card">' +
+        '<div class="code-nav-top">' +
+          '<div class="code-nav-prog-meta">' +
+            '<strong>🐍 21 道编程大题</strong>' +
+            '<span class="badge ' + (solvedTotal === PROBLEMS.length ? 'badge-ok' : '') + '">已通关 ' + solvedTotal + ' / ' + PROBLEMS.length + '</span>' +
+          '</div>' +
+          '<div class="code-nav-tools">' +
+            '<button type="button" class="mini-btn' + (onlyUnsolved ? ' is-done' : '') + '" id="btn-py-only-todo">' + (onlyUnsolved ? '✓ 仅看未做' : '未做 (' + unsolvedTotal + ')') + '</button>' +
+            (unsolvedTotal > 0 ? '<button type="button" class="mini-btn" id="btn-py-next-todo">⚡ 下一未做</button>' : '') +
+            '<button type="button" class="mini-btn' + (showProbList ? ' is-done' : '') + '" id="btn-py-toggle-list">' + (showProbList ? '收起题单 ▴' : '📋 全部题单 ▾') + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="code-nav-progress"><div class="code-nav-progress-fill" style="width:' + solvedPct + '%;"></div></div>' +
+        '<div class="pill-tabs code-cat-tabs">' +
           cats.map(function (c) {
-            return '<button type="button" class="pill-tab ' + (activeCat === c ? 'active' : '') + '" data-pcat="' + esc(c) + '">' + esc(c) + '</button>';
+            var cList = c === '全部' ? PROBLEMS : PROBLEMS.filter(function (p) { return p.cat === c; });
+            var cOk = cList.filter(function (p) { return isProbSolved(p.id); }).length;
+            var allDone = cList.length > 0 && cOk === cList.length;
+            var label = c === '全部' ? '全部' : (c + ' (' + cOk + '/' + cList.length + ')');
+            return '<button type="button" class="pill-tab ' + (activeCat === c ? 'active' : '') + (allDone ? ' done' : '') + '" data-pcat="' + esc(c) + '">' + (allDone ? '✓ ' : '') + esc(label) + '</button>';
           }).join('') +
         '</div>' +
-        '<div class="input-group mb-0"><label>选择题号（共 21 道期末编程原题）：</label>' +
-          '<select class="select-input" id="sel-py-prob" style="font-family:inherit;font-size:14px;">' +
-            filtered.map(function (p) {
-              return '<option value="' + p.id + '"' + (p.id === cur.id ? ' selected' : '') + '>' + esc(p.title) + '</option>';
-            }).join('') +
-          '</select>' +
+        '<div class="code-num-grid" aria-label="编程题题号速选">' +
+          filtered.map(function (p) {
+            var ok = isProbSolved(p.id);
+            var isCur = p.id === cur.id;
+            return '<button type="button" class="code-num-tile' + (isCur ? ' current' : '') + (ok ? ' solved' : '') + '" data-py-jump="' + p.id + '" title="' + esc(p.title) + '">' +
+              '<span>' + p.id + '</span>' +
+              (ok ? '<i class="code-tile-check" aria-hidden="true">✓</i>' : '') +
+            '</button>';
+          }).join('') +
         '</div>' +
+        (showProbList ? (
+          '<div class="code-list-drawer">' +
+            '<input type="search" id="py-prob-search" class="search-bar code-list-search" aria-label="搜索 Python 编程题" autocomplete="off" placeholder="搜索题号、关键词或考点（如 乘法表、文件、字典）…" value="' + esc(probSearch) + '" />' +
+            '<div class="code-list-scroll">' +
+              (drawerList.length ? drawerList.map(function (p) {
+                var ok = isProbSolved(p.id);
+                return '<button type="button" class="code-list-row' + (p.id === cur.id ? ' current' : '') + (ok ? ' solved' : '') + '" data-py-jump="' + p.id + '">' +
+                  '<span class="code-list-num">' + (ok ? '✓' : p.id) + '</span>' +
+                  '<span class="code-list-title">' + esc(shortProbTitle(p.title)) + '</span>' +
+                  '<span class="code-list-cat">' + esc(p.cat) + '</span>' +
+                '</button>';
+              }).join('') : '<div class="muted" style="padding:14px;text-align:center;font-size:13px;">没有匹配的题目</div>') +
+            '</div>' +
+          '</div>'
+        ) : '') +
       '</div>' +
 
       // 题目详情 + 审题思路
-      '<div class="card">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
-          '<span class="badge badge-warn">' + esc(cur.cat) + '</span>' +
-          '<span class="muted">第 ' + cur.id + ' / 21 题</span>' +
+      '<div class="card' + (curDone ? ' card-done' : '') + '" id="py-q-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">' +
+          '<span class="badge ' + (curDone ? 'badge-ok' : 'badge-warn') + '" id="py-q-badge">' + (curDone ? '✓ 已通关 · ' : '') + esc(cur.cat) + '</span>' +
+          '<div style="display:flex;align-items:center;gap:6px;">' +
+            '<button type="button" class="mini-btn" id="btn-py-prev-top" aria-label="上一题" title="上一题：' + esc(prevProb.title) + '">← 上一题</button>' +
+            '<span class="muted mono" style="font-size:12.5px;">' + (curPos + 1) + ' / ' + filtered.length + '</span>' +
+            '<button type="button" class="mini-btn" id="btn-py-next-top" aria-label="下一题" title="下一题：' + esc(nextProb.title) + '">下一题 →</button>' +
+          '</div>' +
         '</div>' +
         '<h3 style="margin:4px 0 8px;font-size:16.5px;">' + esc(cur.title) + '</h3>' +
         '<p style="margin:0 0 10px;font-size:14.5px;">' + esc(cur.prompt) + '</p>' +
@@ -590,13 +1293,17 @@
 
         // 代码编辑区
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 6px;flex-wrap:wrap;">' +
-          '<strong style="font-size:13.5px;">💻 Python 3 代码区（可直接修改运行）：</strong>' +
-          '<div style="display:flex;gap:6px;">' +
-            '<button type="button" class="mini-btn" id="btn-py-starter">📝 重置空白框架</button>' +
+          '<strong style="font-size:13.5px;">💻 Python 3 代码区（Tab 补全 · Ctrl/⌘+Enter 运行）：</strong>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="mini-btn' + (pyAcEnabled ? ' is-done' : '') + '" id="btn-py-ac-toggle" title="自动补全关键字、内置函数、点号方法和变量，支持自动缩进与括号配对">' + (pyAcEnabled ? '⚡ 补全：开' : '⚡ 补全：关') + '</button>' +
+            '<button type="button" class="mini-btn" id="btn-py-ask-ai">✨ 问 AI 排错</button>' +
+            '<button type="button" class="mini-btn" id="btn-py-starter">📝 重置框架</button>' +
             '<button type="button" class="mini-btn" id="btn-py-sol">' + (showPySolMap[cur.id] ? '🙈 收起参考答案' : '👀 偷看参考答案') + '</button>' +
           '</div>' +
         '</div>' +
-        '<textarea id="py-code-editor" class="code-editor" spellcheck="false">' + esc(curCode) + '</textarea>' +
+        '<div class="py-editor-wrap">' +
+          '<textarea id="py-code-editor" class="code-editor" aria-label="Python 代码编辑器" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off">' + esc(curCode) + '</textarea>' +
+        '</div>' +
         (showPySolMap[cur.id] ? (
           '<div class="sol-peek-box">' +
             '<div class="sol-peek-head">' +
@@ -629,19 +1336,46 @@
         '<div id="py-console-out" class="py-console">点击「▶️ 运行 Python 代码」查看真实运行结果…</div>' +
         '<div id="py-files-out" class="mt-8"></div>' +
         '<div id="py-grade-out" class="mt-8"></div>' +
+
+        // 底部富预览上一题 / 下一题切题条
+        '<div class="code-stepper-bar">' +
+          '<button type="button" class="code-stepper-btn prev" id="btn-py-prev">' +
+            '<span class="code-step-dir">← 上一题</span>' +
+            '<span class="code-step-name">#' + prevProb.id + ' ' + esc(shortProbTitle(prevProb.title)) + '</span>' +
+          '</button>' +
+          '<button type="button" class="code-stepper-btn next" id="btn-py-next">' +
+            '<span class="code-step-dir">下一题 →</span>' +
+            '<span class="code-step-name">#' + nextProb.id + ' ' + esc(shortProbTitle(nextProb.title)) + '</span>' +
+          '</button>' +
+        '</div>' +
       '</div>';
 
-    // 事件绑定
-    var editor = document.getElementById('py-code-editor');
-    editor.addEventListener('input', function () { savedCodes[cur.id] = editor.value; });
-    editor.addEventListener('keydown', function (e) {
-      if (e.key === 'Tab') {
-        e.preventDefault();
-        var s = editor.selectionStart, end = editor.selectionEnd;
-        editor.value = editor.value.substring(0, s) + '    ' + editor.value.substring(end);
-        editor.selectionStart = editor.selectionEnd = s + 4;
-        savedCodes[cur.id] = editor.value;
+    function goProb(pid) {
+      activeProbId = pid;
+      renderCodingLab(stage, api);
+      var cardEl = document.getElementById('py-q-card');
+      if (cardEl && typeof cardEl.scrollIntoView === 'function') {
+        try { cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
       }
+    }
+
+    // 事件绑定（含智能自动补全、自动缩进、括号配对）
+    var editor = document.getElementById('py-code-editor');
+    attachPyEditorAssist(editor, {
+      onChange: function (val) { savedCodes[cur.id] = val; },
+      onRun: function () {
+        var runB = document.getElementById('btn-py-run');
+        if (runB) runB.click();
+      }
+    });
+
+    var acToggleBtn = document.getElementById('btn-py-ac-toggle');
+    if (acToggleBtn) acToggleBtn.addEventListener('click', function () {
+      pyAcEnabled = !pyAcEnabled;
+      try { localStorage.setItem('exam_sprint_py_ac', pyAcEnabled ? '1' : '0'); } catch (e) {}
+      acToggleBtn.classList.toggle('is-done', pyAcEnabled);
+      acToggleBtn.textContent = pyAcEnabled ? '⚡ 补全：开' : '⚡ 补全：关';
+      api.showToast(pyAcEnabled ? '已开启 Python 智能补全与括号配对' : '已关闭自动弹窗（按 Ctrl+Space 仍可手动触发）');
     });
 
     stage.querySelectorAll('[data-pcat]').forEach(function (b) {
@@ -651,9 +1385,69 @@
       });
     });
 
-    document.getElementById('sel-py-prob').addEventListener('change', function (e) {
-      activeProbId = parseInt(e.target.value, 10);
+    stage.querySelectorAll('[data-py-jump]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        showProbList = false;
+        goProb(parseInt(b.getAttribute('data-py-jump'), 10));
+      });
+    });
+
+    var onlyTodoBtn = document.getElementById('btn-py-only-todo');
+    if (onlyTodoBtn) onlyTodoBtn.addEventListener('click', function () {
+      if (!onlyUnsolved && unsolvedTotal === 0) {
+        api.showToast('🎉 全部 21 题已通关！');
+        return;
+      }
+      onlyUnsolved = !onlyUnsolved;
       renderCodingLab(stage, api);
+    });
+
+    var nextTodoBtn = document.getElementById('btn-py-next-todo');
+    if (nextTodoBtn) nextTodoBtn.addEventListener('click', function () {
+      var after = PROBLEMS.find(function (p) { return p.id > cur.id && !isProbSolved(p.id); }) ||
+        PROBLEMS.find(function (p) { return !isProbSolved(p.id); });
+      if (after) {
+        activeCat = '全部';
+        goProb(after.id);
+      } else {
+        api.showToast('🎉 全部 21 题已通关！');
+      }
+    });
+
+    var toggleListBtn = document.getElementById('btn-py-toggle-list');
+    if (toggleListBtn) toggleListBtn.addEventListener('click', function () {
+      showProbList = !showProbList;
+      renderCodingLab(stage, api);
+    });
+
+    var searchInp = document.getElementById('py-prob-search');
+    if (searchInp) searchInp.addEventListener('input', function () {
+      probSearch = searchInp.value;
+      var pos = searchInp.selectionStart;
+      renderCodingLab(stage, api);
+      var ni = document.getElementById('py-prob-search');
+      if (ni) { ni.focus(); ni.setSelectionRange(pos, pos); }
+    });
+
+    function stepPrev() { goProb(prevProb.id); }
+    function stepNext() { goProb(nextProb.id); }
+    ['btn-py-prev', 'btn-py-prev-top'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('click', stepPrev);
+    });
+    ['btn-py-next', 'btn-py-next-top'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('click', stepNext);
+    });
+
+    var askAiBtn = document.getElementById('btn-py-ask-ai');
+    if (askAiBtn) askAiBtn.addEventListener('click', function () {
+      if (window.ExamSprint && window.ExamSprint.ai && typeof window.ExamSprint.ai.askText === 'function') {
+        window.ExamSprint.ai.askText(
+          '请帮我检查这道 Python 期末编程题的思路和代码：\n【题目】' + cur.title + '\n' + cur.prompt + '\n【我目前写的代码】\n```python\n' + editor.value + '\n```\n请指出问题、边界坑点和修改建议（尽量引导我改对，代码给最简洁版本）。',
+          { tag: 'Python 编程排错', displayText: '✨ 帮我检查 Python 代码：' + cur.title }
+        );
+      }
     });
 
     document.getElementById('btn-py-starter').addEventListener('click', function () {
@@ -668,9 +1462,16 @@
     });
     var pyCopySol = document.getElementById('btn-py-copy-sol');
     if (pyCopySol) pyCopySol.addEventListener('click', function () {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(cur.solution).then(function () { api.showToast('已复制参考代码'); }).catch(function () {});
-      }
+      var copyFn = (window.ExamSprint && window.ExamSprint.copyText) || function (t) {
+        return navigator.clipboard ? navigator.clipboard.writeText(t).then(function () { return true; }) : Promise.resolve(false);
+      };
+      copyFn(cur.solution).then(function (ok) {
+        if (ok) {
+          pyCopySol.textContent = '✓ 已复制';
+          setTimeout(function () { if (document.body.contains(pyCopySol)) pyCopySol.textContent = '📋 复制'; }, 1400);
+          api.showToast('已复制参考代码');
+        }
+      });
     });
     var pyApplySol = document.getElementById('btn-py-apply-sol');
     if (pyApplySol) pyApplySol.addEventListener('click', function () {
@@ -750,16 +1551,33 @@
         }
         var allPass = results.every(function (r) { return r.pass; });
         api.recordResult('py-coding', allPass);
+        if (allPass && api.markSolved) {
+          api.markSolved('coding', 'p' + cur.id, PROBLEMS.length);
+          var qCard = document.getElementById('py-q-card');
+          var qBadge = document.getElementById('py-q-badge');
+          if (qCard) qCard.classList.add('card-done');
+          if (qBadge) { qBadge.className = 'badge badge-ok'; qBadge.textContent = '✓ 已通关 · ' + cur.cat; }
+          var tile = stage.querySelector('[data-py-jump="' + cur.id + '"]');
+          if (tile && !tile.classList.contains('solved')) {
+            tile.classList.add('solved');
+            tile.innerHTML = '<span>' + cur.id + '</span><i class="code-tile-check" aria-hidden="true">✓</i>';
+          }
+        }
         gradeEl.innerHTML =
-          '<div class="callout ' + (allPass ? 'exam' : 'trap') + '" style="margin-bottom:8px;"><div class="callout-title">' +
-            (allPass ? '🎉 全部测试点 PASS！这题已经稳稳拿下！' : '💡 有测试点未通过，对照下面细节微调一下！') +
-          '</div></div>' +
+          '<div class="callout ' + (allPass ? 'exam' : 'trap') + '" style="margin-bottom:8px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<div class="callout-title" style="margin:0;">' + (allPass ? '🎉 全部测试点 PASS！这题已经稳稳拿下！' : '💡 有测试点未通过，对照下面细节微调一下！') + '</div>' +
+              (allPass ? '<button type="button" class="btn btn-primary btn-sm" id="btn-py-pass-next">直达下一题 →</button>' : '') +
+            '</div>' +
+          '</div>' +
           results.map(function (r) {
             return '<div class="test-row ' + (r.pass ? 'pass' : 'fail') + '">' +
               '<div><strong>' + (r.pass ? '✅ PASS' : '❌ FAIL') + ' · ' + esc(r.name) + '</strong>' +
               (r.out ? '<div class="muted mono" style="font-size:11.5px;margin-top:3px;">实际输出：' + esc(r.out.slice(0, 120)) + '</div>' : '') +
               '</div></div>';
           }).join('');
+        var passNext = document.getElementById('btn-py-pass-next');
+        if (passNext) passNext.addEventListener('click', stepNext);
       } catch (err) {
         // 离线回退到语法踩分点静态自检
         var sChecks = offlineStaticCheck(code, cur.checks);
@@ -804,7 +1622,9 @@
             return '<button type="button" class="btn btn-outline btn-sm" data-sb-demo="' + i + '">' + esc(d.label) + '</button>';
           }).join('') +
         '</div>' +
-        '<textarea id="sb-editor" class="code-editor" spellcheck="false">' + esc(lastSandboxCode) + '</textarea>' +
+        '<div class="py-editor-wrap">' +
+          '<textarea id="sb-editor" class="code-editor" aria-label="Python 沙盒代码编辑器" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off">' + esc(lastSandboxCode) + '</textarea>' +
+        '</div>' +
         '<div class="input-group mt-12"><label>⌨️ 模拟 input() 输入（可选，每行一次输入）：</label><textarea id="sb-stdin" class="py-stdin" style="min-height:42px;" placeholder="如果你的代码里有 input()，把测试数据写在这里"></textarea></div>' +
         '<div class="btn-row">' +
           '<button type="button" class="btn btn-primary" id="btn-sb-run">▶️ 运行代码</button>' +
@@ -814,7 +1634,13 @@
       '</div>';
 
     var ed = document.getElementById('sb-editor');
-    ed.addEventListener('input', function () { lastSandboxCode = ed.value; });
+    attachPyEditorAssist(ed, {
+      onChange: function (val) { lastSandboxCode = val; },
+      onRun: function () {
+        var runB = document.getElementById('btn-sb-run');
+        if (runB) runB.click();
+      }
+    });
     stage.querySelectorAll('[data-sb-demo]').forEach(function (b) {
       b.addEventListener('click', function () {
         var idx = parseInt(b.getAttribute('data-sb-demo'), 10);

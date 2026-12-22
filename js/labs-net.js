@@ -819,35 +819,47 @@
   }
 
   function renderSubnetLab(stage, api) {
+    var mode = 'blind'; // blind (只给 IP/前缀 纯手算) | guided (带切片辅助图)
     var presets = [
-      { label: '讲义例题 (/27)', ip: '192.168.7.109', prefix: 27, note: '讲义必会例题：掩码 255.255.255.224，块长 32' },
-      { label: '课本 4-32 (/27)', ip: '140.252.20.68', prefix: 27, note: '25版课本 P218 4-32 原题：求网络前缀、地址空间大小、含特殊地址的范围' },
-      { label: '课本 4-31 (/20)', ip: '140.120.84.24', prefix: 20, note: '25版课本 P218 4-31 原题（跨第3字节！）：求第一个地址、地址总数、最后一个地址' }
+      { label: '盲测 1 · 讲义 (/27)', ip: '192.168.7.109', prefix: 27, note: '讲义必会原例（第 4 段切割）' },
+      { label: '盲测 2 · 4-31 (/20)', ip: '140.120.84.24', prefix: 20, note: '课本 P218 4-31 原题（跨第 3 段，注意块长 ≠ 地址总数！）' },
+      { label: '盲测 3 · 4-32 (/27)', ip: '140.252.20.68', prefix: 27, note: '课本 P218 4-32 原题（第 4 段切割）' },
+      { label: '盲测 4 · 末段 (/26)', ip: '192.168.18.175', prefix: 26, note: '末段高频题（/26 块长与地址总数同为 64）' },
+      { label: '盲测 5 · 跨段 (/21)', ip: '172.16.45.88', prefix: 21, note: '跨第 3 段专练（专治块长与地址总数混淆！）' },
+      { label: '盲测 6 · 跨段 (/19)', ip: '10.8.73.200', prefix: 19, note: '跨第 3 段专练（大地址空间计算）' },
+      { label: '盲测 7 · 跨段 (/22)', ip: '172.20.119.33', prefix: 22, note: '跨第 3 段专练（小块长 × 256 = 地址总数）' }
     ];
     var curIdx = 0;
     var cur = presets[0];
 
     function randomSubnet() {
-      var prefixes = [25, 26, 27, 28];
+      var prefixes = [19, 20, 21, 22, 25, 26, 27, 28];
       var p = prefixes[Math.floor(Math.random() * prefixes.length)];
-      var a = [192, 172, 10, 202][Math.floor(Math.random() * 4)];
-      var b = a === 192 ? 168 : Math.floor(Math.random() * 200) + 10;
-      var c = Math.floor(Math.random() * 100) + 1;
+      var a = [192, 172, 10, 140][Math.floor(Math.random() * 4)];
+      var b = a === 192 ? 168 : Math.floor(Math.random() * 180) + 16;
+      var c = Math.floor(Math.random() * 200) + 1;
       var d = Math.floor(Math.random() * 250) + 2;
-      return { label: '🎲 随机子网 (/' + p + ')', ip: a + '.' + b + '.' + c + '.' + d, prefix: p, note: '随机生成 /25–/28 高频末字节掩码题' };
+      var isCross = p < 24;
+      return {
+        label: '🎲 随机 (/' + p + ')',
+        ip: a + '.' + b + '.' + c + '.' + d,
+        prefix: p,
+        note: isCross ? '随机跨第 3 段盲测题（小心：地址总数 = 块长 × 256！）' : '随机第 4 段盲测题'
+      };
     }
 
     function draw() {
       var res = calcSubnet(cur.ip, cur.prefix);
-      // 生成切片可视化（当 prefix >= 24 或 16..23 时直观展示变化字节的块）
-      var changeOctIdx = cur.prefix >= 24 ? 3 : 2;
+      var changeOctIdx = cur.prefix >= 24 ? 3 : (cur.prefix >= 16 ? 2 : 1);
+      var hostBits = 32 - cur.prefix;
       var blockSize = 256 - res.maskOcts[changeOctIdx];
       var targetVal = res.ipOcts[changeOctIdx];
       var blockStart = Math.floor(targetVal / blockSize) * blockSize;
       var blockEnd = blockStart + blockSize - 1;
+      var tailZeroOcts = 3 - changeOctIdx; // 第4段切=0，第3段切=1
 
       var blocksHtml = '';
-      if (blockSize >= 16 && blockSize <= 128) {
+      if (mode === 'guided' && blockSize >= 16 && blockSize <= 128) {
         var cols = Math.min(4, 256 / blockSize);
         blocksHtml = '<div class="muted" style="font-size:12.5px;margin-bottom:4px;">🧩 第 ' + (changeOctIdx + 1) + ' 字节块长切片图（256 − ' + res.maskOcts[changeOctIdx] + ' = <strong>' + blockSize + '</strong>，看看 <strong>' + targetVal + '</strong> 掉在哪个格子里！）：</div>' +
           '<div class="subnet-bar" style="grid-template-columns:repeat(' + cols + ',1fr);">';
@@ -862,61 +874,113 @@
       var isSubSolved = function (i) { return api.isSolved && api.isSolved('subnet', 'p' + i); };
       var subDone = curIdx >= 0 && isSubSolved(curIdx);
 
+      var formulaHintHtml =
+        '<div id="sub-formula-panel" class="callout analogy hidden" style="margin:10px 0 0;font-size:13px;line-height:1.85;">' +
+          '<div class="callout-title">📐 IPv4 子网全套公式（防混速查卡）</div>' +
+          '<div>' +
+            '<strong>① 算掩码（÷ 8 定位）：</strong>前缀 <code>÷ 8 = 商 余 k</code> → 商段填 <code>255</code>，余数段查表（<code>1→128 · 2→192 · 3→224 · 4→240 · 5→248 · 6→252 · 7→254</code>），后面段全填 <code>0</code>。<br>' +
+            '<strong>② 算主机位：</strong><code>主机位数 = 32 − 前缀长度</code>（即掩码二进制后面所有 <code>0</code> 的个数）。<br>' +
+            '<strong>③ 区分「块长」和「地址总数」（头号防混！）：</strong><br>' +
+            '&nbsp;&nbsp;· <strong>变化段块长</strong> = <code>2<sup class="pow-sup">本段剩的0</sup></code> = <code>256 − 变化段掩码值</code>（只数变化段这一格里的 <code>0</code>，例 <code>/20</code> 第 3 段 <code>11110000</code> 剩 4 个 0 → <code>2<sup class="pow-sup">4</sup> = 16</code>，用来切区间 <code>[起点 ～ 末尾]</code>）<br>' +
+            '&nbsp;&nbsp;· <strong>地址总数</strong> = <code>2<sup class="pow-sup">后面全部剩的0</sup></code> = <code>2<sup class="pow-sup">32−前缀</sup></code>：<strong>仅第 4 段切（/25~/30）时等于块长</strong>；<strong>第 3 段切（/17~/23）时后面还有第 4 段 8 个 0，所以 = 块长 × 256</strong>（例 <code>/20</code> 共 <code>4+8=12</code> 个 0 → <code>2<sup class="pow-sup">12</sup> = 16 × 256 = 4096</code>）！<br>' +
+            '&nbsp;&nbsp;· <strong>可用主机数</strong> = <code>地址总数 − 2</code>（去掉网络地址和广播地址）<br>' +
+            '<strong>④ 定网络/广播/有效主机：</strong>变化段找 ≤ 原 IP 的最大块长倍数作<strong>起点</strong>，<strong>末尾 = 起点 + 块长 − 1</strong>；掩码为 <code>255</code> 的段原样照抄，后面 <code>0</code> 段网络填 <code>.0</code>、广播填 <code>.255</code>；最小有效主机 = 网络地址末段 <code>+1</code>。' +
+          '</div>' +
+        '</div>';
+
+      var inputsHtml = mode === 'blind'
+        ? '<div class="grid-2 mt-12">' +
+            '<div class="input-group"><label>① 点分十进制子网掩码</label><input class="text-input" id="in-sub-mask" placeholder="如 255.255.240.0" /></div>' +
+            '<div class="input-group"><label>② 主机位数（32 − 前缀）</label><input type="number" class="text-input" id="in-sub-hbits" placeholder="如 12" /></div>' +
+            '<div class="input-group"><label>③ 变化段块长（切区间用）</label><input type="number" class="text-input" id="in-sub-block" placeholder="256 − 变化段掩码" /></div>' +
+            '<div class="input-group"><label>④ 地址总数（2<sup class="pow-sup">主机位</sup>，跨段≠块长！）</label><input type="number" class="text-input" id="in-sub-total" placeholder="第3段切 = 块长×256" /></div>' +
+            '<div class="input-group"><label>⑤ 可用主机数（减 2）</label><input type="number" class="text-input" id="in-sub-usable" placeholder="地址总数 − 2" /></div>' +
+            '<div class="input-group"><label>⑥ 网络地址（第一个地址）</label><input class="text-input" id="in-sub-net" placeholder="如 140.120.80.0" /></div>' +
+            '<div class="input-group"><label>⑦ 广播地址（最后一个地址）</label><input class="text-input" id="in-sub-bcast" placeholder="如 140.120.95.255" /></div>' +
+            '<div class="input-group"><label>⑧ 最小有效主机地址</label><input class="text-input" id="in-sub-first" placeholder="网络地址末段 + 1" /></div>' +
+          '</div>'
+        : '<div class="grid-2 mt-12">' +
+            '<div class="input-group"><label>网络地址 / 第一个地址</label><input class="text-input" id="in-sub-net" placeholder="如 192.168.7.96" /></div>' +
+            '<div class="input-group"><label>广播地址 / 最后一个地址</label><input class="text-input" id="in-sub-bcast" placeholder="如 192.168.7.127" /></div>' +
+            '<div class="input-group"><label>地址总数（含特殊地址）</label><input type="number" class="text-input" id="in-sub-total" placeholder="如 32 或 4096" /></div>' +
+            '<div class="input-group"><label>最小有效主机地址</label><input class="text-input" id="in-sub-first" placeholder="起点 + 1" /></div>' +
+          '</div>';
+
       stage.innerHTML =
         '<div class="card">' +
-          '<div class="section-title"><span>🌐 必考计算 ②：IPv4 子网划分（块长速算法）</span><span class="badge badge-danger">10–14 分大头</span></div>' +
-          '<div class="formula-box">' +
-            '<strong>3 步秒杀法（不用背二进制也能做对！）</strong><br>' +
-            '① 找变化字节的<strong>块长 = 256 − 该字节掩码</strong>（如 /27 末字节 224 → 块长 = 32）<br>' +
-            '② 找 IP 落入的块区间 <code>[起点 ～ 末尾]</code>：<strong>起点 = 网络地址</strong>，<strong>末尾 = 广播地址</strong><br>' +
-            '③ 地址总数 = <code>2<sup class="pow-sup">32−前缀</sup></code>；有效主机 = <strong>起点+1 至 末尾−1</strong>' +
+          '<div class="section-title"><span>🌐 必考计算 ②：IPv4 子网划分</span><span class="badge badge-danger">10–14 分大头</span></div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+            '<div class="btn-row" style="margin:0;">' +
+              '<button type="button" class="btn btn-sm ' + (mode === 'blind' ? 'btn-primary' : 'btn-outline') + '" data-sub-mode="blind">🔥 纯手算盲测（只给 IP/前缀）</button>' +
+              '<button type="button" class="btn btn-sm ' + (mode === 'guided' ? 'btn-primary' : 'btn-outline') + '" data-sub-mode="guided">🧩 辅助切片模式</button>' +
+            '</div>' +
+            '<button type="button" class="btn btn-soft btn-sm" id="btn-sub-formula">💡 提示公式</button>' +
           '</div>' +
-          '<div class="btn-row">' +
+          formulaHintHtml +
+          '<div class="btn-row" style="margin-top:10px;">' +
             presets.map(function (p, i) {
               var done = isSubSolved(i);
               return '<button type="button" class="btn btn-sm ' + (curIdx === i ? 'btn-primary' : 'btn-outline') + (done ? ' btn-done' : '') + '" data-sub-preset="' + i + '">' + (done ? '✓ ' : '') + p.label + '</button>';
             }).join('') +
-            '<button type="button" class="btn btn-sm ' + (curIdx === -1 ? 'btn-primary' : 'btn-soft') + '" id="btn-sub-rand">🎲 随机练一题</button>' +
+            '<button type="button" class="btn btn-sm ' + (curIdx === -1 ? 'btn-primary' : 'btn-soft') + '" id="btn-sub-rand">🎲 随机盲测题</button>' +
           '</div>' +
         '</div>' +
 
         '<div class="card' + (subDone ? ' card-done' : '') + '" id="sub-q-card">' +
           '<span class="badge ' + (subDone ? 'badge-ok' : 'badge-warn') + '" id="sub-q-badge">' + (subDone ? '✓ 已完成 · ' : '') + esc(cur.label) + '</span>' +
-          '<div style="font-size:17px;font-weight:800;margin:8px 0 4px;" class="mono">IP：' + res.ip + ' &nbsp;|&nbsp; 掩码：' + res.mask + ' (/' + res.prefix + ')</div>' +
-          '<div class="muted" style="margin-bottom:10px;">' + esc(cur.note) + '</div>' +
-          blocksHtml +
-          '<div class="grid-2 mt-12">' +
-            '<div class="input-group"><label>网络地址 / 第一个地址</label><input class="text-input" id="in-sub-net" placeholder="如 192.168.7.96" /></div>' +
-            '<div class="input-group"><label>广播地址 / 最后一个地址</label><input class="text-input" id="in-sub-bcast" placeholder="如 192.168.7.127" /></div>' +
-            '<div class="input-group"><label>地址总数（含特殊地址）</label><input type="number" class="text-input" id="in-sub-total" placeholder="如 32" /></div>' +
-            '<div class="input-group"><label>最小有效主机地址</label><input class="text-input" id="in-sub-first" placeholder="起点 + 1" /></div>' +
-          '</div>' +
+          (mode === 'blind'
+            ? '<div style="font-size:21px;font-weight:800;margin:10px 0 6px;letter-spacing:0.3px;" class="mono">' + res.ip + ' /' + res.prefix + '</div>' +
+              '<div class="muted" style="margin-bottom:4px;font-size:13px;">只给 IP 和掩码位数，请独立推算以下 8 项（忘了公式点右上角「💡 提示公式」，不会清空已填内容）</div>'
+            : '<div style="font-size:17px;font-weight:800;margin:8px 0 4px;" class="mono">IP：' + res.ip + ' &nbsp;|&nbsp; 掩码：' + res.mask + ' (/' + res.prefix + ')</div>' +
+              '<div class="muted" style="margin-bottom:10px;">' + esc(cur.note) + '</div>' + blocksHtml
+          ) +
+          inputsHtml +
           '<div class="btn-row">' +
             '<button type="button" class="btn btn-primary" id="btn-sub-check">✅ 批改答案</button>' +
-            '<button type="button" class="btn btn-outline" id="btn-sub-show">👀 看保姆级拆解</button>' +
+            '<button type="button" class="btn btn-outline" id="btn-sub-show">👀 看分步详解</button>' +
+            '<button type="button" class="btn btn-soft" id="btn-sub-next">下一题 →</button>' +
           '</div>' +
           '<div id="sub-feedback" class="mt-12"></div>' +
         '</div>';
 
       function showSol(prefixHtml) {
-        var extraNote = cur.prefix === 20
-          ? '<br>💡 <strong>为什么 /20 在第 3 字节算？</strong>因为前 16 位（前两段 <code>140.120</code>）全锁死，第 3 字节占 4 位网络位（掩码 240），块长 = 256−240 = <strong>16</strong>！84 落在 <strong>80～95</strong> 之间，第 4 字节主机位全 0 得 <code>.0</code>，全 1 得 <code>.255</code>！'
-          : '';
+        var q = Math.floor(cur.prefix / 8);
+        var rem = cur.prefix % 8;
+        var relationNote = tailZeroOcts === 0
+          ? '第 4 段切割，后面没有全 0 段，所以地址总数刚好 <strong>= 块长 = ' + res.total + '</strong>。'
+          : '⚠️ <strong>关键区分：</strong>本题在<strong>第 ' + (changeOctIdx + 1) + ' 段</strong>切割，变化段块长只是 <strong>' + blockSize + '</strong>，但后面还有第 4 段整整 <strong>256</strong> 个数，所以地址总数 = <code>' + blockSize + ' × 256 = ' + res.total + '</code>（即 <code>2<sup class="pow-sup">' + hostBits + '</sup></code>），<strong>绝不等于块长 ' + blockSize + '！</strong>';
         document.getElementById('sub-feedback').innerHTML =
           (prefixHtml || '') +
           '<div class="callout exam">' +
-            '<div class="callout-title">📝 满分解答过程</div>' +
-            '<div style="font-size:13.5px;line-height:1.85;">' +
-              '• 掩码 <code>' + res.mask + '</code>（前缀 <code>/' + res.prefix + '</code>），主机位 = 32 − ' + res.prefix + ' = <strong>' + (32 - res.prefix) + ' 位</strong>。<br>' +
-              '• 变化字节（第 ' + (changeOctIdx + 1) + ' 字节）块长 = 256 − ' + res.maskOcts[changeOctIdx] + ' = <strong>' + blockSize + '</strong>，数值 <strong>' + targetVal + '</strong> 落在块 <strong>' + blockStart + '～' + blockEnd + '</strong>。' + extraNote + '<br>' +
-              '• <strong>网络前缀 / 网络地址：</strong><code>' + res.net + '/' + res.prefix + '</code>（第一个地址：<code>' + res.net + '</code>）<br>' +
-              '• <strong>广播地址 / 最后地址：</strong><code>' + res.bcast + '</code><br>' +
-              '• <strong>地址总数（地址空间大小）：</strong>2<sup class="pow-sup">' + (32 - res.prefix) + '</sup> = <strong>' + res.total + '</strong> 个（含特殊地址范围：<code>' + res.net + '</code> 至 <code>' + res.bcast + '</code>）<br>' +
-              '• <strong>有效主机范围（通常可用 ' + res.usable + ' 个）：</strong><code>' + res.firstHost + '</code> 至 <code>' + res.lastHost + '</code>' +
+            '<div class="callout-title">📝 满分解答过程（' + res.ip + ' /' + res.prefix + '）</div>' +
+            '<div style="font-size:13.5px;line-height:1.9;">' +
+              '① <strong>算掩码：</strong><code>' + cur.prefix + ' ÷ 8 = ' + q + ' 余 ' + rem + '</code> → 掩码 <strong><code>' + res.mask + '</code></strong>（变化段为第 ' + (changeOctIdx + 1) + ' 段，值 = <code>' + res.maskOcts[changeOctIdx] + '</code>）。<br>' +
+              '② <strong>算主机位 &amp; 块长：</strong>主机位 = <code>32 − ' + cur.prefix + ' = <strong>' + hostBits + '</strong> 位</code>；变化段块长 = <code>256 − ' + res.maskOcts[changeOctIdx] + ' = <strong>' + blockSize + '</strong></code>。<br>' +
+              '③ <strong>算地址总数 &amp; 可用主机数：</strong>地址总数 = <code>2<sup class="pow-sup">' + hostBits + '</sup> = <strong>' + res.total + '</strong></code>；可用主机数 = <code>' + res.total + ' − 2 = <strong>' + res.usable + '</strong></code>。<br>' +
+              '&nbsp;&nbsp;&nbsp;' + relationNote + '<br>' +
+              '④ <strong>切块定网络/广播：</strong>第 ' + (changeOctIdx + 1) + ' 段数字 <strong>' + targetVal + '</strong> 落在块 <strong><code>' + blockStart + ' ～ ' + blockEnd + '</code></strong>' + (tailZeroOcts > 0 ? '，第 4 段网络填 <code>.0</code>、广播填 <code>.255</code>' : '') + '：<br>' +
+              '&nbsp;&nbsp;· <strong>网络地址：</strong><code>' + res.net + '/' + res.prefix + '</code>（首地址 <code>' + res.net + '</code>）<br>' +
+              '&nbsp;&nbsp;· <strong>广播地址：</strong><code>' + res.bcast + '</code><br>' +
+              '&nbsp;&nbsp;· <strong>有效主机范围：</strong><code>' + res.firstHost + '</code> ～ <code>' + res.lastHost + '</code>' +
             '</div>' +
           '</div>';
       }
 
+      stage.querySelectorAll('[data-sub-mode]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          mode = b.getAttribute('data-sub-mode');
+          draw();
+        });
+      });
+      var fBtn = document.getElementById('btn-sub-formula');
+      if (fBtn) {
+        fBtn.addEventListener('click', function () {
+          var panel = document.getElementById('sub-formula-panel');
+          if (!panel) return;
+          var nowHidden = panel.classList.toggle('hidden');
+          fBtn.textContent = nowHidden ? '💡 提示公式' : '🙈 收起公式';
+        });
+      }
       stage.querySelectorAll('[data-sub-preset]').forEach(function (b) {
         b.addEventListener('click', function () {
           curIdx = parseInt(b.getAttribute('data-sub-preset'), 10);
@@ -929,6 +993,15 @@
         cur = randomSubnet();
         draw();
       });
+      document.getElementById('btn-sub-next').addEventListener('click', function () {
+        if (curIdx >= 0) {
+          curIdx = (curIdx + 1) % presets.length;
+          cur = presets[curIdx];
+        } else {
+          cur = randomSubnet();
+        }
+        draw();
+      });
       document.getElementById('btn-sub-show').addEventListener('click', function () { showSol(''); });
       document.getElementById('btn-sub-check').addEventListener('click', function () {
         var iNet = document.getElementById('in-sub-net');
@@ -936,15 +1009,45 @@
         var iTot = document.getElementById('in-sub-total');
         var iFirst = document.getElementById('in-sub-first');
         var vNet = iNet.value.trim().replace(/\/\d+$/, '');
-        var ok1 = vNet === res.net;
-        var ok2 = iBcast.value.trim() === res.bcast;
-        var ok3 = parseInt(iTot.value, 10) === res.total;
-        var ok4 = iFirst.value.trim() === res.firstHost;
-        iNet.className = 'text-input ' + (ok1 ? 'input-ok' : 'input-err');
-        iBcast.className = 'text-input ' + (ok2 ? 'input-ok' : 'input-err');
-        iTot.className = 'text-input ' + (ok3 ? 'input-ok' : 'input-err');
-        iFirst.className = 'text-input ' + (ok4 ? 'input-ok' : 'input-err');
-        var allOk = ok1 && ok2 && ok3 && ok4;
+        var vTotNum = parseInt(iTot.value, 10);
+        var okNet = vNet === res.net;
+        var okBcast = iBcast.value.trim() === res.bcast;
+        var okTot = vTotNum === res.total;
+        var okFirst = iFirst.value.trim() === res.firstHost;
+        iNet.className = 'text-input ' + (okNet ? 'input-ok' : 'input-err');
+        iBcast.className = 'text-input ' + (okBcast ? 'input-ok' : 'input-err');
+        iTot.className = 'text-input ' + (okTot ? 'input-ok' : 'input-err');
+        iFirst.className = 'text-input ' + (okFirst ? 'input-ok' : 'input-err');
+
+        var allOk = okNet && okBcast && okTot && okFirst;
+        var extraWarn = '';
+
+        if (mode === 'blind') {
+          var iMask = document.getElementById('in-sub-mask');
+          var iHbits = document.getElementById('in-sub-hbits');
+          var iBlock = document.getElementById('in-sub-block');
+          var iUsable = document.getElementById('in-sub-usable');
+          var okMask = iMask.value.trim() === res.mask;
+          var okHbits = parseInt(iHbits.value, 10) === hostBits;
+          var okBlock = parseInt(iBlock.value, 10) === blockSize;
+          var vUsableNum = parseInt(iUsable.value, 10);
+          var okUsable = vUsableNum === res.usable;
+          iMask.className = 'text-input ' + (okMask ? 'input-ok' : 'input-err');
+          iHbits.className = 'text-input ' + (okHbits ? 'input-ok' : 'input-err');
+          iBlock.className = 'text-input ' + (okBlock ? 'input-ok' : 'input-err');
+          iUsable.className = 'text-input ' + (okUsable ? 'input-ok' : 'input-err');
+          allOk = allOk && okMask && okHbits && okBlock && okUsable;
+
+          if (!okTot && vTotNum === blockSize && blockSize !== res.total) {
+            extraWarn += '<br>🚨 <strong>抓到经典易混点：</strong>你把「变化段块长 ' + blockSize + '」直接填成「地址总数」了！本题在第 ' + (changeOctIdx + 1) + ' 段切，后面还有第 4 段 256 个数，所以地址总数 = <code>' + blockSize + ' × 256 = ' + res.total + '</code>（即 <code>2<sup class="pow-sup">' + hostBits + '</sup></code>）！';
+          }
+          if (!okUsable && vUsableNum === res.total) {
+            extraWarn += '<br>🚨 可用主机数忘了 <strong>− 2</strong>（要减去网络地址和广播地址）！';
+          }
+        } else if (!okTot && vTotNum === blockSize && blockSize !== res.total) {
+          extraWarn += '<br>🚨 <strong>别把块长当地址总数！</strong>第 ' + (changeOctIdx + 1) + ' 段切时，地址总数 = 块长 × 256 = <code>' + res.total + '</code>！';
+        }
+
         api.recordResult('subnet', allOk);
         if (allOk) {
           var sCard = document.getElementById('sub-q-card');
@@ -957,7 +1060,7 @@
             if (spBtn) { spBtn.classList.add('btn-done'); spBtn.textContent = '✓ ' + presets[curIdx].label; }
           }
         }
-        showSol('<div class="callout ' + (allOk ? 'exam' : 'trap') + '"><div class="callout-title">' + (allOk ? '🎉 漂亮！本题已完成' : '💡 标红的地方再核对一下块起点和末尾！') + '</div></div>');
+        showSol('<div class="callout ' + (allOk ? 'exam' : 'trap') + '"><div class="callout-title">' + (allOk ? '🎉 全对！这道纯手算盲测你彻底拿下了' : '💡 标红的空位再核对一下（点上方「💡 提示公式」可随时对照）') + '</div>' + (extraWarn ? '<div style="font-size:13px;">' + extraWarn.replace(/^<br>/, '') + '</div>' : '') + '</div>');
       });
     }
 

@@ -1,10 +1,10 @@
-# exam-sprint
+# exam-review
 # 📚 期末速通舱（Exam Sprint）
 
 为了期末 3–5 天零基础突击复习，使用 **Gemini 4 Neon** 制作的零依赖移动端互动复习网页 App（支持鸿蒙 / 安卓 / 电脑浏览器直接运行，可添加到手机桌面离线使用）。
 
 ## 🔗 在线访问
-👉 https://yangyu-git-hub.github.io/exam-sprint/
+👉 https://yangyu-git-hub.github.io/exam-review/
 
 ## ✨ 主要功能
 - 📖 **零基础保姆级精讲 + 高清 SVG 原理图**

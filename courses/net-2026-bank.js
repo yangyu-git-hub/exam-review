@@ -1,6 +1,6 @@
 /**
  * 计算机网络及应用（26级数据专升本 · 词典与题库包）
- * 涵盖 55+ 零基础大白话专业名词解释 + 45 道高频选择/填空转化题
+ * 涵盖 55+ 零基础大白话专业名词解释 + 58 道高频选择/填空 + 6 道 TCP 拥塞控制作业题 + 40 道官方参考题
  */
 (function () {
   'use strict';
@@ -702,7 +702,7 @@
     }
   ];
 
-  // ================= 45 道期末高频选择/填空转化题（精准覆盖 40 分选填） =================
+  // ================= 58 道期末高频选择/填空转化题（精准覆盖 40 分选填） =================
   course.quizzes = [
     {
       id: 'q01', tag: '第1章·基础',
@@ -1129,6 +1129,54 @@
       ],
       answer: 1,
       explain: 'VPN 基于<strong>公用网络建立逻辑链路</strong>（无物理专线）；IDS 三步为数据收集→数据分析→结果处理；系统加固应选 <strong>NTFS</strong>、禁用/限制 Guest 并重命名默认管理员 Administrator。'
+    },
+    // ================= TCP 拥塞控制作业（老师 Word 作业新增 · 6 道计算型单选） =================
+    {
+      id: 'hw01', tag: 'TCP拥塞控制作业',
+      question: '【TCP拥塞控制作业 1】设 TCP 拥塞窗口 cwnd 初值为 1（单位：报文段），慢开始阈值 ssthresh 初值为 8；cwnd 上升到 14 时发生超时。按本课程讲义的慢开始/拥塞避免/超时规则，第 15 轮 cwnd 是（ ）。',
+      options: ['8', '9', '14', '16'],
+      answer: 1,
+      explain: '<strong>第1～4轮（慢开始，每轮×2）</strong>：1 → 2 → 4 → 8。<br><strong>第5～10轮（拥塞避免，每轮+1）</strong>：9 → 10 → 11 → 12 → 13 → 14。<br><strong>第10轮 cwnd=14 时超时</strong>：新 ssthresh = 14÷2 = 7，cwnd 重置为 1。<br><strong>第11～15轮（重新慢开始）</strong>：1 → 2 → 4 → 8 → 9（第14轮 cwnd=8 已达到新阈值 7，下一轮开始沿用拥塞避免只 +1）。<br>完整序列：<code>1,2,4,8,9,10,11,12,13,14,1,2,4,8,9</code>。'
+    },
+    {
+      id: 'hw02', tag: 'TCP拥塞控制作业',
+      question: '【TCP拥塞控制作业 1】设 TCP 的 cwnd 初值为 1、ssthresh 初值为 8；当 cwnd 达到 14 时发生超时。超时后的新 ssthresh 和下一轮 cwnd 分别是（ ）。',
+      options: ['14、1', '7、7', '7、1', '8、1'],
+      answer: 2,
+      explain: '超时处理：<strong>新 ssthresh = 发生超时时的 cwnd ÷ 2 = 14 ÷ 2 = 7</strong>；<strong>cwnd 重置为 1</strong>，下一轮重新慢开始。初始阈值 8 已被新阈值 7 覆盖，不能继续用 8。'
+    },
+    {
+      id: 'hw03', tag: 'TCP拥塞控制作业',
+      question: '【TCP拥塞控制作业 2】TCP 发送方从 cwnd=1K 开始慢开始，cwnd 到 16K 时收到 3 个连续重复 ACK，随后 5 次 RTT 均成功传输（每个报文段 1KB）。“随后 5 次 RTT”中的第 5 次，cwnd 是（ ）。',
+      options: ['16K', '13K', '8K', '12K'],
+      answer: 1,
+      explain: '<strong>前5次 RTT（慢开始）</strong>：cwnd = 1K → 2K → 4K → 8K → 16K。<br><strong>3个重复 ACK</strong>：快重传 + 快恢复，ssthresh = 16K÷2 = 8K，cwnd 直接设为 8K（不归1）。<br><strong>随后5次 RTT（拥塞避免）</strong>：9K → 10K → 11K → 12K → 13K，所以“随后5次中的第5次”是 <strong>13K</strong>。'
+    },
+    {
+      id: 'hw04', tag: 'TCP拥塞控制作业',
+      question: '【TCP拥塞控制作业 2】TCP 慢开始到 cwnd=16K 时收到 3 个连续重复 ACK（每个报文段 1KB），随后 5 次 RTT 均成功传输。该过程累计传输的报文段总数是（ ）。',
+      options: ['73', '86', '61', '31'],
+      answer: 1,
+      explain: '前5次慢开始发送：1+2+4+8+16 = 31 个；随后5次拥塞避免发送：9+10+11+12+13 = 55 个。<br>累计 = 31+55 = <strong>86 个报文段</strong>。'
+    },
+    {
+      id: 'hw05', tag: 'TCP拥塞控制作业',
+      question: '【TCP拥塞控制作业 2】TCP 从 cwnd=1K 慢开始到 16K 时收到 3 个连续重复 ACK，随后 5 次 RTT 成功传输（每段 1KB）；该过程采用了哪些拥塞控制方法？（ ）',
+      options: [
+        '慢开始、拥塞避免、超时重传',
+        '慢开始、快重传、快恢复',
+        '慢开始、拥塞避免、快重传、快恢复',
+        '拥塞避免、快重传、快恢复'
+      ],
+      answer: 2,
+      explain: '过程包含：慢开始（1K→16K）、快重传 + 快恢复（3个重复 ACK）、拥塞避免（随后5轮每次+1）。没有发生超时，因此没用到超时重传。'
+    },
+    {
+      id: 'hw06', tag: 'TCP拥塞控制作业',
+      question: '【TCP拥塞控制作业 2】TCP 慢开始到 cwnd=16K 时收到 3 个连续重复 ACK，快重传/快恢复后 ssthresh 和 cwnd 如何变化？（ ）',
+      options: ['ssthresh=8K，cwnd=1K', 'ssthresh=8K，cwnd=8K', 'ssthresh=16K，cwnd=8K', 'ssthresh=8K，cwnd=16K'],
+      answer: 1,
+      explain: '3个重复 ACK 触发<strong>快重传 + 快恢复</strong>：<strong>ssthresh = 16K÷2 = 8K</strong>；<strong>cwnd 直接设为 8K</strong>（不归1），之后转入拥塞避免。只有超时才把 cwnd 重置为 1。'
     },
     // ================= 官方《计算机网络及应用》参考题（40 道单选） =================
     {

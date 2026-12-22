@@ -1098,22 +1098,41 @@
   // =========================================================================
   var activeCat = '全部';
   var activeSqlId = 1;
+  var onlyUnsolvedPg = false;
+  var showPgProbList = false;
+  var pgProbSearch = '';
   var savedSql = {};
   var showAllSchemas = false;
   var showSolMap = {};
 
+  function shortSqlTitle(title) {
+    return String(title || '').replace(/^第\s*\d+\s*题[：:]\s*/, '');
+  }
+
   function renderSql30Lab(stage, api) {
+    var isProbSolved = function (pid) { return !!(api.isSolved && api.isSolved('sql30', 'p' + pid)); };
     var cats = ['全部'];
     SQL_PROBLEMS.forEach(function (p) { if (cats.indexOf(p.cat) < 0) cats.push(p.cat); });
 
-    var filtered = activeCat === '全部' ? SQL_PROBLEMS : SQL_PROBLEMS.filter(function (p) { return p.cat === activeCat; });
+    var filtered = SQL_PROBLEMS.filter(function (p) {
+      if (activeCat !== '全部' && p.cat !== activeCat) return false;
+      if (onlyUnsolvedPg && isProbSolved(p.id)) return false;
+      return true;
+    });
+    if (!filtered.length) {
+      onlyUnsolvedPg = false;
+      filtered = activeCat === '全部' ? SQL_PROBLEMS : SQL_PROBLEMS.filter(function (p) { return p.cat === activeCat; });
+    }
     var cur = filtered.find(function (p) { return p.id === activeSqlId; }) || filtered[0];
     activeSqlId = cur.id;
     var curPos = filtered.indexOf(cur);
+    var prevProb = filtered[(curPos - 1 + filtered.length) % filtered.length];
+    var nextProb = filtered[(curPos + 1) % filtered.length];
 
-    var isProbSolved = function (pid) { return api.isSolved && api.isSolved('sql30', 'p' + pid); };
     var curDone = isProbSolved(cur.id);
     var solvedTotal = SQL_PROBLEMS.filter(function (p) { return isProbSolved(p.id); }).length;
+    var unsolvedTotal = SQL_PROBLEMS.length - solvedTotal;
+    var solvedPct = Math.round((solvedTotal / SQL_PROBLEMS.length) * 100);
 
     var curSql = savedSql[cur.id] != null ? savedSql[cur.id] : cur.starter;
     var statusText = pgStatus === 'ready'
@@ -1149,29 +1168,73 @@
       '</div>'
     ) : '';
 
+    var pq = pgProbSearch.trim().toLowerCase();
+    var pgDrawerList = showPgProbList ? SQL_PROBLEMS.filter(function (p) {
+      if (!pq) return true;
+      return (p.title + ' ' + p.cat + ' ' + p.prompt).toLowerCase().indexOf(pq) >= 0;
+    }) : [];
+
     stage.innerHTML =
       '<div class="py-status-bar"><span id="pg-engine-status">' + statusText + '</span></div>' +
 
-      '<div class="card" style="padding:12px 14px;">' +
-        '<div class="pill-tabs" style="padding-bottom:6px;margin-bottom:6px;">' +
+      // 人性化题号导航面板（可视化题号矩阵 + 进度条 + 未做筛选 + 题单抽屉）
+      '<div class="card code-nav-card">' +
+        '<div class="code-nav-top">' +
+          '<div class="code-nav-prog-meta">' +
+            '<strong>🗄️ 30 道 SQL 编程题</strong>' +
+            '<span class="badge ' + (solvedTotal === SQL_PROBLEMS.length ? 'badge-ok' : '') + '">已通关 ' + solvedTotal + ' / ' + SQL_PROBLEMS.length + '</span>' +
+          '</div>' +
+          '<div class="code-nav-tools">' +
+            '<button type="button" class="mini-btn' + (onlyUnsolvedPg ? ' is-done' : '') + '" id="btn-pg-only-todo">' + (onlyUnsolvedPg ? '✓ 仅看未做' : '未做 (' + unsolvedTotal + ')') + '</button>' +
+            (unsolvedTotal > 0 ? '<button type="button" class="mini-btn" id="btn-pg-next-todo">⚡ 下一未做</button>' : '') +
+            '<button type="button" class="mini-btn' + (showPgProbList ? ' is-done' : '') + '" id="btn-pg-toggle-list">' + (showPgProbList ? '收起题单 ▴' : '📋 全部题单 ▾') + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="code-nav-progress"><div class="code-nav-progress-fill" style="width:' + solvedPct + '%;"></div></div>' +
+        '<div class="pill-tabs code-cat-tabs">' +
           cats.map(function (c) {
-            return '<button type="button" class="pill-tab ' + (activeCat === c ? 'active' : '') + '" data-pgcat="' + esc(c) + '">' + esc(c) + '</button>';
+            var cList = c === '全部' ? SQL_PROBLEMS : SQL_PROBLEMS.filter(function (p) { return p.cat === c; });
+            var cOk = cList.filter(function (p) { return isProbSolved(p.id); }).length;
+            var allDone = cList.length > 0 && cOk === cList.length;
+            var label = c === '全部' ? '全部' : (c + ' (' + cOk + '/' + cList.length + ')');
+            return '<button type="button" class="pill-tab ' + (activeCat === c ? 'active' : '') + (allDone ? ' done' : '') + '" data-pgcat="' + esc(c) + '">' + (allDone ? '✓ ' : '') + esc(label) + '</button>';
           }).join('') +
         '</div>' +
-        '<div class="input-group mb-0"><label>选择 SQL 编程题（已通关 ' + solvedTotal + ' / 30）：</label>' +
-          '<select class="select-input" id="sel-pg-prob" style="font-family:inherit;font-size:14px;">' +
-            filtered.map(function (p) {
-              var ok = isProbSolved(p.id);
-              return '<option value="' + p.id + '"' + (p.id === cur.id ? ' selected' : '') + '>' + (ok ? '✓ ' : '') + esc(p.title) + '</option>';
-            }).join('') +
-          '</select>' +
+        '<div class="code-num-grid" aria-label="SQL 编程题号速选">' +
+          filtered.map(function (p) {
+            var ok = isProbSolved(p.id);
+            var isCur = p.id === cur.id;
+            return '<button type="button" class="code-num-tile' + (isCur ? ' current' : '') + (ok ? ' solved' : '') + '" data-pg-jump="' + p.id + '" title="' + esc(p.title) + '">' +
+              '<span>' + p.id + '</span>' +
+              (ok ? '<i class="code-tile-check" aria-hidden="true">✓</i>' : '') +
+            '</button>';
+          }).join('') +
         '</div>' +
+        (showPgProbList ? (
+          '<div class="code-list-drawer">' +
+            '<input type="search" id="pg-prob-search" class="search-bar code-list-search" aria-label="搜索 PostgreSQL 编程题" autocomplete="off" placeholder="搜索题号、SQL 关键词或考点（如 LEFT JOIN、视图、触发器）…" value="' + esc(pgProbSearch) + '" />' +
+            '<div class="code-list-scroll">' +
+              (pgDrawerList.length ? pgDrawerList.map(function (p) {
+                var ok = isProbSolved(p.id);
+                return '<button type="button" class="code-list-row' + (p.id === cur.id ? ' current' : '') + (ok ? ' solved' : '') + '" data-pg-jump="' + p.id + '">' +
+                  '<span class="code-list-num">' + (ok ? '✓' : p.id) + '</span>' +
+                  '<span class="code-list-title">' + esc(shortSqlTitle(p.title)) + '</span>' +
+                  '<span class="code-list-cat">' + esc(p.cat) + '</span>' +
+                '</button>';
+              }).join('') : '<div class="muted" style="padding:14px;text-align:center;font-size:13px;">没有匹配的题目</div>') +
+            '</div>' +
+          '</div>'
+        ) : '') +
       '</div>' +
 
       '<div class="card' + (curDone ? ' card-done' : '') + '" id="pg-q-card">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">' +
           '<span class="badge ' + (curDone ? 'badge-ok' : 'badge-warn') + '" id="pg-q-badge">' + (curDone ? '✓ 已通关 · ' : '') + esc(cur.cat) + '</span>' +
-          '<span class="muted mono" style="font-size:12.5px;">第 ' + cur.id + ' / 30 题</span>' +
+          '<div style="display:flex;align-items:center;gap:6px;">' +
+            '<button type="button" class="mini-btn" id="btn-pg-prev-top" aria-label="上一题" title="上一题：' + esc(prevProb.title) + '">← 上一题</button>' +
+            '<span class="muted mono" style="font-size:12.5px;">' + (curPos + 1) + ' / ' + filtered.length + '</span>' +
+            '<button type="button" class="mini-btn" id="btn-pg-next-top" aria-label="下一题" title="下一题：' + esc(nextProb.title) + '">下一题 →</button>' +
+          '</div>' +
         '</div>' +
         '<h3 style="margin:6px 0 8px;font-size:16.5px;">' + esc(cur.title) + '</h3>' +
         '<p style="margin:0 0 10px;font-size:14.5px;">' + esc(cur.prompt) + '</p>' +
@@ -1180,26 +1243,42 @@
 
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 6px;flex-wrap:wrap;">' +
           '<strong style="font-size:13.5px;">🗄️ PostgreSQL 代码区（Ctrl/⌘+Enter 快速运行）：</strong>' +
-          '<div style="display:flex;gap:6px;">' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="mini-btn" id="btn-pg-ask-ai">✨ 问 AI 排错</button>' +
             '<button type="button" class="mini-btn" id="btn-pg-starter">📝 重置框架</button>' +
             '<button type="button" class="mini-btn" id="btn-pg-sol">' + (isSolOpen ? '🙈 收起参考答案' : '👀 偷看参考答案') + '</button>' +
           '</div>' +
         '</div>' +
-        '<textarea id="pg-sql-editor" class="code-editor" spellcheck="false">' + esc(curSql) + '</textarea>' +
+        '<textarea id="pg-sql-editor" class="code-editor" aria-label="PostgreSQL SQL 编辑器" spellcheck="false">' + esc(curSql) + '</textarea>' +
         solPeekHtml +
 
-        '<div class="btn-row" style="justify-content:space-between;align-items:center;">' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-            '<button type="button" class="btn btn-primary" id="btn-pg-run">▶️ 运行并与标准答案比对</button>' +
-            '<button type="button" class="btn btn-outline" id="btn-pg-check">✅ 深度代码检查</button>' +
-          '</div>' +
-          '<div style="display:flex;gap:6px;">' +
-            '<button type="button" class="btn btn-outline btn-sm" id="btn-pg-prev">← 上一题</button>' +
-            '<button type="button" class="btn btn-soft btn-sm" id="btn-pg-next">下一题 →</button>' +
-          '</div>' +
+        '<div class="btn-row">' +
+          '<button type="button" class="btn btn-primary" id="btn-pg-run">▶️ 运行并与标准答案比对</button>' +
+          '<button type="button" class="btn btn-outline" id="btn-pg-check">✅ 深度代码检查</button>' +
         '</div>' +
         '<div id="pg-out-box" class="mt-12"></div>' +
+
+        // 底部富预览上一题 / 下一题切题条
+        '<div class="code-stepper-bar">' +
+          '<button type="button" class="code-stepper-btn prev" id="btn-pg-prev">' +
+            '<span class="code-step-dir">← 上一题</span>' +
+            '<span class="code-step-name">#' + prevProb.id + ' ' + esc(shortSqlTitle(prevProb.title)) + '</span>' +
+          '</button>' +
+          '<button type="button" class="code-stepper-btn next" id="btn-pg-next">' +
+            '<span class="code-step-dir">下一题 →</span>' +
+            '<span class="code-step-name">#' + nextProb.id + ' ' + esc(shortSqlTitle(nextProb.title)) + '</span>' +
+          '</button>' +
+        '</div>' +
       '</div>';
+
+    function goSqlProb(pid) {
+      activeSqlId = pid;
+      renderSql30Lab(stage, api);
+      var cardEl = document.getElementById('pg-q-card');
+      if (cardEl && typeof cardEl.scrollIntoView === 'function') {
+        try { cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+      }
+    }
 
     var ed = document.getElementById('pg-sql-editor');
     ed.addEventListener('input', function () { savedSql[cur.id] = ed.value; });
@@ -1235,19 +1314,63 @@
         renderSql30Lab(stage, api);
       });
     });
-    document.getElementById('sel-pg-prob').addEventListener('change', function (e) {
-      activeSqlId = parseInt(e.target.value, 10);
+    stage.querySelectorAll('[data-pg-jump]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        showPgProbList = false;
+        goSqlProb(parseInt(b.getAttribute('data-pg-jump'), 10));
+      });
+    });
+    var pgOnlyTodoBtn = document.getElementById('btn-pg-only-todo');
+    if (pgOnlyTodoBtn) pgOnlyTodoBtn.addEventListener('click', function () {
+      if (!onlyUnsolvedPg && unsolvedTotal === 0) {
+        api.showToast('🎉 全部 30 道 SQL 题已通关！');
+        return;
+      }
+      onlyUnsolvedPg = !onlyUnsolvedPg;
       renderSql30Lab(stage, api);
     });
-    document.getElementById('btn-pg-prev').addEventListener('click', function () {
-      var prevIdx = (curPos - 1 + filtered.length) % filtered.length;
-      activeSqlId = filtered[prevIdx].id;
+    var pgNextTodoBtn = document.getElementById('btn-pg-next-todo');
+    if (pgNextTodoBtn) pgNextTodoBtn.addEventListener('click', function () {
+      var after = SQL_PROBLEMS.find(function (p) { return p.id > cur.id && !isProbSolved(p.id); }) ||
+        SQL_PROBLEMS.find(function (p) { return !isProbSolved(p.id); });
+      if (after) {
+        activeCat = '全部';
+        goSqlProb(after.id);
+      } else {
+        api.showToast('🎉 全部 30 道 SQL 题已通关！');
+      }
+    });
+    var pgToggleListBtn = document.getElementById('btn-pg-toggle-list');
+    if (pgToggleListBtn) pgToggleListBtn.addEventListener('click', function () {
+      showPgProbList = !showPgProbList;
       renderSql30Lab(stage, api);
     });
-    document.getElementById('btn-pg-next').addEventListener('click', function () {
-      var nextIdx = (curPos + 1) % filtered.length;
-      activeSqlId = filtered[nextIdx].id;
+    var pgSearchInp = document.getElementById('pg-prob-search');
+    if (pgSearchInp) pgSearchInp.addEventListener('input', function () {
+      pgProbSearch = pgSearchInp.value;
+      var pos = pgSearchInp.selectionStart;
       renderSql30Lab(stage, api);
+      var ni = document.getElementById('pg-prob-search');
+      if (ni) { ni.focus(); ni.setSelectionRange(pos, pos); }
+    });
+    function stepPgPrev() { goSqlProb(prevProb.id); }
+    function stepPgNext() { goSqlProb(nextProb.id); }
+    ['btn-pg-prev', 'btn-pg-prev-top'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('click', stepPgPrev);
+    });
+    ['btn-pg-next', 'btn-pg-next-top'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('click', stepPgNext);
+    });
+    var pgAskAiBtn = document.getElementById('btn-pg-ask-ai');
+    if (pgAskAiBtn) pgAskAiBtn.addEventListener('click', function () {
+      if (window.ExamSprint && window.ExamSprint.ai && typeof window.ExamSprint.ai.askText === 'function') {
+        window.ExamSprint.ai.askText(
+          '请帮我检查这道 PostgreSQL 期末 SQL 编程题：\n【题目】' + cur.title + '\n' + cur.prompt + '\n【我目前写的 SQL】\n```sql\n' + ed.value + '\n```\n请指出语法或逻辑问题（如 NULL/LEFT JOIN/GROUP BY/plpgsql 陷阱），并给出最简洁的标准改法。',
+          { tag: 'PostgreSQL 排错', displayText: '✨ 帮我检查 SQL：' + cur.title }
+        );
+      }
     });
     document.getElementById('btn-pg-starter').addEventListener('click', function () {
       ed.value = cur.starter; savedSql[cur.id] = cur.starter; api.showToast('已重置为练习框架');
@@ -1258,9 +1381,16 @@
     });
     var copySolBtn = document.getElementById('btn-pg-copy-sol');
     if (copySolBtn) copySolBtn.addEventListener('click', function () {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(cur.solution).then(function () { api.showToast('已复制参考 SQL'); }).catch(function () {});
-      }
+      var copyFn = (window.ExamSprint && window.ExamSprint.copyText) || function (t) {
+        return navigator.clipboard ? navigator.clipboard.writeText(t).then(function () { return true; }) : Promise.resolve(false);
+      };
+      copyFn(cur.solution).then(function (ok) {
+        if (ok) {
+          copySolBtn.textContent = '✓ 已复制';
+          setTimeout(function () { if (document.body.contains(copySolBtn)) copySolBtn.textContent = '📋 复制'; }, 1400);
+          api.showToast('已复制参考 SQL');
+        }
+      });
     });
     var applySolBtn = document.getElementById('btn-pg-apply-sol');
     if (applySolBtn) applySolBtn.addEventListener('click', function () {
@@ -1275,6 +1405,11 @@
       var qBadge = document.getElementById('pg-q-badge');
       if (qCard) qCard.classList.add('card-done');
       if (qBadge) { qBadge.className = 'badge badge-ok'; qBadge.textContent = '✓ 已通关 · ' + cur.cat; }
+      var tile = stage.querySelector('[data-pg-jump="' + cur.id + '"]');
+      if (tile && !tile.classList.contains('solved')) {
+        tile.classList.add('solved');
+        tile.innerHTML = '<span>' + cur.id + '</span><i class="code-tile-check" aria-hidden="true">✓</i>';
+      }
     }
 
     function setSt(t) {
@@ -1333,7 +1468,7 @@
         if (passed) markCurrentDone();
 
         var headHtml = passed
-          ? '<div class="callout exam" style="margin-bottom:8px;"><div class="callout-title">🎉 PostgreSQL 执行 0 报错，且结果与标准答案 100% 一致！本题已通关</div></div>'
+          ? '<div class="callout exam" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div class="callout-title" style="margin:0;">🎉 PostgreSQL 执行 0 报错，且结果与标准答案 100% 一致！本题已通关</div><button type="button" class="btn btn-primary btn-sm" id="btn-pg-pass-next">直达下一题 →</button></div></div>'
           : '<div class="pg-diag-card" style="margin-bottom:10px;">' +
               '<div class="pg-diag-title">⚠️ SQL 跑通了（0 报错），但结果与题目要求还有差异：</div>' +
               cmp.notes.map(function (n) { return '<div class="pg-diag-row">• ' + esc(n) + '</div>'; }).join('') +
@@ -1349,6 +1484,8 @@
         outBox.innerHTML = headHtml +
           (tbl1 || '<div class="muted">（DDL / DML 执行成功，无直接返回行）</div>') +
           tbl2 + refCompareHtml;
+        var pgPassNext = document.getElementById('btn-pg-pass-next');
+        if (pgPassNext) pgPassNext.addEventListener('click', stepPgNext);
       } catch (err) {
         var msg = err && err.message ? err.message : String(err);
         if (pgStatus === 'offline') {
