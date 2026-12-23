@@ -5923,3 +5923,217 @@ button:disabled {
   display: inline;
   line-height: 1.85;
 }
+
+/* ==========================================================================
+   v32.1 讲义颜色分级阅读系统（死背红 / 混眼熟琥珀 / 了解灰蓝 + 荧光笔重点高亮）
+   ========================================================================== */
+.lesson-sec-chip.sec-chip-must {
+  border-color: rgba(184, 51, 42, 0.35);
+  background: rgba(184, 51, 42, 0.08);
+  color: #a62b22;
+}
+.lesson-sec-chip.sec-chip-skim {
+  border-color: rgba(196, 118, 12, 0.35);
+  background: rgba(217, 119, 6, 0.09);
+  color: #9a5708;
+}
+.lesson-sec-chip.sec-chip-opt {
+  border-color: var(--color-rule-2);
+  color: var(--color-muted);
+}
+
+.lesson-article h3.sec-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  padding: 10px 13px;
+  margin: 22px 0 12px;
+  border-top: none;
+  border-radius: 12px;
+  border-left: 4px solid var(--color-accent);
+  background: var(--color-paper-2);
+  line-height: 1.4;
+}
+.lesson-article h3.sec-heading.tier-must {
+  border-left-color: #b8332a;
+  background: linear-gradient(90deg, rgba(184, 51, 42, 0.11), rgba(184, 51, 42, 0.02));
+}
+.lesson-article h3.sec-heading.tier-skim {
+  border-left-color: #c97a10;
+  background: linear-gradient(90deg, rgba(217, 119, 6, 0.11), rgba(217, 119, 6, 0.02));
+}
+.lesson-article h3.sec-heading.tier-opt {
+  border-left-color: #64748b;
+  background: linear-gradient(90deg, rgba(100, 116, 139, 0.10), rgba(100, 116, 139, 0.02));
+}
+.sec-heading-text {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.tier-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.tier-pill.tier-must {
+  background: rgba(184, 51, 42, 0.14);
+  color: #a62b22;
+}
+.tier-pill.tier-skim {
+  background: rgba(217, 119, 6, 0.15);
+  color: #9a5708;
+}
+.tier-pill.tier-opt {
+  background: rgba(100, 116, 139, 0.15);
+  color: #475569;
+}
+
+/* 讲义条目卡片化呼吸排版 + 双色视觉锚点（青蓝小标题 + 暖金/淡红荧光笔得分词） */
+.lesson-article ul.lesson-rich-list {
+  list-style: none;
+  padding-left: 0;
+  margin: 10px 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lesson-article ul.lesson-rich-list > li {
+  margin: 0;
+  padding: 10px 13px;
+  border-radius: 11px;
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule-2);
+  border-left: 3px solid rgba(15, 118, 153, 0.36);
+  line-height: 1.72;
+  font-size: 14.5px;
+  color: var(--color-ink-2);
+}
+.lesson-article ul.lesson-rich-list.tier-must > li {
+  border-left-color: rgba(184, 51, 42, 0.58);
+  background: rgba(184, 51, 42, 0.032);
+}
+.lesson-article ul.lesson-rich-list.tier-skim > li {
+  border-left-color: rgba(201, 122, 16, 0.55);
+  background: rgba(217, 119, 6, 0.032);
+}
+.lesson-article ul.lesson-rich-list.tier-opt > li {
+  border-left-color: rgba(100, 116, 139, 0.45);
+  opacity: 0.88;
+}
+
+/* 条目开头第一个加粗词 = 概念主锚点（深青蓝） */
+.lesson-article ul.lesson-rich-list > li > strong:first-child {
+  color: var(--color-accent);
+  background: transparent;
+  padding: 0;
+  font-weight: 700;
+}
+.lesson-article ul.lesson-rich-list.tier-must > li > strong:first-child {
+  color: #a62b22;
+}
+
+/* 正文其余加粗词 = 荧光笔划出的采分关键词 */
+.lesson-article ul.lesson-rich-list li strong {
+  color: var(--color-ink);
+  font-weight: 700;
+  background: rgba(245, 158, 11, 0.16);
+  padding: 0.5px 4px;
+  border-radius: 4px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.lesson-article ul.lesson-rich-list.tier-must li strong:not(:first-child) {
+  background: rgba(220, 68, 55, 0.12);
+  color: #8f1f18;
+}
+.lesson-article ul.lesson-rich-list.tier-opt li strong {
+  background: rgba(100, 116, 139, 0.12);
+}
+
+/* 嵌套子列表：缩进细竖线，清爽不拥挤 */
+.lesson-article ul.lesson-rich-list li > ul {
+  list-style: none;
+  margin: 7px 0 2px;
+  padding-left: 12px;
+  border-left: 2px solid var(--color-rule-2);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.lesson-article ul.lesson-rich-list li > ul > li {
+  margin: 0;
+  padding: 2px 0;
+  line-height: 1.66;
+}
+.lesson-article ul.lesson-rich-list li > ul > li > strong:first-child {
+  color: var(--color-accent);
+  background: transparent;
+  padding: 0;
+}
+
+/* 深色模式适配：柔和不刺眼，保持清晰层级 */
+[data-theme="dark"] .lesson-sec-chip.sec-chip-must {
+  background: rgba(248, 113, 113, 0.14);
+  border-color: rgba(248, 113, 113, 0.36);
+  color: #fca5a5;
+}
+[data-theme="dark"] .lesson-sec-chip.sec-chip-skim {
+  background: rgba(251, 191, 36, 0.13);
+  border-color: rgba(251, 191, 36, 0.34);
+  color: #fcd34d;
+}
+[data-theme="dark"] .lesson-article h3.sec-heading.tier-must {
+  border-left-color: #f87171;
+  background: linear-gradient(90deg, rgba(248, 113, 113, 0.16), rgba(248, 113, 113, 0.03));
+}
+[data-theme="dark"] .lesson-article h3.sec-heading.tier-skim {
+  border-left-color: #fbbf24;
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.15), rgba(251, 191, 36, 0.03));
+}
+[data-theme="dark"] .lesson-article h3.sec-heading.tier-opt {
+  border-left-color: #94a3b8;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.14), rgba(148, 163, 184, 0.03));
+}
+[data-theme="dark"] .tier-pill.tier-must {
+  background: rgba(248, 113, 113, 0.2);
+  color: #fecaca;
+}
+[data-theme="dark"] .tier-pill.tier-skim {
+  background: rgba(251, 191, 36, 0.2);
+  color: #fde68a;
+}
+[data-theme="dark"] .tier-pill.tier-opt {
+  background: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+[data-theme="dark"] .lesson-article ul.lesson-rich-list.tier-must > li {
+  border-left-color: rgba(248, 113, 113, 0.65);
+  background: rgba(248, 113, 113, 0.06);
+}
+[data-theme="dark"] .lesson-article ul.lesson-rich-list.tier-skim > li {
+  border-left-color: rgba(251, 191, 36, 0.6);
+  background: rgba(251, 191, 36, 0.05);
+}
+[data-theme="dark"] .lesson-article ul.lesson-rich-list.tier-must > li > strong:first-child {
+  color: #fca5a5;
+}
+[data-theme="dark"] .lesson-article ul.lesson-rich-list li strong {
+  color: #fef3c7;
+  background: rgba(251, 191, 36, 0.18);
+}
+[data-theme="dark"] .lesson-article ul.lesson-rich-list.tier-must li strong:not(:first-child) {
+  color: #fee2e2;
+  background: rgba(248, 113, 113, 0.20);
+}
+[data-theme="dark"] .lesson-article ul.lesson-rich-list.tier-opt li strong {
+  color: #e2e8f0;
+  background: rgba(148, 163, 184, 0.18);
+}

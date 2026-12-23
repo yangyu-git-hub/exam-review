@@ -1667,11 +1667,25 @@
       '<h2>' + esc(lesson.title) + '</h2>' +
       '<p class="muted">' + esc(lesson.summary) + '</p>';
 
+    // 解析小节标题的「｜🔥/👀/⏭️」分级徽章
+    function parseHeadingTier(raw) {
+      var str = String(raw || '');
+      var parts = str.split('｜');
+      var main = parts[0].trim();
+      var tag = parts.length > 1 ? parts.slice(1).join('｜').trim() : '';
+      var tier = '';
+      if (tag.indexOf('🔥') >= 0) tier = 'must';
+      else if (tag.indexOf('👀') >= 0) tier = 'skim';
+      else if (tag.indexOf('⏭️') >= 0) tier = 'opt';
+      return { main: main, tag: tag, tier: tier };
+    }
+
     // 提取本讲小节标题生成顶部极速锚点导航条（长文阅读秒跳重点）
     var headings = [];
     lesson.blocks.forEach(function (b, bIdx) {
       if (b.type === 'heading') {
-        headings.push({ id: 'lsec-' + bIdx, text: b.text });
+        var parsed = parseHeadingTier(b.text);
+        headings.push({ id: 'lsec-' + bIdx, text: parsed.main, tier: parsed.tier });
       }
     });
     var lessonEssays = (course.essays || []).filter(function (es) { return es.lessonId === lesson.id; });
@@ -1681,8 +1695,10 @@
       html += '<nav class="lesson-sec-nav" aria-label="本讲小节速跳">';
       headings.forEach(function (h) {
         var shortH = String(h.text).replace(/（[^）]*）|\([^)]*\)/g, '').trim();
-        if (shortH.length > 16) shortH = shortH.slice(0, 16) + '…';
-        html += '<button type="button" class="lesson-sec-chip" data-scroll-sec="' + h.id + '">' + esc(shortH) + '</button>';
+        if (shortH.length > 15) shortH = shortH.slice(0, 15) + '…';
+        var dot = h.tier === 'must' ? '🔥 ' : (h.tier === 'skim' ? '👀 ' : (h.tier === 'opt' ? '⏭️ ' : ''));
+        var tCls = h.tier ? (' sec-chip-' + h.tier) : '';
+        html += '<button type="button" class="lesson-sec-chip' + tCls + '" data-scroll-sec="' + h.id + '">' + dot + esc(shortH) + '</button>';
       });
       if (lessonDrills.length) {
         html += '<button type="button" class="lesson-sec-chip accent" data-scroll-sec="lesson-drill-box">⚡ 随堂巩固</button>';
@@ -1693,14 +1709,20 @@
       html += '</nav>';
     }
 
-    // 渲染各个内容区块
+    // 渲染各个内容区块（带分层颜色标识，避免长文阅读像“天书”）
+    var curTier = '';
     lesson.blocks.forEach(function (b, bIdx) {
       if (b.type === 'heading') {
-        html += '<h3 id="lsec-' + bIdx + '">' + esc(b.text) + '</h3>';
+        var ph = parseHeadingTier(b.text);
+        curTier = ph.tier;
+        var hCls = ph.tier ? (' class="sec-heading tier-' + ph.tier + '"') : '';
+        var pill = ph.tag ? (' <span class="tier-pill tier-' + (ph.tier || 'skim') + '">' + esc(ph.tag) + '</span>') : '';
+        html += '<h3 id="lsec-' + bIdx + '"' + hCls + '><span class="sec-heading-text">' + esc(ph.main) + '</span>' + pill + '</h3>';
       } else if (b.type === 'text') {
         html += '<p>' + renderRichText(b.text) + '</p>';
       } else if (b.type === 'list') {
-        html += '<ul>';
+        var ulCls = 'lesson-rich-list' + (curTier ? (' tier-' + curTier) : '');
+        html += '<ul class="' + ulCls + '">';
         b.items.forEach(function (it) {
           html += '<li>' + renderRichText(it) + '</li>';
         });
