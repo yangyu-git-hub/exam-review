@@ -250,6 +250,16 @@
 
     // 快捷动作
     items.push({
+      group: '快捷动作', icon: '🎙️', title: '打开沉浸式简答背题舱（挖空 / 骨架 / 全默写）', sub: '词卡点选、手打填空、首字唤醒、白纸全默写智能阅卷',
+      keywords: 'recite 背题 背简答 挖空 默写 骨架 背诵 必背',
+      run: function () { ES.navigate({ tab: 'recite', reciteMode: 'cloze' }); }
+    });
+    items.push({
+      group: '快捷动作', icon: '✍️', title: '开启简答「白纸全默写」考场级自测', sub: '只给题目全默写 + 本地双层采分词命中诊断 + 漏词补敲',
+      keywords: 'dictate 全默写 默写 白纸 简答 批改 阅卷',
+      run: function () { ES.navigate({ tab: 'recite', reciteMode: 'dictate' }); }
+    });
+    items.push({
       group: '快捷动作', icon: '🎯', title: '开启限时模拟考（当前科目）', sub: '真机倒计时 + 答题卡 + 分模块诊断',
       keywords: 'mock exam 模拟考 考试 限时 测验',
       run: function () { ES.navigate({ tab: 'practice', practiceSub: 'mock' }); }
@@ -310,10 +320,10 @@
 
       (c.essays || []).forEach(function (es, ei) {
         items.push({
-          group: isCur ? '本科目简答/模板' : c.shortName + ' · 简答',
-          icon: '📄', title: (ei + 1) + '. ' + es.title, sub: es.mnemonic ? ('口诀：' + es.mnemonic) : stripMarkup(es.answer).slice(0, 48),
-          keywords: c.shortName + ' 简答 简答题 必背 ' + es.title + ' ' + (es.mnemonic || '') + ' ' + stripMarkup(es.answer).slice(0, 120),
-          run: function () { ES.navigate({ courseId: c.id, tab: 'practice', practiceSub: 'essay', essayId: es.id }); }
+          group: isCur ? '本科目简答/背题舱' : c.shortName + ' · 简答',
+          icon: '🎙️', title: (ei + 1) + '. ' + es.title, sub: es.mnemonic ? ('口诀：' + es.mnemonic) : stripMarkup(es.answer).slice(0, 48),
+          keywords: c.shortName + ' 简答 简答题 必背 背题 默写 ' + es.title + ' ' + (es.mnemonic || '') + ' ' + stripMarkup(es.answer).slice(0, 120),
+          run: function () { ES.navigate({ courseId: c.id, tab: 'recite', reciteMode: 'cloze', essayId: es.id }); }
         });
       });
 
@@ -1931,18 +1941,21 @@
           '<div class="hm-grid" aria-label="近28天学习热力图">' + cells.join('') + '</div>' +
         '</div>' +
         '<div class="power-quick-row">' +
+          '<button type="button" class="power-chip" id="home-go-recite">🎙️ 简答背题舱</button>' +
+          '<button type="button" class="power-chip" id="home-go-dictate">✍️ 白纸全默写</button>' +
           '<button type="button" class="power-chip" id="home-go-mock">🎯 限时模拟考</button>' +
-          '<button type="button" class="power-chip" id="home-go-essay">📄 全部简答</button>' +
           '<button type="button" class="power-chip" id="home-go-fc">🧠 术语闪卡' + (dueFc > 0 ? ' <span class="power-chip-num">' + dueFc + '</span>' : '') + '</button>' +
           '<button type="button" class="power-chip" id="home-go-cmdk">⌘K 速搜</button>' +
         '</div>' +
         weakHtml +
       '</div>';
 
+    var goRecite = document.getElementById('home-go-recite');
+    if (goRecite) goRecite.onclick = function () { ES.navigate({ tab: 'recite', reciteMode: 'cloze' }); };
+    var goDictate = document.getElementById('home-go-dictate');
+    if (goDictate) goDictate.onclick = function () { ES.navigate({ tab: 'recite', reciteMode: 'dictate' }); };
     var goMock = document.getElementById('home-go-mock');
     if (goMock) goMock.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'mock' }); };
-    var goEssay = document.getElementById('home-go-essay');
-    if (goEssay) goEssay.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'essay' }); };
     var goFc = document.getElementById('home-go-fc');
     if (goFc) goFc.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'flashcards' }); };
     var goCmdk = document.getElementById('home-go-cmdk');
