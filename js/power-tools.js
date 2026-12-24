@@ -485,251 +485,6 @@
   }
 
   // =========================================================================
-  // 2. 全局极速命令面板（Cmd/Ctrl + K）
-  // =========================================================================
-  var cmdkCursor = 0;
-  var cmdkResults = [];
-
-  function buildCmdkIndex() {
-    var items = [];
-    var ctx = ES.getContext ? ES.getContext() : {};
-    var curCourseId = ctx.courseId || '';
-
-    // 快捷动作
-    items.push({
-      group: '快捷动作', icon: '🎙️', title: '打开沉浸式简答背题舱（挖空 / 骨架 / 全默写）', sub: '词卡点选、手打填空、首字唤醒、白纸全默写智能阅卷',
-      keywords: 'recite 背题 背简答 挖空 默写 骨架 背诵 必背',
-      run: function () { ES.navigate({ tab: 'recite', reciteMode: 'cloze' }); }
-    });
-    items.push({
-      group: '快捷动作', icon: '✍️', title: '开启简答「白纸全默写」考场级自测', sub: '只给题目全默写 + 本地双层采分词命中诊断 + 漏词补敲',
-      keywords: 'dictate 全默写 默写 白纸 简答 批改 阅卷',
-      run: function () { ES.navigate({ tab: 'recite', reciteMode: 'dictate' }); }
-    });
-    items.push({
-      group: '快捷动作', icon: '🎯', title: '开启限时模拟考 / 主观简答专项考', sub: '支持 100 分综合卷、纯简答大题卷 + 内置 AI 按得分点批改',
-      keywords: 'mock exam 模拟考 考试 限时 测验 简答卷 主观题 批改',
-      run: function () { ES.navigate({ tab: 'practice', practiceSub: 'mock' }); }
-    });
-    items.push({
-      group: '快捷动作', icon: '📋', title: '打开「我的考试」历史成绩单与重点复习板块', sub: '查看历次考试批改明细、累计薄弱点雷达与优先回炉章节',
-      keywords: 'my exams history 我的考试 历史考试 成绩单 薄弱点 批改记录 重点复习',
-      run: function () { ES.navigate({ tab: 'practice', practiceSub: 'exams' }); }
-    });
-    items.push({
-      group: '快捷动作', icon: '📄', title: '查看全部简答/必背清单（当前科目）', sub: '一镜到底全览 + 目录速跳 + 一键挖空',
-      keywords: 'essay short 简答 简答题 必背 清单 模板 挖空',
-      run: function () { ES.navigate({ tab: 'practice', practiceSub: 'essay' }); }
-    });
-    items.push({
-      group: '快捷动作', icon: '🧠', title: '打开术语闪卡复习（间隔重复）', sub: 'Space 翻面，1–4 评分，抗遗忘排期',
-      keywords: 'flashcard srs anki fsrs 闪卡 记忆 复习 术语',
-      run: function () { ES.navigate({ tab: 'practice', practiceSub: 'flashcards' }); }
-    });
-    items.push({
-      group: '快捷动作', icon: '✨', title: '展开 / 收起右侧 AI 助教', sub: '本机 API 直连或网页并排小窗',
-      keywords: 'ai tutor deepseek gemini 助教 问答',
-      run: function () { var b = document.getElementById('btn-ai-toggle'); if (b) b.click(); }
-    });
-    items.push({
-      group: '快捷动作', icon: '🌗', title: '切换日间 / 深池夜间模式', sub: '护眼深海蓝灰配色切换',
-      keywords: 'dark light theme 深色 浅色 夜间 主题',
-      run: function () { if (ES.toggleTheme) ES.toggleTheme(); }
-    });
-
-    // 全部 5 门科目（当前科目优先排前面）
-    var courses = (ES.courses || []).slice().sort(function (a, b) {
-      if (a.id === curCourseId) return -1;
-      if (b.id === curCourseId) return 1;
-      return 0;
-    });
-
-    courses.forEach(function (c) {
-      var isCur = c.id === curCourseId;
-      items.push({
-        group: '科目切换', icon: isCur ? '●' : '📘', title: c.name, sub: c.subtitle,
-        keywords: c.id + ' ' + c.name + ' ' + (c.shortName || '') + ' 科目 切换',
-        run: function () { ES.navigate({ courseId: c.id, tab: 'home' }); }
-      });
-
-      (c.lessons || []).forEach(function (l) {
-        items.push({
-          group: isCur ? '本科目精讲' : c.shortName + ' · 精讲',
-          icon: '📖', title: l.title, sub: l.summary || '',
-          keywords: c.shortName + ' ' + l.title + ' ' + (l.summary || ''),
-          run: function () { ES.navigate({ courseId: c.id, tab: 'lessons', lessonId: l.id }); }
-        });
-      });
-
-      (c.labs || []).forEach(function (lb) {
-        items.push({
-          group: isCur ? '本科目实操/计算' : c.shortName + ' · 实操',
-          icon: '🧪', title: lb.shortTitle || lb.title, sub: c.shortName + ' 互动训练营',
-          keywords: c.shortName + ' ' + (lb.shortTitle || '') + ' ' + lb.id + ' 实验 计算 实操',
-          run: function () { ES.navigate({ courseId: c.id, tab: 'labs', labId: lb.id }); }
-        });
-      });
-
-      (c.essays || []).forEach(function (es, ei) {
-        items.push({
-          group: isCur ? '本科目简答/背题舱' : c.shortName + ' · 简答',
-          icon: '🎙️', title: (ei + 1) + '. ' + es.title, sub: es.mnemonic ? ('口诀：' + es.mnemonic) : stripMarkup(es.answer).slice(0, 48),
-          keywords: c.shortName + ' 简答 简答题 必背 背题 默写 ' + es.title + ' ' + (es.mnemonic || '') + ' ' + stripMarkup(es.answer).slice(0, 120),
-          run: function () { ES.navigate({ courseId: c.id, tab: 'recite', reciteMode: 'cloze', essayId: es.id }); }
-        });
-      });
-
-      (c.glossary || []).forEach(function (g) {
-        items.push({
-          group: isCur ? '本科目术语' : c.shortName + ' · 术语',
-          icon: '🔖', title: g.term + (g.en ? ' · ' + g.en : ''), sub: stripMarkup(g.plain).slice(0, 56),
-          keywords: c.shortName + ' ' + g.term + ' ' + (g.en || '') + ' ' + (g.aliases || []).join(' ') + ' ' + stripMarkup(g.plain),
-          run: function () { ES.navigate({ courseId: c.id, openTerm: g.term }); }
-        });
-      });
-    });
-
-    return items;
-  }
-
-  function renderCmdkList(query) {
-    var listEl = document.getElementById('cmdk-list');
-    if (!listEl) return;
-    var q = (query || '').trim().toLowerCase();
-    var all = buildCmdkIndex();
-
-    if (!q) {
-      cmdkResults = all.filter(function (it) {
-        return it.group === '快捷动作' || it.group === '本科目精讲' || it.group === '本科目实操/计算';
-      }).slice(0, 14);
-    } else {
-      var tokens = q.split(/\s+/).filter(Boolean);
-      cmdkResults = all.filter(function (it) {
-        var hay = (it.title + ' ' + it.sub + ' ' + it.keywords).toLowerCase();
-        return tokens.every(function (tk) { return hay.indexOf(tk) >= 0; });
-      }).slice(0, 18);
-    }
-
-    if (cmdkCursor >= cmdkResults.length) cmdkCursor = 0;
-    if (cmdkCursor < 0) cmdkCursor = Math.max(0, cmdkResults.length - 1);
-
-    if (!cmdkResults.length) {
-      listEl.innerHTML = '<div class="cmdk-empty">没有找到匹配内容，试试换个关键词（如 LEFT JOIN、极限、模拟考、闪卡）</div>';
-      return;
-    }
-
-    var lastGroup = '';
-    var html = '';
-    cmdkResults.forEach(function (it, idx) {
-      if (it.group !== lastGroup) {
-        html += '<div class="cmdk-group">' + esc(it.group) + '</div>';
-        lastGroup = it.group;
-      }
-      html += '<button type="button" class="cmdk-item' + (idx === cmdkCursor ? ' active' : '') + '" data-cmdk-idx="' + idx + '">' +
-        '<span class="cmdk-icon">' + esc(it.icon) + '</span>' +
-        '<span class="cmdk-meta"><span class="cmdk-title">' + esc(it.title) + '</span>' +
-        (it.sub ? '<span class="cmdk-sub">' + esc(it.sub) + '</span>' : '') + '</span>' +
-        '<span class="cmdk-enter">↵</span>' +
-      '</button>';
-    });
-    listEl.innerHTML = html;
-
-    var act = listEl.querySelector('.cmdk-item.active');
-    if (act && typeof act.scrollIntoView === 'function') {
-      try { act.scrollIntoView({ block: 'nearest' }); } catch (e) {}
-    }
-  }
-
-  function openCmdk() {
-    var modal = document.getElementById('cmdk-modal');
-    if (!modal) return;
-    modal.classList.remove('hidden');
-    var inp = document.getElementById('cmdk-input');
-    cmdkCursor = 0;
-    if (inp) {
-      inp.value = '';
-      renderCmdkList('');
-      setTimeout(function () { inp.focus(); }, 16);
-    }
-  }
-
-  function closeCmdk() {
-    var modal = document.getElementById('cmdk-modal');
-    if (modal) modal.classList.add('hidden');
-  }
-
-  function initCmdk() {
-    if (document.getElementById('cmdk-modal')) return;
-    var modal = document.createElement('div');
-    modal.id = 'cmdk-modal';
-    modal.className = 'modal-backdrop cmdk-backdrop hidden';
-    modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    modal.innerHTML =
-      '<div class="cmdk-box">' +
-        '<div class="cmdk-input-row">' +
-          '<svg viewBox="0 0 24 24" class="cmdk-search-svg"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>' +
-          '<input type="text" id="cmdk-input" class="cmdk-input" aria-label="全局搜索" placeholder="全局极速搜索：5 科精讲、简答、术语、实操、模拟考…" autocomplete="off" />' +
-          '<kbd class="cmdk-kbd">Esc</kbd>' +
-        '</div>' +
-        '<div id="cmdk-list" class="cmdk-list"></div>' +
-        '<div class="cmdk-foot"><span>↑↓ 选择</span><span>↵ 直达</span><span>⌘K / Ctrl+K 随时呼出</span></div>' +
-      '</div>';
-    document.body.appendChild(modal);
-
-    modal.addEventListener('click', function (e) {
-      if (e.target === modal) { closeCmdk(); return; }
-      var row = e.target.closest('[data-cmdk-idx]');
-      if (row) {
-        var idx = parseInt(row.getAttribute('data-cmdk-idx'), 10);
-        var item = cmdkResults[idx];
-        closeCmdk();
-        if (item && typeof item.run === 'function') item.run();
-      }
-    });
-
-    var inp = document.getElementById('cmdk-input');
-    inp.addEventListener('input', function () {
-      cmdkCursor = 0;
-      renderCmdkList(inp.value);
-    });
-    inp.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        cmdkCursor = (cmdkCursor + 1) % Math.max(1, cmdkResults.length);
-        renderCmdkList(inp.value);
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        cmdkCursor = (cmdkCursor - 1 + Math.max(1, cmdkResults.length)) % Math.max(1, cmdkResults.length);
-        renderCmdkList(inp.value);
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        var item = cmdkResults[cmdkCursor];
-        closeCmdk();
-        if (item && typeof item.run === 'function') item.run();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        closeCmdk();
-      }
-    });
-
-    // 把顶栏搜索图标升级为呼出命令面板（桌面端 Cmd/Ctrl+K 也可呼出）
-    var qSearch = document.getElementById('btn-quick-search');
-    if (qSearch) {
-      qSearch.title = '全局极速搜索 (⌘K / Ctrl+K)';
-    }
-
-    document.addEventListener('keydown', function (e) {
-      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
-        e.preventDefault();
-        var m = document.getElementById('cmdk-modal');
-        if (m && !m.classList.contains('hidden')) closeCmdk();
-        else openCmdk();
-      }
-    });
-  }
-
-  // =========================================================================
   // 3. 考场真机限时模拟考（Mock Exam Simulator）
   // =========================================================================
   var mockState = null; // { courseId, questions, answers:{idx:opt}, textAnswers:{idx:text}, flags:{idx:bool}, cursor, totalSec, remainSec, hideTimer, submitted, reviewOnlyWrong, timerId }
@@ -1295,9 +1050,9 @@
 
     var sum = computeMockScoreSummary(mockState);
     if (!opts.stayOnCurrentView) {
-      if (ctx.tab !== 'practice' || (ctx.practiceSub !== 'mock' && ctx.practiceSub !== 'exams') || ctx.courseId !== course.id) {
-        ES.navigate({ courseId: course.id, tab: 'practice', practiceSub: 'mock' });
-      } else if (ctx.practiceSub === 'exams') {
+      if (ctx.courseId !== course.id || (ctx.tab !== 'practice' && !(ctx.tab === 'me' && ctx.meSub === 'exams')) || (ctx.tab === 'practice' && ctx.practiceSub !== 'mock')) {
+        ES.navigate({ courseId: course.id, tab: 'me', meSub: 'exams' });
+      } else if (ctx.tab === 'me' && ctx.meSub === 'exams') {
         refreshMyExamsStage(course);
       } else {
         refreshMockStage(course);
@@ -1978,9 +1733,9 @@
       };
     });
     var goMy1 = box.querySelector('#btn-mock-go-myexams');
-    if (goMy1) goMy1.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'exams' }); };
+    if (goMy1) goMy1.onclick = function () { ES.navigate({ tab: 'me', meSub: 'exams' }); };
     var goMy2 = box.querySelector('#btn-mock-top-myexams');
-    if (goMy2) goMy2.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'exams' }); };
+    if (goMy2) goMy2.onclick = function () { ES.navigate({ tab: 'me', meSub: 'exams' }); };
     box.querySelectorAll('[data-mock-opt]').forEach(function (b) {
       b.onclick = function () {
         if (!mockState || mockState.submitted) return;
@@ -2894,227 +2649,6 @@
   }
 
   // =========================================================================
-  // 4. FSRS 启发式间隔重复术语闪卡（简答题已独立为「全览背诵清单」，不再做翻卡）
-  // =========================================================================
-  var fcFilter = 'due'; // due | glossary | all-list
-  var fcFlipped = false;
-  var fcIndex = 0;
-
-  function buildFlashcardDeck(course) {
-    var st = ES.getState ? ES.getState() : {};
-    var srs = st.srs || {};
-    var now = Date.now();
-    var all = [];
-
-    (course.glossary || []).forEach(function (g) {
-      var key = course.id + ':g:' + g.term;
-      var rec = srs[key] || { interval: 0, ease: 2.5, reps: 0, dueAt: 0 };
-      all.push({
-        key: key,
-        kind: 'glossary',
-        badge: g.category || '核心术语',
-        front: g.term,
-        frontSub: g.en || '',
-        backMain: stripMarkup(g.plain),
-        backAnalogy: g.analogy ? stripMarkup(g.analogy) : '',
-        backExam: g.exam ? stripMarkup(g.exam) : '',
-        rec: rec,
-        isDue: !rec.dueAt || rec.dueAt <= now
-      });
-    });
-
-    return all;
-  }
-
-  function getFilteredDeck(course) {
-    var all = buildFlashcardDeck(course);
-    var list = fcFilter === 'due'
-      ? all.filter(function (c) { return c.isDue; })
-      : all.slice();
-    // 未学 / 到期优先
-    list.sort(function (a, b) {
-      if (a.isDue !== b.isDue) return a.isDue ? -1 : 1;
-      return (a.rec.dueAt || 0) - (b.rec.dueAt || 0);
-    });
-    return { all: all, list: list };
-  }
-
-  function gradeFlashcard(course, card, rating) {
-    // rating: 1=忘了, 2=模糊, 3=记住, 4=秒杀
-    var st = ES.getState ? ES.getState() : null;
-    if (!st) return;
-    if (!st.srs) st.srs = {};
-    var rec = st.srs[card.key] || { interval: 0, ease: 2.5, reps: 0, dueAt: 0 };
-    var now = Date.now();
-    var DAY = 86400000;
-
-    if (rating === 1) {
-      rec.reps = 0;
-      rec.interval = 0;
-      rec.ease = Math.max(1.3, (rec.ease || 2.5) - 0.2);
-      rec.dueAt = now + 10 * 60 * 1000; // 10 分钟后再见
-    } else if (rating === 2) {
-      rec.reps = Math.max(1, rec.reps);
-      rec.interval = Math.max(1, Math.round((rec.interval || 1) * 1.2));
-      rec.ease = Math.max(1.4, (rec.ease || 2.5) - 0.1);
-      rec.dueAt = now + rec.interval * DAY;
-    } else if (rating === 3) {
-      rec.reps = (rec.reps || 0) + 1;
-      if (rec.reps === 1) rec.interval = 1;
-      else if (rec.reps === 2) rec.interval = 3;
-      else rec.interval = Math.round(rec.interval * (rec.ease || 2.5));
-      rec.dueAt = now + rec.interval * DAY;
-    } else {
-      rec.reps = (rec.reps || 0) + 1;
-      rec.ease = Math.min(3.0, (rec.ease || 2.5) + 0.15);
-      rec.interval = rec.reps === 1 ? 4 : Math.round(Math.max(2, rec.interval) * rec.ease * 1.3);
-      rec.dueAt = now + rec.interval * DAY;
-    }
-
-    st.srs[card.key] = rec;
-    if (ES.saveState) ES.saveState();
-    if (ES.logActivity) ES.logActivity(1);
-
-    fcFlipped = false;
-    if (fcFilter !== 'due') fcIndex += 1;
-    refreshFlashcardStage(course);
-  }
-
-  function refreshFlashcardStage(course) {
-    var box = document.getElementById('flashcard-stage');
-    if (box) {
-      box.innerHTML = buildFlashcardsInner(course);
-      bindFlashcardEvents(box, course);
-    } else if (ES.rerender) {
-      ES.rerender();
-    }
-  }
-
-  function buildFlashcardsInner(course) {
-    var data = getFilteredDeck(course);
-    var dueTotal = data.all.filter(function (c) { return c.isDue; }).length;
-    var masteredTotal = data.all.filter(function (c) { return (c.rec.reps || 0) >= 2 && !c.isDue; }).length;
-    var essayCnt = (course.essays || []).length;
-
-    var head = '<div class="pill-tabs" style="margin-top:-4px;">' +
-      '<button type="button" class="pill-tab ' + (fcFilter === 'due' ? 'active' : '') + '" data-fc-filter="due">待复习术语 (' + dueTotal + ')</button>' +
-      '<button type="button" class="pill-tab ' + (fcFilter === 'glossary' ? 'active' : '') + '" data-fc-filter="glossary">全部术语卡 (' + data.all.length + ')</button>' +
-      '<button type="button" class="pill-tab ' + (fcFilter === 'all-list' ? 'active' : '') + '" data-fc-filter="all-list">📋 术语速览表</button>' +
-      (essayCnt ? '<button type="button" class="pill-tab" data-fc-go-essay="1">📄 全部简答清单 (' + essayCnt + ') →</button>' : '') +
-    '</div>';
-
-    if (fcFilter === 'all-list') {
-      var fmt = function (s) {
-        var e = esc(s);
-        if (course.id === 'math-2026' && ES.formatMath) return ES.formatMath(e);
-        if (course.id === 'net-2026' && ES.formatNetPowers) return ES.formatNetPowers(e);
-        return e;
-      };
-      return head + '<div class="essay-sheet">' +
-        data.all.map(function (c, i) {
-          var isMast = (c.rec.reps || 0) >= 2 && !c.isDue;
-          return '<div class="fc-list-row' + (isMast ? ' is-mastered' : '') + '">' +
-            '<div class="fc-list-head">' +
-              '<strong>' + (i + 1) + '. ' + esc(c.front) + (c.frontSub ? ' <span class="muted" style="font-weight:400;font-size:12.5px;">' + esc(c.frontSub) + '</span>' : '') + '</strong>' +
-              '<span class="badge ' + (isMast ? 'badge-ok' : '') + '">' + (isMast ? '已稳固' : esc(c.badge)) + '</span>' +
-            '</div>' +
-            '<div class="fc-list-body">' + fmt(c.backMain) + '</div>' +
-          '</div>';
-        }).join('') +
-      '</div>';
-    }
-
-    if (!data.list.length) {
-      return head + '<div class="card card-done" style="text-align:center;padding:30px 18px;">' +
-        '<div style="font-size:34px;margin-bottom:6px;">🎉</div>' +
-        '<h3 style="margin:0 0 6px;">今日到期术语闪卡已全部清空！</h3>' +
-        '<p class="muted" style="margin:0 0 14px;">已稳固掌握 ' + masteredTotal + ' / ' + data.all.length + ' 个核心术语，按遗忘曲线到点自动浮现复习。</p>' +
-        '<div class="btn-row" style="justify-content:center;">' +
-          '<button type="button" class="btn btn-primary btn-sm" data-fc-filter="glossary">继续刷全部术语卡</button>' +
-          (essayCnt ? '<button type="button" class="btn btn-outline btn-sm" data-fc-go-essay="1">去背全部简答清单 →</button>' : '') +
-        '</div>' +
-      '</div>';
-    }
-
-    if (fcIndex >= data.list.length) fcIndex = 0;
-    if (fcIndex < 0) fcIndex = data.list.length - 1;
-    var card = data.list[fcIndex];
-    var fmtCard = function (s) {
-      var e = esc(s);
-      if (course.id === 'math-2026' && ES.formatMath) return ES.formatMath(e);
-      if (course.id === 'net-2026' && ES.formatNetPowers) return ES.formatNetPowers(e);
-      return e;
-    };
-
-    return head +
-      '<div class="card fc-card ' + (fcFlipped ? 'flipped' : '') + '" id="fc-main-card">' +
-        '<div class="fc-top">' +
-          '<span class="badge">' + esc(card.badge) + '</span>' +
-          '<span class="muted mono" style="font-size:12.5px;">' + (fcIndex + 1) + ' / ' + data.list.length + ' · 已稳固 ' + masteredTotal + '</span>' +
-        '</div>' +
-        '<div class="fc-front">' +
-          '<div class="fc-term">' + esc(card.front) + '</div>' +
-          (card.frontSub ? '<div class="fc-sub">' + esc(card.frontSub) + '</div>' : '') +
-        '</div>' +
-        (fcFlipped ? (
-          '<div class="fc-back">' +
-            '<div class="fc-answer">' + fmtCard(card.backMain) + '</div>' +
-            (card.backAnalogy ? '<div class="fc-extra analogy">' + fmtCard(card.backAnalogy) + '</div>' : '') +
-            (card.backExam ? '<div class="fc-extra exam">' + fmtCard(card.backExam) + '</div>' : '') +
-          '</div>' +
-          '<div class="fc-grade-row">' +
-            '<button type="button" class="fc-grade-btn g1" data-fc-grade="1"><strong>1 · 忘了</strong><span>10分钟</span></button>' +
-            '<button type="button" class="fc-grade-btn g2" data-fc-grade="2"><strong>2 · 模糊</strong><span>1天后</span></button>' +
-            '<button type="button" class="fc-grade-btn g3" data-fc-grade="3"><strong>3 · 记住</strong><span>' + (card.rec.reps ? Math.max(3, Math.round((card.rec.interval || 1) * (card.rec.ease || 2.5))) : 1) + '天后</span></button>' +
-            '<button type="button" class="fc-grade-btn g4" data-fc-grade="4"><strong>4 · 秒杀</strong><span>' + (card.rec.reps ? Math.max(5, Math.round((card.rec.interval || 2) * (card.rec.ease || 2.5) * 1.3)) : 4) + '天后</span></button>' +
-          '</div>'
-        ) : (
-          '<div class="fc-flip-wrap">' +
-            '<button type="button" class="btn btn-primary" id="btn-fc-flip">翻转查看解析 (Space)</button>' +
-          '</div>'
-        )) +
-      '</div>';
-  }
-
-  function bindFlashcardEvents(box, course) {
-    box.querySelectorAll('[data-fc-filter]').forEach(function (b) {
-      b.onclick = function () {
-        fcFilter = b.getAttribute('data-fc-filter');
-        fcIndex = 0;
-        fcFlipped = false;
-        refreshFlashcardStage(course);
-      };
-    });
-    box.querySelectorAll('[data-fc-go-essay]').forEach(function (b) {
-      b.onclick = function () {
-        ES.navigate({ tab: 'recite', reciteMode: 'cloze' });
-      };
-    });
-    var flip = box.querySelector('#btn-fc-flip');
-    if (flip) flip.onclick = function () {
-      fcFlipped = true;
-      refreshFlashcardStage(course);
-    };
-    box.querySelectorAll('[data-fc-grade]').forEach(function (b) {
-      b.onclick = function () {
-        var data = getFilteredDeck(course);
-        var card = data.list[fcIndex];
-        if (!card) return;
-        gradeFlashcard(course, card, parseInt(b.getAttribute('data-fc-grade'), 10));
-      };
-    });
-  }
-
-  function renderFlashcards(course) {
-    return '<div id="flashcard-stage">' + buildFlashcardsInner(course) + '</div>';
-  }
-
-  function getDueFlashcardCount(course) {
-    if (!course) return 0;
-    return buildFlashcardDeck(course).filter(function (c) { return c.isDue; }).length;
-  }
-
-  // =========================================================================
   // 5. 首页 28 天学习热力图 + 连胜打卡 + 薄弱模块雷达 + JSON 备份恢复
   // =========================================================================
   function calcStreak(dailyLog) {
@@ -3131,14 +2665,14 @@
     return streak;
   }
 
-  function renderHomeWidgets(course) {
-    var host = document.getElementById('home-power-dashboard');
+  function renderHomeWidgets(course, hostId) {
+    var host = document.getElementById(hostId || 'home-power-dashboard');
     if (!host || !course) return;
+    var isMeHost = hostId === 'me-power-dashboard';
     var st = ES.getState ? ES.getState() : {};
     var log = st.dailyLog || {};
     var streak = calcStreak(log);
     var todayCnt = log[todayKey(0)] || 0;
-    var dueFc = getDueFlashcardCount(course);
 
     // 28 天热力图
     var cells = [];
@@ -3198,14 +2732,12 @@
           '</div>' +
           '<div class="hm-grid" aria-label="近28天学习热力图">' + cells.join('') + '</div>' +
         '</div>' +
-        '<div class="power-quick-row">' +
+        (isMeHost ? '' : ('<div class="power-quick-row">' +
           '<button type="button" class="power-chip" id="home-go-recite">🎙️ 简答背题舱</button>' +
           '<button type="button" class="power-chip" id="home-go-dictate">✍️ 白纸全默写</button>' +
           '<button type="button" class="power-chip" id="home-go-mock">🎯 限时模拟考</button>' +
           '<button type="button" class="power-chip" id="home-go-myexams">📋 我的考试' + (examHistCnt > 0 ? ' <span class="power-chip-num">' + examHistCnt + '</span>' : '') + '</button>' +
-          '<button type="button" class="power-chip" id="home-go-fc">🧠 术语闪卡' + (dueFc > 0 ? ' <span class="power-chip-num">' + dueFc + '</span>' : '') + '</button>' +
-          '<button type="button" class="power-chip" id="home-go-cmdk">⌘K 速搜</button>' +
-        '</div>' +
+        '</div>')) +
         weakHtml +
       '</div>';
 
@@ -3216,11 +2748,7 @@
     var goMock = document.getElementById('home-go-mock');
     if (goMock) goMock.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'mock' }); };
     var goMyExams = document.getElementById('home-go-myexams');
-    if (goMyExams) goMyExams.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'exams' }); };
-    var goFc = document.getElementById('home-go-fc');
-    if (goFc) goFc.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'flashcards' }); };
-    var goCmdk = document.getElementById('home-go-cmdk');
-    if (goCmdk) goCmdk.onclick = openCmdk;
+    if (goMyExams) goMyExams.onclick = function () { ES.navigate({ tab: 'me', meSub: 'exams' }); };
     host.querySelectorAll('[data-home-weak]').forEach(function (el) {
       el.onclick = function () {
         ES.navigate({ tab: 'practice', practiceSub: 'quiz', quizFilter: el.getAttribute('data-home-weak') });
@@ -3229,12 +2757,12 @@
   }
 
   // =========================================================================
-  // 6. 模拟考 & 闪卡专属键盘快捷键
+  // 6. 模拟考专属键盘快捷键
   // =========================================================================
   function bindPowerKeyboard() {
     document.addEventListener('keydown', function (e) {
       if (e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (document.querySelector('#cmdk-modal:not(.hidden), #term-modal:not(.hidden), #course-modal:not(.hidden), #svg-modal:not(.hidden)')) return;
+      if (document.querySelector('#term-modal:not(.hidden), #course-modal:not(.hidden), #svg-modal:not(.hidden)')) return;
       var el = e.target;
       if (el && el.closest && el.closest('#ai-drawer')) return;
       var tag = (el && el.tagName ? el.tagName : '').toUpperCase();
@@ -3282,50 +2810,29 @@
         }
       }
 
-      // 闪卡快捷键：Space/Enter 翻面，1-4 评分
-      if (ctx.tab === 'practice' && ctx.practiceSub === 'flashcards') {
-        if (!fcFlipped && (e.key === ' ' || e.key === 'Enter')) {
-          var flipBtn = document.getElementById('btn-fc-flip');
-          if (flipBtn) {
-            e.preventDefault();
-            flipBtn.click();
-          }
-          return;
-        }
-        if (fcFlipped && ['1', '2', '3', '4'].indexOf(e.key) >= 0) {
-          var gBtn = document.querySelector('#flashcard-stage [data-fc-grade="' + e.key + '"]');
-          if (gBtn) {
-            e.preventDefault();
-            gBtn.click();
-          }
-        }
-      }
     });
   }
 
   function onAfterRender(course) {
     if (!course) return;
     if (document.getElementById('home-power-dashboard')) {
-      renderHomeWidgets(course);
+      renderHomeWidgets(course, 'home-power-dashboard');
+    }
+    if (document.getElementById('me-power-dashboard')) {
+      renderHomeWidgets(course, 'me-power-dashboard');
     }
     var mBox = document.getElementById('mock-exam-stage');
     if (mBox) bindMockEvents(mBox, course);
     var meBox = document.getElementById('my-exams-stage');
     if (meBox) bindMyExamsEvents(meBox, course);
-    var fBox = document.getElementById('flashcard-stage');
-    if (fBox) bindFlashcardEvents(fBox, course);
   }
 
   ES.power = {
-    openCmdk: openCmdk,
-    closeCmdk: closeCmdk,
     renderMockExam: renderMockExam,
     renderMyExams: renderMyExams,
     getCourseExamCount: getCourseExamCount,
     gradeSingleSubjective: gradeSingleSubjective,
     renderRubricBreakdownHtml: renderRubricBreakdownHtml,
-    renderFlashcards: renderFlashcards,
-    getDueFlashcardCount: getDueFlashcardCount,
     parseAiGrade: parseAiGrade,
     importAiGrade: importAiGrade,
     onAfterRender: onAfterRender
@@ -3339,7 +2846,6 @@
   });
 
   window.addEventListener('DOMContentLoaded', function () {
-    initCmdk();
     bindPowerKeyboard();
   });
 })();

@@ -1266,7 +1266,7 @@
       var goMeBtn = container.querySelector('#btn-ca-go-myexams');
       if (goMeBtn) goMeBtn.onclick = function () {
         if (window.ExamSprint && window.ExamSprint.navigate) {
-          window.ExamSprint.navigate({ tab: 'practice', practiceSub: 'exams' });
+          window.ExamSprint.navigate({ tab: 'me', meSub: 'exams' });
         }
       };
       var aiBtn = container.querySelector('#btn-ca-ai-grade');

@@ -392,7 +392,7 @@
     scoreBreakdown: [
       { title: '🧮 计算与应用', score: '42 分', badgeClass: 'badge-danger', desc: '时延 + IPv4子网 + RIP填表 + TCP窗口/慢开始（最稳提分大头！）', tab: 'labs' },
       { title: '📝 选择与填空', score: '40 分', badgeClass: 'badge-warn', desc: '概念、复用、滑动窗口、IPv6、ARP/DNS/DHCP、华为命令', tab: 'practice' },
-      { title: '🗣️ 六类简答题', score: '18 分', badgeClass: 'badge-ok', desc: '固定 6 大类考点，自带挖空背诵与得分点口诀', tab: 'practice' },
+      { title: '🗣️ 六类简答题', score: '18 分', badgeClass: 'badge-ok', desc: '固定 6 大类考点，自带挖空背诵与得分点口诀', tab: 'recite' },
       { title: '📖 零基础精讲', score: '7 讲图解', badgeClass: '', desc: '每讲配高清 SVG 图 + 蓝词点击弹出大白话解释', tab: 'lessons' }
     ],
 
@@ -400,7 +400,7 @@
       { day: 'Day 1', tag: '搭骨架', title: '看懂第 1–3 讲 + 拿下时延计算', desc: '掌握五层模型、四类时延、介质复用、CSMA/CD、GBN/SR 滑动窗口，并把「发送/传播时延」练熟。', tab: 'lessons', target: 'l1', lessons: ['l1', 'l2', 'l3'] },
       { day: 'Day 2', tag: '攻大头', title: '死磕第 4 讲 + 练爆 IPv4 子网 & RIP 填表', desc: 'IPv4 块长法（含课本 4-31、4-32）+ RIP 路由更新（含课本 4-37、4-38），直接锁定约 25 分大题！', tab: 'labs', target: 'subnet', lessons: ['l4'] },
       { day: 'Day 3', tag: '通协议', title: '看懂第 5–7 讲 + 拿下 TCP 计算题', desc: 'ARP/ICMP/DNS/DHCP/FTP、TCP 确认号与慢开始曲线、AES/数字签名/HTTPS、华为 4 条基础命令。', tab: 'labs', target: 'tcp', lessons: ['l5', 'l6', 'l7'] },
-      { day: 'Day 4', tag: '锁高分', title: '狂刷 104 道高频与参考题 + 挖空背熟 6 大简答', desc: '清空错题本 + 官方 40 题参考题全刷通 + 6 大简答挖空自测全绿，自信上考场！', tab: 'practice', target: 'essay', checkType: 'mastery' }
+      { day: 'Day 4', tag: '锁高分', title: '狂刷 104 道高频与参考题 + 挖空背熟 6 大简答', desc: '清空错题本 + 官方 40 题参考题全刷通 + 6 大简答挖空自测全绿，自信上考场！', tab: 'recite', target: 'cloze', checkType: 'mastery' }
     ],
 
     labs: [

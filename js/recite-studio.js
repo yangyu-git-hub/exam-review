@@ -807,7 +807,7 @@
         ? '<span class="recite-slot-ans">正解：' + formatInlineKeyword(course, kw) + '</span>'
         : '';
       return '<span class="recite-input-wrap">' +
-        '<input type="text" class="' + tCls + '" data-recite-input="' + i + '" data-no-enter-jump="1" value="' + esc(val) + '"' +
+        '<input type="text" class="' + tCls + '" data-recite-input="' + i + '" data-no-enter-jump="1" enterkeyhint="' + (i < sess.blankCount - 1 ? 'next' : 'done') + '" value="' + esc(val) + '"' +
         (sess.checked ? ' readonly' : '') +
         ' placeholder="' + esc(hintAttr) + '" style="width:' + (widthCh * 1.05 + 1.6).toFixed(1) + 'em;" autocomplete="off" />' +
         afterAns +
@@ -821,8 +821,17 @@
       if (!sess.checked) {
         var usedSet = {};
         sess.chipSlots.forEach(function (ci) { if (ci !== null && ci !== undefined) usedSet[ci] = true; });
+        var remainCnt = sess.chipSlots.filter(function (ci) { return ci === null || ci === undefined; }).length;
+        var activeNum = Math.min(sess.blankCount, Math.max(1, (sess.activeSlot || 0) + 1));
         html += '<div class="recite-chip-tray">' +
-          '<div class="recite-tray-head muted">点击词卡填入高亮空位（含少量易混干扰词；点已填空位可撤回，桌面可按 1–9 键）：</div>' +
+          '<div class="recite-tray-bar">' +
+            '<div class="recite-tray-head muted">' +
+              (remainCnt > 0
+                ? '当前待填：<strong>空 ' + activeNum + '</strong>（剩 ' + remainCnt + ' 空，选完自动跳下一空；点已填空可撤回）'
+                : '全部空位已填满，可直接核对或点击上方空位微调') +
+            '</div>' +
+            (remainCnt > 0 ? '<button type="button" class="mini-btn" id="btn-recite-goto-slot">↑ 回到空 ' + activeNum + '</button>' : '') +
+          '</div>' +
           '<div class="recite-chips-wrap">' +
             sess.chips.map(function (ch, cIdx) {
               var used = !!usedSet[cIdx];
@@ -1169,13 +1178,18 @@
     return (ES.courses || []).find(function (c) { return c.id === ctx.courseId; }) || (ES.courses && ES.courses[0]) || null;
   }
 
-  function refreshStudioDom(preserveFocusSelector) {
+  function refreshStudioDom(preserveFocusSelector, opts) {
+    opts = opts || {};
     var root = document.getElementById('recite-studio-root');
     var course = getCurrentCourse();
     if (!root || !course) {
       if (ES.rerender) ES.rerender();
       return;
     }
+    var prevScrollY = window.scrollY || window.pageYOffset || 0;
+    var oldStrip = root.querySelector('.recite-q-strip');
+    var prevStripLeft = oldStrip ? oldStrip.scrollLeft : 0;
+
     var outer = root.parentElement;
     outer.innerHTML = renderStudioView(course);
     bindStudioEvents(outer, course);
@@ -1184,20 +1198,48 @@
     syncDictateTimer(course, activeEs);
     if (ES.ai && typeof ES.ai.syncContext === 'function') ES.ai.syncContext();
 
-    // 滚动激活题号胶囊到可视范围
-    var actPill = outer.querySelector('.recite-q-pill.active');
-    if (actPill && typeof actPill.scrollIntoView === 'function') {
-      try { actPill.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {}
+    // 仅横向维护题号条位置，绝不调用 scrollIntoView 导致页面纵向跳回顶部
+    var newStrip = outer.querySelector('.recite-q-strip');
+    var actPill = newStrip ? newStrip.querySelector('.recite-q-pill.active') : null;
+    if (newStrip) {
+      if (opts.centerPill && actPill) {
+        var targetLeft = actPill.offsetLeft - (newStrip.clientWidth - actPill.clientWidth) / 2;
+        newStrip.scrollLeft = Math.max(0, targetLeft);
+      } else {
+        newStrip.scrollLeft = prevStripLeft;
+      }
     }
 
     if (preserveFocusSelector) {
       var target = outer.querySelector(preserveFocusSelector);
       if (target) {
-        target.focus();
+        try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
         if (typeof target.setSelectionRange === 'function') {
           var len = (target.value || '').length;
           try { target.setSelectionRange(len, len); } catch (e) {}
         }
+      }
+    }
+
+    var curScrollY = window.scrollY || window.pageYOffset || 0;
+    if (Math.abs(curScrollY - prevScrollY) > 1) {
+      window.scrollTo(0, prevScrollY);
+    }
+
+    if (opts.pulseChipIdx !== undefined && opts.pulseChipIdx !== null) {
+      var retChip = outer.querySelector('[data-recite-chip="' + opts.pulseChipIdx + '"]');
+      if (retChip) {
+        retChip.classList.add('chip-returned');
+        setTimeout(function () { retChip.classList.remove('chip-returned'); }, 650);
+      }
+    }
+
+    if (opts.revealSelector && ES.scrollIntoComfortZone) {
+      var revEl = outer.querySelector(opts.revealSelector);
+      if (revEl) {
+        requestAnimationFrame(function () {
+          ES.scrollIntoComfortZone(revEl, { ratio: 0.28 });
+        });
       }
     }
   }
@@ -1210,7 +1252,7 @@
     if (idx < 0) idx = 0;
     var nextIdx = (idx + delta + filtered.length) % filtered.length;
     curEssayId = filtered[nextIdx].id;
-    refreshStudioDom();
+    refreshStudioDom(null, { centerPill: true });
   }
 
   function gradeClozeNow(course, es) {
@@ -1301,7 +1343,7 @@
         if (picked) {
           curEssayId = picked.id;
           toast('🎲 已抽选高优先级题目：' + picked.title.slice(0, 18) + '…');
-          refreshStudioDom();
+          refreshStudioDom(null, { centerPill: true });
         }
         return;
       }
@@ -1311,7 +1353,7 @@
       if (pickBtn) {
         stopTts();
         curEssayId = pickBtn.getAttribute('data-recite-pick');
-        refreshStudioDom();
+        refreshStudioDom(null, { centerPill: true });
         return;
       }
 
@@ -1452,16 +1494,24 @@
         refreshStudioDom();
         return;
       }
+      if (t.closest('#btn-recite-goto-slot')) {
+        var csG = getClozeSession(course, activeEs);
+        var gSlot = root.querySelector('[data-recite-slot="' + (csG.activeSlot || 0) + '"]');
+        if (gSlot && ES.scrollIntoComfortZone) ES.scrollIntoComfortZone(gSlot, { force: true, ratio: 0.26 });
+        return;
+      }
       var slotBtn = t.closest('[data-recite-slot]');
       if (slotBtn) {
         var sIdx = parseInt(slotBtn.getAttribute('data-recite-slot'), 10);
         var csS = getClozeSession(course, activeEs);
         if (csS.checked) return;
+        var prevChipIdx = null;
         if (csS.chipSlots[sIdx] !== null && csS.chipSlots[sIdx] !== undefined) {
+          prevChipIdx = csS.chipSlots[sIdx];
           csS.chipSlots[sIdx] = null;
         }
         csS.activeSlot = sIdx;
-        refreshStudioDom();
+        refreshStudioDom(null, { pulseChipIdx: prevChipIdx });
         return;
       }
       var chipBtn = t.closest('[data-recite-chip]');
@@ -1475,9 +1525,15 @@
           if (target < 0) target = 0;
         }
         csC.chipSlots[target] = cIdx;
-        var nextEmpty = csC.chipSlots.indexOf(null);
+        var nextEmpty = -1;
+        for (var ne = target + 1; ne < csC.blankCount; ne++) {
+          if (csC.chipSlots[ne] === null || csC.chipSlots[ne] === undefined) { nextEmpty = ne; break; }
+        }
+        if (nextEmpty < 0) nextEmpty = csC.chipSlots.indexOf(null);
         csC.activeSlot = nextEmpty >= 0 ? nextEmpty : target;
-        refreshStudioDom();
+        refreshStudioDom(null, {
+          revealSelector: nextEmpty >= 0 ? '[data-recite-slot="' + nextEmpty + '"]' : '#btn-recite-cloze-check'
+        });
         return;
       }
       if (t.closest('#btn-recite-cloze-check')) {
@@ -1589,7 +1645,7 @@
         return;
       }
       if (t.closest('#btn-dictate-go-myexams')) {
-        if (ES.navigate) ES.navigate({ tab: 'practice', practiceSub: 'exams' });
+        if (ES.navigate) ES.navigate({ tab: 'me', meSub: 'exams' });
         return;
       }
       if (t.closest('#btn-dictate-ai-grade') || t.closest('#btn-dictate-ai-grade-top')) {
@@ -1734,7 +1790,7 @@
   function bindGlobalReciteKeyboard() {
     document.addEventListener('keydown', function (e) {
       if (e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (document.querySelector('#cmdk-modal:not(.hidden), #term-modal:not(.hidden), #course-modal:not(.hidden), #svg-modal:not(.hidden)')) return;
+      if (document.querySelector('#term-modal:not(.hidden), #course-modal:not(.hidden), #svg-modal:not(.hidden)')) return;
       var el = e.target;
       if (el && el.closest && el.closest('#ai-drawer')) return;
       var tag = (el && el.tagName ? el.tagName : '').toUpperCase();

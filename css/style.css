@@ -3195,133 +3195,6 @@ sup.pow-sup {
   color: var(--color-muted);
 }
 
-/* Cmd/Ctrl + K 全局命令面板 */
-.cmdk-backdrop {
-  align-items: flex-start !important;
-  padding-top: min(12vh, 96px);
-}
-.cmdk-box {
-  width: min(580px, calc(100vw - 24px));
-  border-radius: 18px;
-  border: 1px solid var(--color-rule);
-  background: var(--color-light);
-  box-shadow: 0 24px 60px -16px rgba(18, 33, 48, 0.34);
-  overflow: hidden;
-  animation: refractRise 160ms var(--ease);
-}
-.cmdk-input-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 16px;
-  border-bottom: 1px solid var(--color-rule-2);
-}
-.cmdk-search-svg {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  fill: none;
-  stroke: var(--color-muted);
-  stroke-width: 2;
-}
-.cmdk-input-row:focus-within {
-  box-shadow: inset 0 -2px 0 var(--color-focus);
-}
-.cmdk-input {
-  flex: 1;
-  border: none;
-  background: transparent;
-  color: var(--color-ink);
-  font-family: inherit;
-  font-size: 15px;
-  outline: none;
-}
-.cmdk-kbd {
-  padding: 2px 7px;
-  border-radius: 6px;
-  border: 1px solid var(--color-rule);
-  background: var(--color-paper);
-  color: var(--color-muted);
-  font-size: 11px;
-  font-family: inherit;
-}
-.cmdk-list {
-  max-height: min(56vh, 420px);
-  overflow-y: auto;
-  padding: 6px 8px;
-}
-.cmdk-group {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--color-muted);
-  padding: 8px 10px 4px;
-  letter-spacing: 0.03em;
-}
-.cmdk-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
-  border-radius: 10px;
-  border: none;
-  background: transparent;
-  color: var(--color-ink);
-  text-align: left;
-  font-family: inherit;
-  cursor: pointer;
-}
-.cmdk-item.active, .cmdk-item:hover {
-  background: var(--color-accent-soft);
-}
-.cmdk-icon {
-  width: 22px;
-  text-align: center;
-  font-size: 15px;
-  flex-shrink: 0;
-}
-.cmdk-meta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.cmdk-title {
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.cmdk-sub {
-  font-size: 12px;
-  color: var(--color-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.cmdk-enter {
-  font-size: 12px;
-  color: var(--color-muted);
-  opacity: 0;
-}
-.cmdk-item.active .cmdk-enter { opacity: 1; color: var(--color-accent); }
-.cmdk-empty {
-  padding: 28px 16px;
-  text-align: center;
-  color: var(--color-muted);
-  font-size: 13.5px;
-}
-.cmdk-foot {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 16px;
-  border-top: 1px solid var(--color-rule-2);
-  background: var(--color-paper);
-  font-size: 11.5px;
-  color: var(--color-muted);
-}
-
 /* 首页学习热力图 + 连胜 + 薄弱模块雷达 */
 .power-card { padding: 14px 16px; }
 .power-top {
@@ -3569,91 +3442,6 @@ sup.pow-sup {
 .mock-radar-fill.mid { background: #d97706; }
 .mock-radar-fill.low { background: var(--color-danger); }
 
-/* FSRS 间隔重复记忆闪卡 */
-.fc-card {
-  min-height: 280px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.fc-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-.fc-front {
-  text-align: center;
-  padding: 26px 12px 16px;
-}
-.fc-term {
-  font-size: 22px;
-  font-weight: 600;
-  color: var(--color-ink);
-  line-height: 1.35;
-}
-.fc-sub {
-  margin-top: 6px;
-  font-size: 13px;
-  color: var(--color-muted);
-}
-.fc-flip-wrap {
-  display: flex;
-  justify-content: center;
-  padding: 12px 0 6px;
-}
-.fc-back {
-  padding-top: 14px;
-  margin-top: 10px;
-  border-top: 1px dashed var(--color-rule);
-  animation: refractFadeIn 180ms var(--ease);
-}
-.fc-answer {
-  font-size: 15px;
-  line-height: 1.72;
-  color: var(--color-ink);
-  margin-bottom: 10px;
-}
-.fc-extra {
-  font-size: 13px;
-  line-height: 1.6;
-  padding: 8px 11px;
-  border-radius: 10px;
-  margin-bottom: 8px;
-}
-.fc-extra.analogy { background: var(--color-accent-soft); color: var(--color-ink-2); }
-.fc-extra.exam { background: var(--color-green-soft); color: var(--color-green); }
-.fc-grade-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 7px;
-  margin-top: 10px;
-}
-@media (max-width: 480px) {
-  .fc-grade-row { grid-template-columns: repeat(2, 1fr); }
-}
-.fc-grade-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 9px 6px;
-  border-radius: 11px;
-  border: 1px solid var(--color-rule);
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: inherit;
-  cursor: pointer;
-  transition: transform var(--dur-micro) var(--ease), border-color var(--dur-short) var(--ease);
-}
-.fc-grade-btn:hover { transform: translateY(-1px); }
-.fc-grade-btn strong { font-size: 13px; }
-.fc-grade-btn span { font-size: 11px; color: var(--color-muted); }
-.fc-grade-btn.g1:hover { border-color: var(--color-danger); background: var(--color-danger-soft); }
-.fc-grade-btn.g2:hover { border-color: #d97706; background: rgba(217, 119, 6, 0.12); }
-.fc-grade-btn.g3:hover { border-color: var(--color-accent); background: var(--color-accent-soft); }
-.fc-grade-btn.g4:hover { border-color: var(--color-green); background: var(--color-green-soft); }
-
 /* ==========================================================================
    v28 简答全览背诵清单（去厚重卡片，一镜到底纸质讲义体验）+ 术语速览表
    ========================================================================== */
@@ -3676,88 +3464,6 @@ sup.pow-sup {
   background: linear-gradient(90deg, var(--color-accent), var(--color-green));
   transition: width 260ms var(--ease);
 }
-.essay-controls-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
-}
-.essay-filter-pills {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.essay-search-input {
-  flex: 1 1 200px;
-  margin: 0 !important;
-  min-height: 36px;
-  padding: 6px 12px;
-  font-size: 13.5px;
-}
-.essay-action-row {
-  margin-top: 0;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.essay-toc {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-rule-2);
-}
-.essay-toc-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 100%;
-  padding: 4px 10px 4px 6px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-rule);
-  background: var(--color-paper);
-  color: var(--color-ink-2);
-  font-family: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  transition: border-color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
-}
-.essay-toc-chip:hover {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
-  color: var(--color-accent-hi);
-}
-.essay-toc-chip.done {
-  border-color: rgba(29, 122, 95, 0.35);
-  background: var(--color-green-soft);
-  color: var(--color-green);
-}
-.essay-toc-num {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: var(--radius-pill);
-  background: var(--color-paper-2);
-  color: var(--color-ink);
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.essay-toc-chip.done .essay-toc-num {
-  background: var(--color-green);
-  color: #fff;
-}
-.essay-toc-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 单一连续纸质清单容器（告别厚重割裂卡片） */
 .essay-sheet {
   background: var(--color-light);
   border: 1px solid var(--color-rule);
@@ -3776,28 +3482,11 @@ sup.pow-sup {
 .essay-row.is-mastered {
   background: linear-gradient(90deg, var(--color-green-soft) 0%, transparent 28%);
 }
-.essay-row.essay-flash {
-  background: var(--color-accent-soft);
-}
 .essay-row-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-}
-.essay-row-title-btn {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-ink);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
 }
 .essay-row-num {
   flex-shrink: 0;
@@ -3818,12 +3507,6 @@ sup.pow-sup {
   font-weight: 700;
   line-height: 1.45;
   color: var(--color-ink);
-}
-.essay-fold-caret {
-  flex-shrink: 0;
-  font-size: 12px;
-  color: var(--color-muted);
-  margin-left: 2px;
 }
 .essay-row-actions {
   display: flex;
@@ -3876,28 +3559,6 @@ sup.pow-sup {
 }
 
 /* 术语速览表（闪卡内全览切换） */
-.fc-list-row {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--color-rule-2);
-}
-.fc-list-row:last-child { border-bottom: none; }
-.fc-list-row.is-mastered {
-  background: linear-gradient(90deg, var(--color-green-soft) 0%, transparent 24%);
-}
-.fc-list-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
-  font-size: 14.5px;
-}
-.fc-list-body {
-  font-size: 13.5px;
-  line-height: 1.65;
-  color: var(--color-ink-2);
-}
-
 @media (max-width: 560px) {
   .essay-row { padding: 13px 14px; }
   .essay-row-head { flex-direction: column; gap: 7px; }
@@ -4866,7 +4527,6 @@ label,
 
 .bottom-sheet,
 .svg-zoom-stage,
-.cmdk-list,
 .ai-feed,
 .ai-settings-panel,
 .code-list-scroll {
@@ -4910,11 +4570,9 @@ select:focus-visible,
 .ai-toggle-pill:active:not(:disabled),
 .power-chip:active:not(:disabled),
 .hero-status-pill:active:not(:disabled),
-.essay-toc-chip:active:not(:disabled),
 .code-num-tile:active:not(:disabled),
 .code-stepper-btn:active:not(:disabled),
 .mock-preset-card:active:not(:disabled),
-.fc-grade-btn:active:not(:disabled),
 .score-hist-item:active:not(:disabled),
 .quiz-option:active:not(:disabled),
 .option-btn:active:not(:disabled),
@@ -4932,7 +4590,6 @@ button:disabled {
 /* 触屏粗指针设备热区放大，杜绝误触 */
 @media (pointer: coarse) {
   .mini-btn,
-  .essay-toc-chip,
   .hero-status-pill {
     min-height: 36px;
     padding-top: 6px;
@@ -4960,10 +4617,8 @@ button:disabled {
   }
   .view-stage,
   .stagger-item,
-  .cmdk-box,
   .bottom-sheet,
-  .modal-backdrop,
-  .fc-back {
+  .modal-backdrop {
     animation: none !important;
   }
   .score-ring-arc,
@@ -6571,4 +6226,156 @@ button:disabled {
   .ai-live-dot {
     animation: none !important;
   }
+}
+
+/* =========================================================================
+   v35: 「我的」个人中心 + 词卡撤回脉冲反馈 + 移动端软键盘 (IME) 防遮挡
+   ========================================================================= */
+.me-course-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.me-course-card {
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  padding: 14px;
+  background: var(--color-bg);
+  cursor: pointer;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .14s ease;
+}
+.me-course-card:hover {
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-sm);
+}
+.me-course-card.is-current {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+.me-course-card.is-exam-done {
+  border-color: rgba(22, 163, 74, 0.35);
+}
+.me-course-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.me-course-title {
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--color-ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.me-course-meta {
+  font-size: 12px;
+}
+.me-course-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.me-backup-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.me-saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.me-saved-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-bg);
+}
+.me-saved-info {
+  min-width: 0;
+  flex: 1;
+}
+.me-saved-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin-bottom: 6px;
+  line-height: 1.45;
+}
+.me-saved-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.me-saved-btns {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+@media (max-width: 600px) {
+  .me-saved-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .me-saved-btns {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+.recite-tray-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.recite-tray-bar .recite-tray-head {
+  margin-bottom: 0;
+}
+
+@keyframes chipReturnPulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.42); }
+  45% { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.14); border-color: var(--color-accent); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+}
+.word-chip.chip-returned {
+  animation: chipReturnPulse 0.6s ease-out;
+  border-color: var(--color-accent);
+}
+
+/* 移动端软键盘弹起时防遮挡：主内容区自动留出键盘安全缓冲并收起底部导航 */
+body.kb-open .main-content {
+  padding-bottom: max(48vh, calc(var(--kb-inset, 0px) + 120px));
+}
+@media (max-width: 768px) {
+  body.kb-open .bottom-nav {
+    transform: translateY(115%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform .18s ease, opacity .15s ease;
+  }
+}
+
+.me-course-card .progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-line);
+  overflow: hidden;
+}
+.me-course-card .progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-accent);
+  transition: width .25s ease;
 }

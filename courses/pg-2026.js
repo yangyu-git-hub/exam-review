@@ -195,7 +195,7 @@
     scoreBreakdown: [
       { title: '📝 45 道官方选择题', score: '90 分题库', badgeClass: 'badge-warn', desc: 'NULL、执行顺序、JOIN、视图/物化视图、函数/过程、触发器、事务隔离', tab: 'practice' },
       { title: '🗄️ 30 道 SQL 编程室', score: '真 PG 运行', badgeClass: 'badge-danger', desc: '内置网上书店 4 张表 + 真 PostgreSQL (PGlite) 实时执行与结果表预览', tab: 'labs' },
-      { title: '🗣️ 12 道必背简答', score: '含 3 张 ER 图', badgeClass: 'badge-ok', desc: 'A 书店 / B 医院 / C 图书馆 ER 转关系模式 + ACID/权限/触发器挖空背', tab: 'practice' },
+      { title: '🗣️ 12 道必背简答', score: '含 3 张 ER 图', badgeClass: 'badge-ok', desc: 'A 书店 / B 医院 / C 图书馆 ER 转关系模式 + ACID/权限/触发器挖空背', tab: 'recite' },
       { title: '📖 7 讲零基础图解', score: '6 张 SVG 图', badgeClass: '', desc: '把执行顺序、LEFT JOIN、触发器、事务隔离全画成高清图解', tab: 'lessons' }
     ],
 
@@ -216,7 +216,7 @@
       { day: 'Day 1', tag: '表与查询', title: '看懂第 1–2 讲 + 刷选择 1–20 + 跑 SQL 第 1–10 题', desc: '掌握 4 张表结构、数据类型(NUMERIC/SERIAL/IDENTITY)、NULL、执行顺序与 LEFT JOIN/GROUP BY。', tab: 'lessons', target: 'pg1', lessons: ['pg1', 'pg2'] },
       { day: 'Day 2', tag: 'DML与子查询', title: '看懂第 3–4 讲 + 刷选择 21–35 + 跑 SQL 第 11–19、23–29 题', desc: 'RETURNING、ON CONFLICT、CASE WHEN、EXTRACT、视图/物化视图、EXISTS/NOT EXISTS。', tab: 'labs', target: 'sql30', lessons: ['pg3', 'pg4'] },
       { day: 'Day 3', tag: '进阶大杀器', title: '看懂第 5–7 讲 + 刷选择 36–45 + 跑 SQL 第 20–22、30 题', desc: 'plpgsql 函数 vs 存储过程、BEFORE/AFTER 触发器、事务 ACID 与隔离级别、三级权限与索引。', tab: 'lessons', target: 'pg5', lessons: ['pg5', 'pg6', 'pg7'] },
-      { day: 'Day 4', tag: '全通关', title: '清空 45 题错题本 + 挖空背熟 12 道简答（含 3 张 ER 图）', desc: '把 3 张 ER 图转关系模式默写一遍，考前过一遍速记小抄，稳过！', tab: 'practice', target: 'essay', checkType: 'mastery' }
+      { day: 'Day 4', tag: '全通关', title: '清空 45 题错题本 + 挖空背熟 12 道简答（含 3 张 ER 图）', desc: '把 3 张 ER 图转关系模式默写一遍，考前过一遍速记小抄，稳过！', tab: 'recite', target: 'cloze', checkType: 'mastery' }
     ],
 
     labs: [

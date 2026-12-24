@@ -288,8 +288,8 @@
       parts.push('背题舱' + (ctx.reciteModeLabel ? ' · ' + ctx.reciteModeLabel : ''));
       if (ctx.reciteEssayTitle) parts.push(ctx.reciteEssayTitle.slice(0, 18) + (ctx.reciteEssayTitle.length > 18 ? '…' : ''));
     }
-    else if (ctx.tab === 'practice') parts.push('刷题/简答');
-    else if (ctx.tab === 'glossary') parts.push('术语词典');
+    else if (ctx.tab === 'practice') parts.push('刷题与模拟考');
+    else if (ctx.tab === 'me') parts.push('我的档案与复盘');
     return parts.join(' · ');
   }
 
