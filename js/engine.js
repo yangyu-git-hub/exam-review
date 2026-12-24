@@ -1885,11 +1885,15 @@
     var dueFc = (window.ExamSprint.power && window.ExamSprint.power.getDueFlashcardCount)
       ? window.ExamSprint.power.getDueFlashcardCount(course)
       : 0;
+    var examCnt = (window.ExamSprint.power && window.ExamSprint.power.getCourseExamCount)
+      ? window.ExamSprint.power.getCourseExamCount(course.id)
+      : ((state.mockHistory && state.mockHistory[course.id]) ? state.mockHistory[course.id].length : 0);
 
     var ui = course.uiLabels || {};
     var html = '<div class="pill-tabs">' +
       '<button type="button" class="pill-tab ' + (activePracticeSub === 'quiz' ? 'active' : '') + '" data-practice-sub="quiz">' + esc(ui.quizSub || '📝 选择填空 (40分)') + '</button>' +
       '<button type="button" class="pill-tab ' + (activePracticeSub === 'mock' ? 'active' : '') + '" data-practice-sub="mock">🎯 模拟考</button>' +
+      '<button type="button" class="pill-tab ' + (activePracticeSub === 'exams' ? 'active' : '') + '" data-practice-sub="exams">📋 我的考试' + (examCnt > 0 ? ' (' + examCnt + ')' : '') + '</button>' +
       '<button type="button" class="pill-tab ' + (activePracticeSub === 'flashcards' ? 'active' : '') + '" data-practice-sub="flashcards">🧠 闪卡' + (dueFc > 0 ? ' (' + dueFc + ')' : '') + '</button>' +
       '<button type="button" class="pill-tab ' + (activePracticeSub === 'essay' ? 'active' : '') + '" data-practice-sub="essay">' + esc(ui.essaySub || '🗣️ 6大简答 (18分)') + '</button>' +
       '<button type="button" class="pill-tab ' + (activePracticeSub === 'wrong' ? 'active' : '') + '" data-practice-sub="wrong">❌ 错题本 (' + wrongCount + ')</button>' +
@@ -1902,6 +1906,10 @@
       html += (window.ExamSprint.power && window.ExamSprint.power.renderMockExam)
         ? window.ExamSprint.power.renderMockExam(course)
         : '<div class="card">模拟考加载中…</div>';
+    } else if (activePracticeSub === 'exams') {
+      html += (window.ExamSprint.power && window.ExamSprint.power.renderMyExams)
+        ? window.ExamSprint.power.renderMyExams(course)
+        : '<div class="card">我的考试加载中…</div>';
     } else if (activePracticeSub === 'flashcards') {
       html += (window.ExamSprint.power && window.ExamSprint.power.renderFlashcards)
         ? window.ExamSprint.power.renderFlashcards(course)

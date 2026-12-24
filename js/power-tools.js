@@ -126,6 +126,100 @@
     };
   }
 
+  // 自动将任意科目的简答/计算/模板/材料分析题拆解为「阅卷老师按点给分细则」（分值严格加总为 q.points）
+  function extractQuestionRubricSpec(q) {
+    var qMax = Number(q && q.points) || 10;
+    if (q && Array.isArray(q.customRubric) && q.customRubric.length) {
+      return q.customRubric.map(function (r, idx) {
+        return {
+          idx: idx + 1,
+          label: r.label || ('得分点 ' + (idx + 1)),
+          max: Number(r.max) || Math.round((qMax / q.customRubric.length) * 2) / 2,
+          kws: Array.isArray(r.kws) ? r.kws : [],
+          refText: r.refText || r.label || ''
+        };
+      });
+    }
+    var src = String((q && (q.rawAnswer || q.referenceAnswer)) || '').trim();
+    if (!src) {
+      return [{ idx: 1, label: '核心要点与术语准确性', max: qMax, kws: [], refText: '' }];
+    }
+
+    // 1) 先按 <br> 或 【第X问】 或 ①②③④⑤⑥ 或 1. 2. 切分自然得分段
+    var rawSegs = [];
+    var byBr = src.split(/<br\s*\/?>/i).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (byBr.length >= 2) {
+      byBr.forEach(function (line) {
+        var sub = line.split(/(?=[①②③④⑤⑥⑦⑧])/g).map(function (s) { return s.trim(); }).filter(Boolean);
+        if (sub.length >= 2 && line.length > 75) {
+          var qHeadMatch = sub[0].match(/^(?:<[^>]+>)*【第\s*\d+\s*问】(?:<\/[^>]+>)*/);
+          if (qHeadMatch && sub.length > 1 && stripMarkup(sub[0]).replace(/【第\s*\d+\s*问】/, '').trim().length < 4) {
+            sub[1] = qHeadMatch[0] + ' ' + sub[1];
+            sub.shift();
+          }
+          rawSegs = rawSegs.concat(sub);
+        } else {
+          rawSegs.push(line);
+        }
+      });
+    } else {
+      var byCircled = src.split(/(?=[①②③④⑤⑥⑦⑧]|\b[1-6][.、]\s*<strong>)/g).map(function (s) { return s.trim(); }).filter(Boolean);
+      if (byCircled.length >= 2) rawSegs = byCircled;
+      else rawSegs = src.split(/(?<=[；。])/).map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+
+    // 过滤纯引导短语（如“共转换为 4 个关系模式：”）并控制得分点在 2~6 条
+    var filteredSegs = [];
+    rawSegs.forEach(function (seg) {
+      var clean = stripMarkup(seg);
+      if (!clean) return;
+      if (clean.length <= 16 && /[：:]$/.test(clean) && !/\[\[/.test(seg)) return;
+      filteredSegs.push(seg);
+    });
+    if (!filteredSegs.length) filteredSegs = [src];
+    while (filteredSegs.length > 6) {
+      var tail = filteredSegs.pop();
+      filteredSegs[filteredSegs.length - 1] += '；' + tail;
+    }
+
+    // 提取每段的采分词并按采分词密度+字数分配分值（精确到 0.5 分且总和 == qMax）
+    var meta = filteredSegs.map(function (seg, i) {
+      var kws = [];
+      seg.replace(/\[\[([\s\S]+?)\]\]/g, function (_, kw) {
+        var c = String(kw || '').trim();
+        if (c && kws.indexOf(c) < 0) kws.push(c);
+      });
+      if (!kws.length) {
+        seg.replace(/<(?:strong|code)>([^<]{1,28})<\/(?:strong|code)>/gi, function (_, kw) {
+          var c = String(kw || '').trim();
+          if (c && !/^【/.test(c) && kws.indexOf(c) < 0) kws.push(c);
+        });
+      }
+      var clean = stripMarkup(seg);
+      var leadMatch = clean.match(/^((?:【第\s*\d+\s*问】\s*)?[①②③④⑤⑥⑦⑧0-9.、•\s]*[^：:。；]{2,18})[：:]/);
+      var shortTitle = leadMatch ? leadMatch[1].trim() : clean.slice(0, Math.min(20, clean.length)) + (clean.length > 20 ? '…' : '');
+      var weight = Math.max(1, kws.length * 1.6 + Math.min(4, clean.length / 28));
+      return { idx: i + 1, label: shortTitle, kws: kws, refText: clean, weight: weight };
+    });
+
+    var totalW = meta.reduce(function (acc, m) { return acc + m.weight; }, 0) || 1;
+    var sumAlloc = 0;
+    meta.forEach(function (m, i) {
+      if (i === meta.length - 1) {
+        m.max = Math.max(0.5, Math.round((qMax - sumAlloc) * 2) / 2);
+      } else {
+        var rawP = (m.weight / totalW) * qMax;
+        var stepP = qMax >= 12 ? Math.max(1, Math.round(rawP)) : Math.max(1, Math.round(rawP * 2) / 2);
+        if (sumAlloc + stepP > qMax - 0.5 * (meta.length - 1 - i)) {
+          stepP = Math.max(0.5, qMax - sumAlloc - 0.5 * (meta.length - 1 - i));
+        }
+        m.max = stepP;
+        sumAlloc += stepP;
+      }
+    });
+    return meta;
+  }
+
   function normLocalGradeStr(str) {
     return String(str || '')
       .toLowerCase()
@@ -164,16 +258,16 @@
       var qMax = Number(q.points) || 10;
       var userRaw = String((mockState.textAnswers && mockState.textAnswers[idx]) || '').trim();
       var normU = normLocalGradeStr(userRaw);
+      var rubricSpec = extractQuestionRubricSpec(q);
       var kws = [];
-      var srcRaw = q.rawAnswer || '';
-      srcRaw.replace(/\[\[([\s\S]+?)\]\]/g, function (_, kw) {
-        var cleanKw = String(kw || '').trim();
-        if (cleanKw && kws.indexOf(cleanKw) < 0) kws.push(cleanKw);
+      rubricSpec.forEach(function (rs) {
+        (rs.kws || []).forEach(function (k) { if (kws.indexOf(k) < 0) kws.push(k); });
       });
-      if (!kws.length && q.referenceAnswer) {
-        String(q.referenceAnswer).replace(/<(?:strong|code)>([^<]{2,26})<\/(?:strong|code)>/gi, function (_, kw) {
+      if (!kws.length) {
+        var srcRaw = q.rawAnswer || '';
+        srcRaw.replace(/\[\[([\s\S]+?)\]\]/g, function (_, kw) {
           var cleanKw = String(kw || '').trim();
-          if (cleanKw && !/^【/.test(cleanKw) && kws.indexOf(cleanKw) < 0) kws.push(cleanKw);
+          if (cleanKw && kws.indexOf(cleanKw) < 0) kws.push(cleanKw);
         });
       }
       if (!normU) {
@@ -181,48 +275,64 @@
           score: 0,
           maxScore: qMax,
           verdict: 'wrong',
+          rubricPoints: rubricSpec.map(function (rs) {
+            return { point: rs.label, earned: 0, max: rs.max, status: 'wrong', note: '未作答（漏掉：' + (rs.kws.slice(0, 3).join('、') || rs.refText.slice(0, 18)) + '）' };
+          }),
           comment: '本地秒批：本题未作答（0 分）。',
           missedPoints: kws.slice(0, 8),
-          suggestion: '建议点击「背对应简答」或参照下方标准答案先锁死核心采分词。'
+          suggestion: '建议点击「背对应母题」或对照得分点细则先锁死核心采分词。'
         };
         weakPoints.push({
           topic: q.tag || '主观题',
           severity: 'high',
-          advice: '主观题未动笔，考场务必按分点写出核心原理名称与方法论术语！',
+          advice: '主观题「' + stripMarkup(q.question).slice(0, 22) + '…」未动笔，务必按得分点写出原理与关键词！',
           essayId: q.essayId || ''
         });
         return;
       }
       var exact = [], partial = [], miss = [];
-      kws.forEach(function (kw) {
-        var st = matchLocalKeyword(kw, normU);
-        if (st === 'exact') exact.push(kw);
-        else if (st === 'partial') partial.push(kw);
-        else miss.push(kw);
+      var rubricPoints = [];
+      var earnedSum = 0;
+      rubricSpec.forEach(function (rs) {
+        var rExact = [], rPart = [], rMiss = [];
+        (rs.kws || []).forEach(function (kw) {
+          var st = matchLocalKeyword(kw, normU);
+          if (st === 'exact') { rExact.push(kw); if (exact.indexOf(kw) < 0) exact.push(kw); }
+          else if (st === 'partial') { rPart.push(kw); if (partial.indexOf(kw) < 0) partial.push(kw); }
+          else { rMiss.push(kw); if (miss.indexOf(kw) < 0) miss.push(kw); }
+        });
+        var segClean = normLocalGradeStr(rs.refText || '');
+        var sGrams = [];
+        for (var si = 0; si < segClean.length - 1; si += 2) sGrams.push(segClean.slice(si, si + 2));
+        var sCov = sGrams.length ? Math.min(1, (sGrams.filter(function (g) { return normU.indexOf(g) >= 0; }).length / sGrams.length) * 1.22) : 0;
+        var stepRatio = rs.kws.length
+          ? (((rExact.length + rPart.length * 0.6) / rs.kws.length) * 0.8 + sCov * 0.2)
+          : sCov;
+        if (rs.kws.length && rMiss.length === 0 && rPart.length === 0 && sCov >= 0.55) stepRatio = 1;
+        var ptEarned = Math.max(0, Math.min(rs.max, Math.round(stepRatio * rs.max * 2) / 2));
+        earnedSum += ptEarned;
+        var pStatus = ptEarned >= rs.max - 0.1 ? 'full' : (ptEarned > 0 ? 'partial' : 'wrong');
+        var pNote = pStatus === 'full'
+          ? ('要点踩准（命中：' + (rExact.slice(0, 3).join('、') || '核心表述') + '）')
+          : (rMiss.length ? ('漏掉采分词：' + rMiss.slice(0, 4).join('、')) : '表述不够完整，建议贴合标准术语');
+        rubricPoints.push({ point: rs.label, earned: ptEarned, max: rs.max, status: pStatus, note: pNote });
       });
-      var refClean = normLocalGradeStr(stripMarkup(q.rawAnswer || q.referenceAnswer || ''));
-      var refGrams = [];
-      for (var gi = 0; gi < refClean.length - 1; gi += 2) refGrams.push(refClean.slice(gi, gi + 2));
-      var covHits = refGrams.filter(function (g) { return normU.indexOf(g) >= 0; }).length;
-      var covRatio = refGrams.length ? Math.min(1, (covHits / refGrams.length) * 1.2) : 0.5;
-      var kwRatio = kws.length ? ((exact.length + partial.length * 0.6) / kws.length) : covRatio;
-      var pct = kws.length ? (kwRatio * 0.78 + covRatio * 0.22) : covRatio;
-      if (kws.length && miss.length === 0 && partial.length === 0 && covRatio >= 0.62) pct = Math.max(pct, 0.96);
-      var sc = Math.max(0, Math.min(qMax, Math.round(pct * qMax * 2) / 2));
+      var sc = Math.max(0, Math.min(qMax, Math.round(earnedSum * 2) / 2));
       var vd = sc >= qMax - 0.3 ? 'full' : (sc >= qMax * 0.45 ? 'partial' : 'wrong');
       itemsById[q.id] = {
         score: sc,
         maxScore: qMax,
         verdict: vd,
-        comment: '⚡ 本地采分词秒批：精准命中 ' + exact.length + ' / ' + kws.length + ' 个阅卷采分词' + (partial.length ? '（近义命中 ' + partial.length + ' 个）' : '') + '。',
+        rubricPoints: rubricPoints,
+        comment: '⚡ 本地按得分点秒批：共 ' + rubricPoints.length + ' 个得分点，精准命中 ' + exact.length + ' / ' + kws.length + ' 个核心采分词。',
         missedPoints: miss.concat(partial).slice(0, 8),
-        suggestion: miss.length ? '重点补齐上方漏掉的标准术语，考场按点给分立涨 ' + fmtScoreNum(Math.max(1, qMax - sc)) + ' 分！' : '核心采分词覆盖非常完整，保持分点条理即可拿满！'
+        suggestion: miss.length ? '重点补齐漏掉的标准术语，考场按点给分可再提 ' + fmtScoreNum(Math.max(0.5, qMax - sc)) + ' 分！' : '核心得分点覆盖完整，保持分点条理即可拿满！'
       };
       if (sc < qMax * 0.78) {
         weakPoints.push({
-          topic: (q.tag || '简答题') + (q.essayId ? '' : ''),
+          topic: stripMarkup(q.question).slice(0, 22) + (stripMarkup(q.question).length > 22 ? '…' : ''),
           severity: sc < qMax * 0.5 ? 'high' : 'mid',
-          advice: '本题命中 ' + exact.length + '/' + kws.length + ' 个采分词，漏背：' + miss.slice(0, 4).join('、'),
+          advice: '得分 ' + fmtScoreNum(sc) + '/' + fmtScoreNum(qMax) + ' 分，漏背采分词：' + (miss.slice(0, 4).join('、') || '部分关键推导步骤'),
           essayId: q.essayId || ''
         });
       }
@@ -397,9 +507,14 @@
       run: function () { ES.navigate({ tab: 'recite', reciteMode: 'dictate' }); }
     });
     items.push({
-      group: '快捷动作', icon: '🎯', title: '开启限时模拟考（当前科目）', sub: '真机倒计时 + 答题卡 + 分模块诊断',
-      keywords: 'mock exam 模拟考 考试 限时 测验',
+      group: '快捷动作', icon: '🎯', title: '开启限时模拟考 / 主观简答专项考', sub: '支持 100 分综合卷、纯简答大题卷 + 内置 AI 按得分点批改',
+      keywords: 'mock exam 模拟考 考试 限时 测验 简答卷 主观题 批改',
       run: function () { ES.navigate({ tab: 'practice', practiceSub: 'mock' }); }
+    });
+    items.push({
+      group: '快捷动作', icon: '📋', title: '打开「我的考试」历史成绩单与重点复习板块', sub: '查看历次考试批改明细、累计薄弱点雷达与优先回炉章节',
+      keywords: 'my exams history 我的考试 历史考试 成绩单 薄弱点 批改记录 重点复习',
+      run: function () { ES.navigate({ tab: 'practice', practiceSub: 'exams' }); }
     });
     items.push({
       group: '快捷动作', icon: '📄', title: '查看全部简答/必背清单（当前科目）', sub: '一镜到底全览 + 目录速跳 + 一键挖空',
@@ -655,10 +770,10 @@
     return a;
   }
 
-  function startMockExam(course, count, mins, prioritizeWeak, writtenSpec) {
+  function startMockExam(course, count, mins, prioritizeWeak, writtenSpec, customTitle) {
     clearMockTimer();
     var all = (course.quizzes || []).slice();
-    if (!all.length) {
+    if (count > 0 && !all.length) {
       if (ES.showToast) ES.showToast('当前科目暂无选择题库');
       return;
     }
@@ -712,9 +827,19 @@
       picked = picked.concat(calcPick, shortPick, anaPick);
     }
 
+    if (!picked.length) {
+      if (ES.showToast) ES.showToast('当前科目暂无可用考题');
+      return;
+    }
+    var hasMcqInPick = picked.some(function (q) { return !isWrittenQuestion(q); });
+    var hasWrittenInPick = picked.some(isWrittenQuestion);
+    var autoPaperKind = hasMcqInPick && hasWrittenInPick ? 'combo' : (hasWrittenInPick ? 'subjective' : 'mcq');
+
     mockState = {
       id: 'mock-' + Date.now(),
       courseId: course.id,
+      paperKind: autoPaperKind,
+      paperTitle: customTitle || (autoPaperKind === 'combo' ? '100分综合仿真卷' : (autoPaperKind === 'subjective' ? '主观简答专项卷' : '限时选择模考')),
       questions: picked,
       answers: {},
       textAnswers: {},
@@ -724,9 +849,11 @@
       remainSec: mins * 60,
       hideTimer: false,
       submitted: false,
+      aiGradingLive: false,
+      aiGradingChars: 0,
       reviewFilter: 'all', // all | wrong | written
       showJsonBox: false,
-      aiGrade: null, // { summary, weakPoints:[], itemsById:{ [qid]: { score, maxScore, verdict, comment, missedPoints:[], suggestion } }, importedAt }
+      aiGrade: null,
       timerId: null
     };
 
@@ -799,8 +926,17 @@
     });
 
     var hasWritten = writtenTotal > 0;
-    var totalMax = hasWritten ? Math.max(100, writtenMax + (mcqTotal > 0 ? Math.max(20, 100 - writtenMax) : 0)) : 100;
-    var mcqMax = hasWritten ? Math.max(0, totalMax - writtenMax) : 100;
+    var totalMax, mcqMax;
+    if (hasWritten && mcqTotal === 0) {
+      totalMax = writtenMax;
+      mcqMax = 0;
+    } else if (hasWritten) {
+      totalMax = Math.max(100, writtenMax + Math.max(20, 100 - writtenMax));
+      mcqMax = Math.max(0, totalMax - writtenMax);
+    } else {
+      totalMax = 100;
+      mcqMax = 100;
+    }
     var mcqScore = mcqTotal > 0 ? Math.round((mcqRight / mcqTotal) * mcqMax * 10) / 10 : 0;
 
     var itemsById = (ms && ms.aiGrade && ms.aiGrade.itemsById) || {};
@@ -891,14 +1027,19 @@
     var snap = {
       id: ms.id || ('mock-' + Date.now()),
       courseId: course.id,
-      at: Date.now(),
+      paperKind: ms.paperKind || (sum.hasWritten ? (sum.mcqTotal > 0 ? 'combo' : 'subjective') : 'mcq'),
+      paperTitle: ms.paperTitle || (sum.hasWritten ? (sum.mcqTotal > 0 ? '100分综合仿真卷' : '主观简答专项卷') : '选择模考'),
+      at: ms.at || Date.now(),
       score: sum.totalScore,
       maxScore: sum.totalMax,
       pct: sum.totalPct,
       isFullyGraded: sum.isFullyGraded,
+      isLocalEstimate: !!(ms.aiGrade && ms.aiGrade.isLocalEstimate),
       hasWritten: sum.hasWritten,
       mcqRight: sum.mcqRight,
       mcqTotal: sum.mcqTotal,
+      writtenEarned: sum.writtenEarned,
+      writtenMax: sum.writtenMax,
       writtenGraded: sum.writtenGraded,
       writtenTotal: sum.writtenTotal,
       totalSec: ms.totalSec,
@@ -912,7 +1053,7 @@
     var idx = list.findIndex(function (x) { return x.id === snap.id; });
     if (idx >= 0) list[idx] = snap;
     else list.unshift(snap);
-    if (list.length > 10) list.length = 10;
+    if (list.length > 30) list.length = 30;
     ES.saveState();
   }
 
@@ -969,9 +1110,32 @@
       if (!rawItems || !rawItems.length) continue;
       var normItems = rawItems.map(function (it, idx) {
         if (!it || typeof it !== 'object') return null;
+        var rawRubric = Array.isArray(it.rubricPoints) ? it.rubricPoints
+          : (Array.isArray(it.rubric) ? it.rubric
+            : (Array.isArray(it.pointsBreakdown) ? it.pointsBreakdown : []));
+        var normRubric = rawRubric.map(function (rp, rIdx) {
+          if (!rp || typeof rp !== 'object') return null;
+          var rEarned = rp.earned !== undefined ? Number(rp.earned) : (rp.score !== undefined ? Number(rp.score) : NaN);
+          var rMax = rp.max !== undefined ? Number(rp.max) : (rp.maxScore !== undefined ? Number(rp.maxScore) : 0);
+          if (isNaN(rEarned)) rEarned = 0;
+          var rSt = String(rp.status || '').toLowerCase();
+          if (rSt !== 'full' && rSt !== 'partial' && rSt !== 'wrong') {
+            rSt = (rMax > 0 && rEarned >= rMax - 0.05) ? 'full' : (rEarned > 0 ? 'partial' : 'wrong');
+          }
+          return {
+            point: String(rp.point || rp.label || rp.criteria || ('得分点 ' + (rIdx + 1))).trim(),
+            earned: Math.round(Math.max(0, rEarned) * 10) / 10,
+            max: Math.round(Math.max(0, rMax) * 10) / 10,
+            status: rSt,
+            note: String(rp.note || rp.reason || rp.comment || '').trim()
+          };
+        }).filter(Boolean);
         var sc = it.score !== undefined ? Number(it.score)
           : (it.earned !== undefined ? Number(it.earned)
             : (it.points !== undefined ? Number(it.points) : NaN));
+        if (isNaN(sc) && normRubric.length) {
+          sc = Math.round(normRubric.reduce(function (a, rp) { return a + rp.earned; }, 0) * 10) / 10;
+        }
         if (isNaN(sc)) return null;
         var mx = it.maxScore !== undefined ? Number(it.maxScore)
           : (it.max !== undefined ? Number(it.max)
@@ -985,6 +1149,7 @@
           score: sc,
           maxScore: mx,
           verdict: it.verdict ? String(it.verdict).toLowerCase() : '',
+          rubricPoints: normRubric,
           comment: String(it.comment || it.feedback || it.reason || '').trim(),
           missedPoints: missed,
           suggestion: String(it.suggestion || it.advice || '').trim()
@@ -994,18 +1159,25 @@
       var weakRaw = Array.isArray(obj.weakPoints) ? obj.weakPoints
         : (Array.isArray(obj.weaknesses) ? obj.weaknesses : []);
       var normWeak = weakRaw.map(function (w) {
-        if (typeof w === 'string') return { topic: w, severity: 'mid', advice: '' };
+        if (typeof w === 'string') return { topic: w, severity: 'mid', advice: '', reviewModule: '' };
         if (!w || typeof w !== 'object') return null;
         var sev = String(w.severity || w.level || 'mid').toLowerCase();
         if (sev !== 'high' && sev !== 'mid' && sev !== 'low') sev = /高|严/.test(sev) ? 'high' : (/低|轻/.test(sev) ? 'low' : 'mid');
         return {
           topic: String(w.topic || w.name || w.module || '').trim(),
           severity: sev,
-          advice: String(w.advice || w.suggestion || w.tip || '').trim()
+          advice: String(w.advice || w.suggestion || w.tip || '').trim(),
+          reviewModule: String(w.reviewModule || w.chapter || w.section || '').trim(),
+          essayId: w.essayId ? String(w.essayId).trim() : ''
         };
       }).filter(function (w) { return w && w.topic; });
+      var focusMods = Array.isArray(obj.focusModules) ? obj.focusModules.map(String).filter(Boolean)
+        : (Array.isArray(obj.reviewModules) ? obj.reviewModules.map(String).filter(Boolean) : []);
       return {
+        examId: obj.examId ? String(obj.examId).trim() : '',
+        courseId: obj.courseId ? String(obj.courseId).trim() : '',
         summary: String(obj.summary || obj.overall || obj.overview || '').trim(),
+        focusModules: focusMods,
         weakPoints: normWeak,
         items: normItems
       };
@@ -1013,40 +1185,55 @@
     return null;
   }
 
-  function importAiGrade(rawText, explicitCourse) {
+  function importAiGrade(rawText, explicitCourse, opts) {
+    opts = opts || {};
     var parsed = parseAiGrade(rawText);
     if (!parsed) {
       return { ok: false, error: '未在内容中识别到有效的批改 JSON（需包含 items 数组及每题 score）' };
     }
     var ctx = ES.getContext ? ES.getContext() : {};
-    var course = explicitCourse || (ES.courses || []).find(function (c) { return c.id === (mockState ? mockState.courseId : ctx.courseId); });
-    if (!course) return { ok: false, error: '未找到当前科目' };
+    var targetCourseId = (explicitCourse && explicitCourse.id) || parsed.courseId || (mockState ? mockState.courseId : ctx.courseId);
+    var course = explicitCourse || (ES.courses || []).find(function (c) { return c.id === targetCourseId; }) || (ES.courses || []).find(function (c) { return c.id === ctx.courseId; });
+    if (!course) return { ok: false, error: '未找到对应科目' };
 
-    // 若当前没有打开已交卷的模考，自动恢复本科目最近一次含主观题的历史考卷！
-    if (!mockState || mockState.courseId !== course.id || !mockState.submitted) {
-      var st = ES.getState ? ES.getState() : {};
-      var hist = (st.mockHistory && st.mockHistory[course.id]) || [];
-      var latest = hist.find(function (h) { return h.hasWritten; }) || hist[0];
-      if (!latest) {
-        return { ok: false, error: '请先在「模拟考」完成并交卷后再导入 AI 批改结果' };
-      }
+    var st = ES.getState ? ES.getState() : {};
+    var hist = (st.mockHistory && st.mockHistory[course.id]) || [];
+
+    // 若显式指定 targetExamId 或 JSON 带有 examId 且与当前打开的 mockState 不同，优先精准定位对应考卷/单题精批记录
+    var wantedExamId = opts.targetExamId || parsed.examId || '';
+    var targetSnap = null;
+    if (wantedExamId && (!mockState || mockState.id !== wantedExamId)) {
+      targetSnap = hist.find(function (h) { return h.id === wantedExamId; }) || null;
+    }
+    if (!targetSnap && (!mockState || mockState.courseId !== course.id || !mockState.submitted)) {
+      targetSnap = hist.find(function (h) { return h.hasWritten; }) || hist[0] || null;
+    }
+    if (targetSnap && (!mockState || mockState.id !== targetSnap.id || !mockState.submitted)) {
       mockState = {
-        id: latest.id,
+        id: targetSnap.id,
         courseId: course.id,
-        questions: latest.questions || [],
-        answers: latest.answers || {},
-        textAnswers: latest.textAnswers || {},
+        paperKind: targetSnap.paperKind || 'combo',
+        paperTitle: targetSnap.paperTitle || '历史考卷',
+        at: targetSnap.at,
+        questions: targetSnap.questions || [],
+        answers: targetSnap.answers || {},
+        textAnswers: targetSnap.textAnswers || {},
         flags: {},
         cursor: 0,
-        totalSec: latest.totalSec || 0,
-        remainSec: latest.remainSec || 0,
+        totalSec: targetSnap.totalSec || 0,
+        remainSec: targetSnap.remainSec || 0,
         hideTimer: false,
         submitted: true,
+        aiGradingLive: false,
         reviewFilter: 'all',
         showJsonBox: false,
-        aiGrade: latest.aiGrade || null,
+        aiGrade: targetSnap.aiGrade || null,
         timerId: null
       };
+    }
+
+    if (!mockState || !mockState.questions || !mockState.questions.length) {
+      return { ok: false, error: '请先在「模拟考」或「背题舱」完成作答交卷后再导入 AI 批改结果' };
     }
 
     var writtenQs = mockState.questions.filter(isWrittenQuestion);
@@ -1083,6 +1270,7 @@
         score: sc,
         maxScore: qMax,
         verdict: vd,
+        rubricPoints: it.rubricPoints || [],
         comment: it.comment,
         missedPoints: it.missedPoints || [],
         suggestion: it.suggestion || ''
@@ -1093,25 +1281,34 @@
       return { ok: false, error: 'JSON 中的题目未能匹配到当前试卷的主观题' };
     }
 
+    mockState.aiGradingLive = false;
     mockState.aiGrade = {
       summary: parsed.summary || '',
+      focusModules: parsed.focusModules || [],
       weakPoints: parsed.weakPoints || [],
       itemsById: itemsById,
+      isLocalEstimate: false,
       importedAt: Date.now()
     };
     mockState.showJsonBox = false;
     saveMockToHistory(course, mockState);
 
     var sum = computeMockScoreSummary(mockState);
-    if (ctx.tab !== 'practice' || ctx.practiceSub !== 'mock' || ctx.courseId !== course.id) {
-      ES.navigate({ courseId: course.id, tab: 'practice', practiceSub: 'mock' });
-    } else {
-      refreshMockStage(course);
+    if (!opts.stayOnCurrentView) {
+      if (ctx.tab !== 'practice' || (ctx.practiceSub !== 'mock' && ctx.practiceSub !== 'exams') || ctx.courseId !== course.id) {
+        ES.navigate({ courseId: course.id, tab: 'practice', practiceSub: 'mock' });
+      } else if (ctx.practiceSub === 'exams') {
+        refreshMyExamsStage(course);
+      } else {
+        refreshMockStage(course);
+      }
     }
     return {
       ok: true,
+      examId: mockState.id,
       score: sum.totalScore,
       maxScore: sum.totalMax,
+      aiGrade: mockState.aiGrade,
       scoreLabel: fmtScoreNum(sum.totalScore) + ' / ' + fmtScoreNum(sum.totalMax) + ' 分'
     };
   }
@@ -1122,70 +1319,101 @@
     var letters = ['A', 'B', 'C', 'D'];
     var sum = computeMockScoreSummary(mockState);
     var lines = [];
-    lines.push('# ' + (course.name || '模拟考') + ' · 综合模拟卷（给 AI 批改）');
+    lines.push('# ' + (course.name || '期末模拟考') + ' · ' + (mockState.paperTitle || '模拟考卷') + '（按得分点人工级阅卷）');
     lines.push('');
-    lines.push('- 导出时间：' + new Date().toLocaleString());
-    lines.push('- 用时：' + formatSec(sum.usedSec));
-    lines.push('- 选择题：' + sum.mcqRight + '/' + sum.mcqTotal + ' 正确（自动折算 ' + fmtScoreNum(sum.mcqScore) + '/' + fmtScoreNum(sum.mcqMax) + ' 分）');
-    lines.push('- 主观题：' + sum.writtenTotal + ' 题，共 ' + fmtScoreNum(sum.writtenMax) + ' 分（请逐题批改，全卷满分 ' + fmtScoreNum(sum.totalMax) + ' 分）');
+    lines.push('- 考卷 ID：`' + mockState.id + '`（科目 ID：`' + course.id + '`）');
+    lines.push('- 交卷时间：' + new Date().toLocaleString() + ' ｜ 用时：' + formatSec(sum.usedSec));
+    if (sum.mcqTotal > 0) {
+      lines.push('- 客观选择题：' + sum.mcqRight + '/' + sum.mcqTotal + ' 正确（自动折算 ' + fmtScoreNum(sum.mcqScore) + '/' + fmtScoreNum(sum.mcqMax) + ' 分）');
+    }
+    lines.push('- 主观题：' + sum.writtenTotal + ' 题，共 ' + fmtScoreNum(sum.writtenMax) + ' 分（全卷满分 ' + fmtScoreNum(sum.totalMax) + ' 分）');
     lines.push('');
-    lines.push('## 给 AI 的批改要求');
-    lines.push('请扮演《' + (course.name || '期末考试') + '》阅卷老师。先简明给出逐题点评，并在回复**最后**严格附上一个可直接导入系统的 ```exam-grade-json``` 代码块（严格合法 JSON，无注释、无尾逗号）。');
+    lines.push('## 给 AI 阅卷老师的按点批改准则');
+    lines.push('请你扮演严格但鼓励学生的大学《' + (course.name || '期末考试') + '》人工阅卷老师：');
+    lines.push('1. **严格按每道主观题下方的【官方按点给分细则】逐条核对给分**：意思准确、踩中核心术语给满分；意思接近但术语不规范或漏半句给部分分（支持 0.5 分步长）；未答或答非所问给 0 分，各得分点相加等于该题总分。');
+    lines.push('2. 先用精炼清晰的红笔风格写出逐题按点批改说明，再在回复**最末尾**严格输出一个 ```exam-grade-json``` 代码块（合法 JSON，无注释、无尾逗号），以便学生一键导入「我的考试」查看总分、薄弱点与重点复习板块。');
     lines.push('');
 
     var mcqNo = 0;
-    lines.push('## 一、选择题（系统已自动判分，供分析薄弱点参考）');
-    qs.forEach(function (q, idx) {
-      if (isWrittenQuestion(q)) return;
-      mcqNo += 1;
-      var sel = mockState.answers[idx];
-      var ok = sel === q.answer;
-      lines.push((mcqNo) + '. [' + (ok ? '✓' : '✕') + ' ' + (q.tag || '选择') + '] ' + mockHtmlToText(q.question) + ' | 我选：' + (sel !== undefined ? letters[sel] : '未答') + ' | 正确：' + letters[q.answer]);
-    });
-    if (!mcqNo) lines.push('（本卷无选择题）');
+    if (sum.mcqTotal > 0) {
+      lines.push('## 一、选择题作答摘要（系统已判分，请结合错题一并诊断薄弱板块）');
+      qs.forEach(function (q, idx) {
+        if (isWrittenQuestion(q)) return;
+        mcqNo += 1;
+        var sel = mockState.answers[idx];
+        var ok = sel === q.answer;
+        if (!ok) {
+          lines.push((mcqNo) + '. [✕ 错题 · ' + (q.tag || '选择') + '] ' + mockHtmlToText(q.question) + ' | 学生选：' + (sel !== undefined ? letters[sel] : '未答') + ' | 正解：' + letters[q.answer]);
+        }
+      });
+      if (sum.mcqWrong === 0) lines.push('（选择题 ' + sum.mcqTotal + ' 题全对！）');
+      lines.push('');
+    }
 
     var writtenList = [];
-    lines.push('');
-    lines.push('## 二、主观题（请逐题打分，严格保留每题的 ID 和满分）');
+    var rubricMap = {};
+    var chapterNames = (course.lessons || []).map(function (l) { return l.title; }).join(' / ');
+    lines.push('## 二、主观题与官方按点给分细则（请逐题、逐个得分点核对打分）');
     qs.forEach(function (q, idx) {
       if (!isWrittenQuestion(q)) return;
       writtenList.push(q);
       var qNo = writtenList.length;
+      var rSpec = extractQuestionRubricSpec(q);
+      rubricMap[q.id] = rSpec;
       lines.push('');
-      lines.push('### 主观第 ' + qNo + ' 题 | ID: `' + q.id + '` | 类型：' + (q.kind === 'calc' ? '计算题' : '简答题') + '（' + (q.tag || '') + '）| 满分：' + (q.points || 10) + ' 分');
+      lines.push('### 主观第 ' + qNo + ' 题 | ID: `' + q.id + '` | 题型：' + (q.kind === 'calc' ? '计算/应用题' : (q.tag || '简答题')) + ' | 满分：' + (q.points || 10) + ' 分');
       lines.push('【题目】');
       lines.push(mockHtmlToText(q.question));
-      var ans = mockState.textAnswers[idx] || '';
-      lines.push('【我的作答】');
-      lines.push(ans ? ans : '（未作答，请给 0 分）');
-      lines.push('【参考答案】');
-      lines.push(mockHtmlToText(q.referenceAnswer));
+      lines.push('【官方按点给分细则（共 ' + rSpec.length + ' 个得分点，合计 ' + (q.points || 10) + ' 分）】');
+      rSpec.forEach(function (rs) {
+        lines.push('  - 得分点 ' + rs.idx + '（满分 ' + rs.max + ' 分）' + rs.label + '：' + rs.refText + (rs.kws.length ? ' [采分关键词：' + rs.kws.join('、') + ']' : ''));
+      });
       if (q.scoringTip) {
-        lines.push('【评分提示】');
-        lines.push(mockHtmlToText(q.scoringTip));
+        lines.push('【阅卷扣分注意】' + mockHtmlToText(q.scoringTip));
       }
+      var ans = mockState.textAnswers[idx] || '';
+      lines.push('【学生实际作答】');
+      lines.push(ans.trim() ? ans : '（空白未作答，各得分点均给 0 分）');
     });
 
     lines.push('');
     lines.push('---');
-    lines.push('## 必须输出的导入 JSON 格式（请放在回复最末尾，使用 ```exam-grade-json 代码块包裹）');
+    lines.push('## 必须输出的导入 JSON 格式（放在回复最末尾，用 ```exam-grade-json 包裹；课程可选复习章节参考：' + (chapterNames || course.name) + '）');
     lines.push('```exam-grade-json');
     lines.push(JSON.stringify({
-      schema: 'exam-sprint-grade-v1',
-      summary: '用1-2句话总结本卷整体表现、失分主因和冲刺建议',
+      schema: 'exam-sprint-grade-v2',
+      examId: mockState.id,
+      courseId: course.id,
+      summary: '像阅卷老师一样用2句话总评本卷得分亮点、核心失分病灶与最后冲刺策略',
+      focusModules: ['最需优先回炉的重点章节或板块1', '重点复习板块2'],
       weakPoints: [
-        { topic: '最薄弱的知识点名称', severity: 'high', advice: '具体可执行的提分建议' }
+        {
+          topic: '具体薄弱知识点名称',
+          severity: 'high',
+          reviewModule: '对应重点复习章节名称',
+          advice: '指出刚才具体漏了什么采分点、接下来怎么背或练最提分'
+        }
       ],
       items: writtenList.map(function (q, i) {
+        var rSpec = rubricMap[q.id] || [];
         return {
           id: q.id,
           qNo: i + 1,
           score: 0,
           maxScore: Number(q.points) || 10,
           verdict: 'full | partial | wrong',
-          comment: '逐题批改点评（指出答对和扣分点）',
-          missedPoints: ['漏掉的关键词或步骤'],
-          suggestion: '一句话提分纠正建议'
+          rubricPoints: rSpec.map(function (rs) {
+            return {
+              point: rs.label,
+              earned: 0,
+              max: rs.max,
+              status: 'full | partial | wrong',
+              note: '指出该得分点答对了什么，或因漏写哪个词/步骤扣了几分'
+            };
+          }),
+          comment: '本题老师总评（肯定得分处 + 点明扣分原因）',
+          missedPoints: ['漏掉的核心采分词'],
+          suggestion: '一句话考场提分订正建议'
         };
       })
     }, null, 2));
@@ -1198,6 +1426,149 @@
     function p(n) { return String(n).padStart(2, '0'); }
     var stamp = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
     return (course.shortName || course.name || '模拟考') + '-综合模拟卷-' + stamp + '.md';
+  }
+
+  function renderRubricBreakdownHtml(rubricPoints) {
+    if (!Array.isArray(rubricPoints) || !rubricPoints.length) return '';
+    return '<div class="rubric-box">' +
+      '<div class="rubric-box-title">🧑‍🏫 阅卷老师按得分点批改明细</div>' +
+      '<div class="rubric-rows">' +
+        rubricPoints.map(function (rp, i) {
+          var st = rp.status === 'full' ? 'full' : (rp.status === 'partial' ? 'partial' : 'wrong');
+          var icon = st === 'full' ? '✓' : (st === 'partial' ? '◐' : '✕');
+          return '<div class="rubric-row is-' + st + '">' +
+            '<span class="rubric-score-pill is-' + st + '">' + icon + ' ' + fmtScoreNum(rp.earned) + '/' + fmtScoreNum(rp.max) + '分</span>' +
+            '<div class="rubric-main">' +
+              '<div class="rubric-point-name">' + esc(rp.point || ('得分点 ' + (i + 1))) + '</div>' +
+              (rp.note ? '<div class="rubric-point-note">' + esc(rp.note) + '</div>' : '') +
+            '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>' +
+    '</div>';
+  }
+
+  function resolveSubjectivePresets(course) {
+    var out = [];
+    if (!course) return out;
+    var availCalc = (course.calcQuestions || []).length;
+    var availShort = (course.essays || []).length;
+    var cp = course.comboPaper || {};
+    var hasAna = Array.isArray(cp.analysisQuestions) && cp.analysisQuestions.length > 0;
+    if (hasAna && availShort >= 2) {
+      var sPts = cp.shortPoints || 8;
+      var aPts = cp.analysisQuestions[0].points || 34;
+      out.push({
+        title: '✍️ 主观大题专项卷（' + (sPts * 2 + aPts) + '分）',
+        sub: '2 简答 + 1 材料分析 · 30 分钟',
+        desc: '跳过选择题直考主观大题，内置 AI 按得分点人工级精批',
+        mcq: 0, mins: 30, calc: 0, short: 2, analysis: 1
+      });
+    } else if (availCalc >= 2 && availShort >= 2) {
+      var cTake = Math.min(3, availCalc);
+      out.push({
+        title: '✍️ 计算+简答主观卷',
+        sub: cTake + ' 计算 + 2 简答 · 35 分钟',
+        desc: '专攻大题步骤分，支持内置 AI 按得分点逐条批改',
+        mcq: 0, mins: 35, calc: cTake, short: 2, analysis: 0
+      });
+    }
+    if (availShort >= 2) {
+      var takeS = Math.min(3, availShort);
+      var eachP = (cp && cp.shortPoints) ? cp.shortPoints : 10;
+      out.push({
+        title: '✍️ 简答极速抽查卷（' + (takeS * eachP) + '分）',
+        sub: takeS + ' 道核心简答/模板 · 18 分钟',
+        desc: '检验背诵真实留存率，AI 老师逐点抓漏词与扣分项',
+        mcq: 0, mins: 18, calc: 0, short: takeS, analysis: 0
+      });
+    }
+    return out;
+  }
+
+  // 智能将薄弱点文本映射到当前科目的具体复习板块（精讲章节 / 背题母题 / 刷题标签 / 实训工坊）
+  function resolveReviewTargets(course, topicText, hint) {
+    hint = hint || {};
+    var res = { lesson: null, essay: null, quizTag: '', lab: null, moduleLabel: '' };
+    if (!course) return res;
+    var needle = normLocalGradeStr((topicText || '') + ' ' + (hint.reviewModule || '') + ' ' + (hint.advice || ''));
+
+    if (hint.essayId) {
+      res.essay = (course.essays || []).find(function (e) { return e.id === hint.essayId; }) || null;
+    }
+    if (hint.drillTag) {
+      var hasT = (course.quizzes || []).some(function (q) { return q.tag === hint.drillTag; });
+      if (hasT) res.quizTag = hint.drillTag;
+    }
+
+    // 匹配最相关的必背简答母题
+    if (!res.essay && needle.length >= 2) {
+      var bestE = null, bestEScore = 0;
+      (course.essays || []).forEach(function (e) {
+        var hay = normLocalGradeStr(e.title + ' ' + (e.chapter || ''));
+        var sc = 0;
+        for (var i = 0; i < Math.min(needle.length - 1, 26); i += 2) {
+          var g = needle.slice(i, i + 2);
+          if (g.length === 2 && hay.indexOf(g) >= 0) sc += 1;
+        }
+        if (sc > bestEScore) { bestEScore = sc; bestE = e; }
+      });
+      if (bestEScore >= 2) res.essay = bestE;
+    }
+
+    // 匹配精讲章节
+    if (res.essay && res.essay.lessonId) {
+      res.lesson = (course.lessons || []).find(function (l) { return l.id === res.essay.lessonId; }) || null;
+    }
+    if (!res.lesson && needle.length >= 2) {
+      var bestL = null, bestLScore = 0;
+      (course.lessons || []).forEach(function (l) {
+        var hay = normLocalGradeStr(l.title + ' ' + (l.summary || ''));
+        var sc = 0;
+        for (var i = 0; i < Math.min(needle.length - 1, 26); i += 2) {
+          var g = needle.slice(i, i + 2);
+          if (g.length === 2 && hay.indexOf(g) >= 0) sc += 1;
+        }
+        if (sc > bestLScore) { bestLScore = sc; bestL = l; }
+      });
+      if (bestLScore >= 2) res.lesson = bestL;
+    }
+    if (!res.lesson && (course.lessons || []).length) {
+      res.lesson = course.lessons[0];
+    }
+
+    // 匹配刷题模块标签
+    if (!res.quizTag && needle.length >= 2) {
+      var tags = [];
+      (course.quizzes || []).forEach(function (q) { if (q.tag && tags.indexOf(q.tag) < 0) tags.push(q.tag); });
+      var bestT = '', bestTScore = 0;
+      tags.forEach(function (tg) {
+        var nt = normLocalGradeStr(tg);
+        var sc = 0;
+        for (var i = 0; i < nt.length - 1; i++) {
+          if (needle.indexOf(nt.slice(i, i + 2)) >= 0) sc += 1;
+        }
+        if (sc > bestTScore) { bestTScore = sc; bestT = tg; }
+      });
+      if (bestTScore >= 1) res.quizTag = bestT;
+    }
+
+    // 匹配实训工坊
+    if ((course.labs || []).length && needle.length >= 2) {
+      var bestLab = null, bestLabSc = 0;
+      course.labs.forEach(function (lb) {
+        var hl = normLocalGradeStr((lb.title || '') + ' ' + (lb.shortTitle || '') + ' ' + (lb.desc || ''));
+        var sc = 0;
+        for (var i = 0; i < Math.min(needle.length - 1, 24); i += 2) {
+          if (hl.indexOf(needle.slice(i, i + 2)) >= 0) sc += 1;
+        }
+        if (sc > bestLabSc) { bestLabSc = sc; bestLab = lb; }
+      });
+      if (bestLabSc >= 2) res.lab = bestLab;
+    }
+
+    res.moduleLabel = hint.reviewModule || (res.lesson ? res.lesson.title.split('：')[0] : (res.quizTag || course.shortName || course.name));
+    return res;
   }
 
   function refreshMockStage(course) {
@@ -1221,31 +1592,47 @@
       if (combo.analysis) comboParts.push(combo.analysis + ' 材料分析');
     }
     var comboHtml = combo
-      ? '<button type="button" class="mock-preset-card mock-combo-card" data-mock-start="' + combo.mcq + ',' + combo.minutes + '" data-mock-written="' + combo.calc + ',' + combo.short + ',' + (combo.analysis || 0) + '">' +
-          '<div class="mock-preset-num">100分综合仿真卷</div>' +
+      ? '<button type="button" class="mock-preset-card mock-combo-card" data-mock-title="100分综合仿真卷" data-mock-start="' + combo.mcq + ',' + combo.minutes + '" data-mock-written="' + combo.calc + ',' + combo.short + ',' + (combo.analysis || 0) + '">' +
+          '<div class="mock-preset-num">🏆 100分综合仿真卷</div>' +
           '<div class="mock-preset-sub">' + comboParts.join(' + ') + ' · ' + combo.minutes + ' 分钟</div>' +
-          '<div class="mock-preset-sub">交卷后支持「⚡ 离线本地采分词秒批」或一键发 AI 助教深度批改</div>' +
+          '<div class="mock-preset-sub">交卷支持「🧑‍🏫 内置AI按得分点直批」或「⚡ 离线本地秒批」</div>' +
         '</button>'
       : '';
+    var subjPresets = resolveSubjectivePresets(course);
+    var subjHtml = subjPresets.map(function (sp) {
+      return '<button type="button" class="mock-preset-card mock-subj-card" data-mock-title="' + esc(sp.title) + '" data-mock-start="' + sp.mcq + ',' + sp.mins + '" data-mock-written="' + sp.calc + ',' + sp.short + ',' + sp.analysis + '">' +
+        '<div class="mock-preset-num">' + esc(sp.title) + '</div>' +
+        '<div class="mock-preset-sub">' + esc(sp.sub) + '</div>' +
+        '<div class="mock-preset-sub">' + esc(sp.desc) + '</div>' +
+      '</button>';
+    }).join('');
     if (!mockState || mockState.courseId !== course.id) {
       clearMockTimer();
       mockState = null;
       var st = ES.getState ? ES.getState() : {};
       var wrongNum = ((st.wrongIds && st.wrongIds[course.id]) || []).length;
       var histList = (st.mockHistory && st.mockHistory[course.id]) || [];
+      var aiReady = !!(ES.ai && typeof ES.ai.isReady === 'function' && ES.ai.isReady());
+      var aiStatus = (ES.ai && typeof ES.ai.getStatusLabel === 'function') ? ES.ai.getStatusLabel() : '内置 AI 助教';
       var histHtml = '';
       if (histList.length) {
         histHtml = '<div class="card score-hist-card">' +
-          '<div class="section-title" style="margin-bottom:10px;"><span>📈 历次模拟考成绩档案</span><button type="button" class="mini-btn" id="btn-mock-clear-hist">清空记录</button></div>' +
+          '<div class="section-title" style="margin-bottom:10px;"><span>📈 本科目最近考试档案（共 ' + histList.length + ' 场）</span>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<button type="button" class="btn btn-soft btn-sm" id="btn-mock-go-myexams">📋 进入「我的考试」看薄弱点与重点复习 →</button>' +
+            '</div>' +
+          '</div>' +
           '<div class="score-hist-grid">' +
-            histList.map(function (h) {
+            histList.slice(0, 6).map(function (h) {
               var d = new Date(h.at || Date.now());
               var dStr = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+              var pLabel = h.paperTitle || (h.hasWritten ? '综合卷' : '选择模考');
+              var gTag = h.hasWritten ? (h.isFullyGraded ? (h.isLocalEstimate ? ' · 本地秒批' : ' · AI已精批') : ' · 待批改') : '';
               return '<button type="button" class="score-hist-item" data-mock-open-hist="' + esc(h.id) + '">' +
                 buildScoreRingSvg(h.score, h.maxScore || 100, { size: 54, stroke: 5, mini: true }) +
                 '<div class="score-hist-meta">' +
-                  '<div class="score-hist-title">' + (h.hasWritten ? (h.isFullyGraded ? '综合卷 · AI已批' : '综合卷 · 待导入') : '选择模考') + '</div>' +
-                  '<div class="score-hist-sub">' + dStr + ' · 选择 ' + h.mcqRight + '/' + h.mcqTotal + '</div>' +
+                  '<div class="score-hist-title">' + esc(pLabel) + esc(gTag) + '</div>' +
+                  '<div class="score-hist-sub">' + dStr + (h.mcqTotal ? (' · 选择 ' + h.mcqRight + '/' + h.mcqTotal) : (' · 主观 ' + (h.writtenTotal || 1) + ' 题')) + '</div>' +
                 '</div>' +
               '</button>';
             }).join('') +
@@ -1253,21 +1640,25 @@
         '</div>';
       }
       return '<div class="card">' +
-        '<div class="section-title"><span>🎯 考场真机限时模拟考</span><span class="badge">' + totalAvail + ' 选择题</span></div>' +
-        '<p class="muted" style="margin:0 0 14px;font-size:13.5px;">作答过程不剧透答案，交卷后呈现环形总分成绩单与薄弱点雷达；综合卷支持一键发给 AI 助教批改并直接导入结构化 JSON 成绩单。</p>' +
-        '<div class="mock-preset-grid">' +
-          '<button type="button" class="mock-preset-card" data-mock-start="15,15">' +
-            '<div class="mock-preset-num">15 题</div><div class="mock-preset-sub">15 分钟 · 极速热身</div>' +
-          '</button>' +
-          '<button type="button" class="mock-preset-card" data-mock-start="25,25">' +
-            '<div class="mock-preset-num">25 题</div><div class="mock-preset-sub">25 分钟 · 标准模考</div>' +
-          '</button>' +
-          '<button type="button" class="mock-preset-card" data-mock-start="' + totalAvail + ',' + Math.max(20, totalAvail) + '">' +
-            '<div class="mock-preset-num">全套 ' + totalAvail + ' 题</div><div class="mock-preset-sub">' + Math.max(20, totalAvail) + ' 分钟 · 终极通关</div>' +
-          '</button>' +
-          comboHtml +
+        '<div class="section-title">' +
+          '<span>🎯 发起模拟考试 & 主观题人工级阅卷</span>' +
+          '<button type="button" class="mini-btn" id="btn-mock-top-myexams">📋 我的考试 (' + histList.length + ') →</button>' +
         '</div>' +
-        '<label class="mock-opt-check"><input type="checkbox" id="mock-prio-weak" checked /> 优先抽取错题本（' + wrongNum + ' 题）与未做题</label>' +
+        '<p class="muted" style="margin:0 0 12px;font-size:13.5px;">支持<strong>全真 100 分综合卷</strong>与<strong>纯简答/计算/材料分析主观卷</strong>！交卷后可直接调用右上角内置 API（当前：<strong>' + esc(aiStatus) + '</strong>' + (aiReady ? ' ✓ 已就绪' : ' · 点击可配 DeepSeek Key') + '）按官方得分点逐条批改，自动汇总薄弱点与重点复习板块。</p>' +
+        '<div class="mock-preset-grid">' +
+          comboHtml +
+          subjHtml +
+          '<button type="button" class="mock-preset-card" data-mock-title="15题极速热身" data-mock-start="15,15">' +
+            '<div class="mock-preset-num">15 题选择</div><div class="mock-preset-sub">15 分钟 · 极速热身</div>' +
+          '</button>' +
+          '<button type="button" class="mock-preset-card" data-mock-title="25题标准选择模考" data-mock-start="25,25">' +
+            '<div class="mock-preset-num">25 题选择</div><div class="mock-preset-sub">25 分钟 · 标准模考</div>' +
+          '</button>' +
+          '<button type="button" class="mock-preset-card" data-mock-title="全题库通关模考" data-mock-start="' + totalAvail + ',' + Math.max(20, totalAvail) + '">' +
+            '<div class="mock-preset-num">全套 ' + totalAvail + ' 题</div><div class="mock-preset-sub">' + Math.max(20, totalAvail) + ' 分钟 · 选择通关</div>' +
+          '</button>' +
+        '</div>' +
+        '<label class="mock-opt-check"><input type="checkbox" id="mock-prio-weak" checked /> 优先抽取错题本（' + wrongNum + ' 题）、老师划重点与未做题</label>' +
       '</div>' + histHtml;
     }
 
@@ -1281,9 +1672,11 @@
       var tone = scoreToneFromPct(sum.isFullyGraded ? sum.totalPct : sum.effectivePct);
       var ringSub = sum.isFullyGraded
         ? (sum.totalPct + '% · ' + (sum.totalPct >= 85 ? '优秀' : (sum.totalPct >= 70 ? '优良' : (sum.totalPct >= 60 ? '及格' : '待加强'))))
-        : ('客观 ' + fmtScoreNum(sum.mcqScore) + ' · 待批 ' + fmtScoreNum(sum.pendingMax));
+        : (sum.mcqTotal > 0 ? ('客观 ' + fmtScoreNum(sum.mcqScore) + ' · 待批 ' + fmtScoreNum(sum.pendingMax)) : ('待批 ' + fmtScoreNum(sum.pendingMax) + '分'));
 
       var itemsById = (mockState.aiGrade && mockState.aiGrade.itemsById) || {};
+      var isLocalEst = !!(mockState.aiGrade && mockState.aiGrade.isLocalEstimate);
+      var focusMods = (mockState.aiGrade && Array.isArray(mockState.aiGrade.focusModules)) ? mockState.aiGrade.focusModules : [];
       var filter = mockState.reviewFilter || 'all';
       var wrongWrittenCnt = qs.filter(function (q) {
         if (!isWrittenQuestion(q)) return false;
@@ -1307,55 +1700,63 @@
           '<div class="score-hero-info">' +
             '<div class="score-hero-badges">' +
               '<span class="badge ' + (sum.isFullyGraded ? tone.badge : 'badge-warn') + '">' +
-                (sum.isFullyGraded ? ('🏆 ' + tone.label) : '⏳ 选择已出分 · 待导入 AI 主观批改') +
+                (sum.isFullyGraded ? ((isLocalEst ? '⚡ 本地秒批 · ' : '🧑‍🏫 AI按点已批 · ') + tone.label) : '⏳ 待 AI 阅卷老师按得分点批改') +
               '</span>' +
-              '<span class="badge">' + esc(course.shortName || course.name) + ' · 用时 ' + formatSec(sum.usedSec) + '</span>' +
+              '<span class="badge">' + esc(mockState.paperTitle || (course.shortName || course.name)) + ' · 用时 ' + formatSec(sum.usedSec) + '</span>' +
             '</div>' +
-            (sum.summary
-              ? '<div class="score-ai-summary"><span class="score-ai-summary-tag">AI 阅卷总评</span>' + esc(sum.summary) + '</div>'
-              : '<p class="muted" style="margin:8px 0 10px;font-size:13.5px;">' + (sum.hasWritten
-                  ? '客观题已自动判分。点击下方「发给 AI 助教」批改主观题后，在右侧回复点一下即可导入完整成绩与薄弱点诊断。'
-                  : '本次模拟考已自动入档，答错的题目已同步归入错题本，下方雷达按薄弱程度从低到高排列。') + '</p>') +
+            (mockState.aiGradingLive
+              ? '<div class="ai-live-grading-bar" id="mock-ai-live-bar"><span class="ai-live-dot"></span><span>🧑‍🏫 内置 AI 阅卷老师正在逐题按得分点批改中… 已生成 <strong id="mock-ai-live-chars">' + (mockState.aiGradingChars || 0) + '</strong> 字（批完自动生成成绩单与薄弱板块）</span></div>'
+              : (sum.summary
+                  ? '<div class="score-ai-summary"><span class="score-ai-summary-tag">' + (isLocalEst ? '本地秒批总评' : '🧑‍🏫 阅卷老师总评') + '</span>' + esc(sum.summary) + '</div>'
+                  : '<p class="muted" style="margin:8px 0 10px;font-size:13.5px;">' + (sum.hasWritten
+                      ? '点击下方「🧑‍🏫 AI 老师按得分点直批」直接调用内置 DeepSeek/API 像老师人工阅卷一样逐点给分并自动导入成绩单！'
+                      : '本次模拟考已自动归入「我的考试」，错题已同步进错题本。') + '</p>')) +
+            (focusMods.length
+              ? '<div class="focus-mod-strip"><span class="focus-mod-tag">🚨 重点回炉板块：</span>' + focusMods.map(function (fm) { return '<span class="badge badge-danger">' + esc(fm) + '</span>'; }).join(' ') + '</div>'
+              : '') +
             '<div class="score-sub-grid">' +
-              '<div class="score-sub-tile">' +
-                '<div class="score-sub-label">客观选择题</div>' +
-                '<div class="score-sub-val"><strong>' + fmtScoreNum(sum.mcqScore) + '</strong><span>/' + fmtScoreNum(sum.mcqMax) + '</span></div>' +
-                '<div class="score-sub-foot">答对 ' + sum.mcqRight + '/' + sum.mcqTotal + ' 题</div>' +
-              '</div>' +
+              (sum.mcqTotal > 0 ? (
+                '<div class="score-sub-tile">' +
+                  '<div class="score-sub-label">客观选择题</div>' +
+                  '<div class="score-sub-val"><strong>' + fmtScoreNum(sum.mcqScore) + '</strong><span>/' + fmtScoreNum(sum.mcqMax) + '</span></div>' +
+                  '<div class="score-sub-foot">答对 ' + sum.mcqRight + '/' + sum.mcqTotal + ' 题</div>' +
+                '</div>'
+              ) : '') +
               (sum.hasWritten ? (
                 '<div class="score-sub-tile">' +
-                  '<div class="score-sub-label">主观计算/简答</div>' +
+                  '<div class="score-sub-label">主观按点得分</div>' +
                   '<div class="score-sub-val"><strong>' + (sum.writtenGraded ? fmtScoreNum(sum.writtenEarned) : '—') + '</strong><span>/' + fmtScoreNum(sum.writtenMax) + '</span></div>' +
-                  '<div class="score-sub-foot">' + (sum.isFullyGraded ? 'AI 已全量批改' : '已批 ' + sum.writtenGraded + '/' + sum.writtenTotal + ' 题') + '</div>' +
+                  '<div class="score-sub-foot">' + (sum.isFullyGraded ? (isLocalEst ? '本地秒批(可AI覆写)' : 'AI 老师逐点已批') : '已批 ' + sum.writtenGraded + '/' + sum.writtenTotal + ' 题') + '</div>' +
                 '</div>'
               ) : '') +
               '<div class="score-sub-tile">' +
                 '<div class="score-sub-label">当前得分率</div>' +
                 '<div class="score-sub-val"><strong>' + (sum.isFullyGraded ? sum.totalPct : sum.effectivePct) + '%</strong><span>' + (sum.isFullyGraded ? '总卷' : '已批') + '</span></div>' +
-                '<div class="score-sub-foot">错题/失分 ' + totalLostCnt + ' 题</div>' +
+                '<div class="score-sub-foot">失分/扣分 ' + totalLostCnt + ' 题</div>' +
               '</div>' +
             '</div>' +
             '<div class="btn-row" style="margin:12px 0 0;flex-wrap:wrap;gap:7px;">' +
-              '<button type="button" class="btn btn-primary btn-sm" id="btn-mock-restart">🎯 再来一套模拟考</button>' +
+              (sum.hasWritten ? '<button type="button" class="btn btn-primary btn-sm" id="btn-mock-ask-ai"' + (mockState.aiGradingLive ? ' disabled' : '') + '>' + (mockState.aiGradingLive ? '⏳ AI 正在逐点阅卷…' : '🧑‍🏫 AI 老师按得分点直批') + '</button>' : '') +
               (sum.hasWritten ? '<button type="button" class="btn btn-soft btn-sm" id="btn-mock-local-grade">⚡ 本地采分词秒批</button>' : '') +
-              (sum.hasWritten ? '<button type="button" class="btn btn-soft btn-sm" id="btn-mock-ask-ai">🤖 发给 AI 助教批改</button>' : '') +
-              (sum.hasWritten ? '<button type="button" class="btn btn-outline btn-sm" id="btn-mock-toggle-json">' + (mockState.showJsonBox ? '收起 JSON 导入' : '📥 粘贴导入 AI JSON') + '</button>' : '') +
+              '<button type="button" class="btn btn-soft btn-sm" id="btn-mock-go-myexams">📋 我的考试 & 重点复习 →</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" id="btn-mock-restart">↻ 再考一套</button>' +
+              (sum.hasWritten ? '<button type="button" class="btn btn-outline btn-sm" id="btn-mock-toggle-json">' + (mockState.showJsonBox ? '收起导入框' : '📥 粘贴外部 AI JSON') + '</button>' : '') +
             '</div>' +
           '</div>' +
         '</div>' +
       '</div>';
 
-      // AI 批改与 JSON 导入区（有主观题且未全批或展开导入框时显示）
-      if (sum.hasWritten && (!sum.isFullyGraded || mockState.showJsonBox)) {
+      // AI 批改与 JSON 导入区（有主观题且未全批、或本地秒批后提示升级 AI 精批、或展开导入框时显示）
+      if (sum.hasWritten && (!sum.isFullyGraded || isLocalEst || mockState.showJsonBox)) {
         html += '<div class="card score-import-card">' +
-          '<div class="section-title" style="margin-bottom:8px;"><span>🤖 AI 阅卷 & 一键导入成绩单</span><span class="badge ' + (sum.isFullyGraded ? 'badge-ok' : 'badge-warn') + '">' + (sum.isFullyGraded ? '已导入 ' + sum.writtenGraded + '/' + sum.writtenTotal + ' 题' : '待批 ' + sum.writtenTotal + ' 道主观题') + '</span></div>' +
-          '<p class="muted" style="margin:0 0 10px;font-size:13px;">点 <strong>「发给 AI 助教」</strong> 后，AI 会在批改末尾输出 <code>exam-grade-json</code>，在右侧聊天框点一下 <strong>「📊 一键导入模拟考成绩报告」</strong> 即可秒出完整圆环总分！用外部 AI 批改也可直接粘贴整段回复导入。</p>' +
+          '<div class="section-title" style="margin-bottom:8px;"><span>🧑‍🏫 AI 老师按得分点人工级批改</span><span class="badge ' + (sum.isFullyGraded && !isLocalEst ? 'badge-ok' : 'badge-warn') + '">' + (sum.isFullyGraded ? (isLocalEst ? '当前为本地采分词估分 · 可用 AI 深度覆写' : 'AI 已精批 ' + sum.writtenGraded + '/' + sum.writtenTotal + ' 题') : '待批 ' + sum.writtenTotal + ' 道主观题') + '</span></div>' +
+          '<p class="muted" style="margin:0 0 10px;font-size:13px;">点 <strong>「🧑‍🏫 AI 老师按得分点直批」</strong> 将直接调用内置 DeepSeek/Gemini/本地 API 按每题得分点逐条给分，<strong>批完自动导入总分圆环、红笔扣分明细与「我的考试」薄弱板块</strong>（也可在右侧助教窗点「一键导入」或粘贴外部 AI 回复）。</p>' +
           '<div class="btn-row" style="margin:0;flex-wrap:wrap;gap:7px;">' +
-            '<button type="button" class="btn btn-primary btn-sm" id="btn-mock-local-grade-2">⚡ 离线本地采分词秒批估分</button>' +
-            '<button type="button" class="btn btn-soft btn-sm" id="btn-mock-ask-ai-2">🤖 发给右侧 AI 助教批改</button>' +
-            '<button type="button" class="btn btn-outline btn-sm" id="btn-mock-copy-ai">📋 复制整卷（含 JSON 模板）</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" id="btn-mock-ask-ai-2"' + (mockState.aiGradingLive ? ' disabled' : '') + '>' + (mockState.aiGradingLive ? '⏳ AI 老师正在批改…' : '🧑‍🏫 调用内置 AI 按得分点直批') + '</button>' +
+            '<button type="button" class="btn btn-soft btn-sm" id="btn-mock-local-grade-2">⚡ 离线本地按点秒批</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="btn-mock-copy-ai">📋 复制考卷给外部 AI</button>' +
             '<button type="button" class="btn btn-outline btn-sm" id="btn-mock-download-ai">⬇️ 导出 .md</button>' +
-            (!mockState.showJsonBox ? '<button type="button" class="btn btn-soft btn-sm" id="btn-mock-open-json">📥 粘贴外部 AI 批改 JSON</button>' : '') +
+            (!mockState.showJsonBox ? '<button type="button" class="btn btn-outline btn-sm" id="btn-mock-open-json">📥 粘贴外部 AI 批改回复</button>' : '') +
           '</div>' +
           (mockState.showJsonBox ? (
             '<div class="score-json-drawer">' +
@@ -1396,16 +1797,19 @@
               sum.weakPoints.map(function (wp) {
                 var sevCls = wp.severity === 'high' ? 'sev-high' : (wp.severity === 'low' ? 'sev-low' : 'sev-mid');
                 var sevTxt = wp.severity === 'high' ? '高危失分' : (wp.severity === 'low' ? '提升空间' : '易漏细节');
+                var rTargets = resolveReviewTargets(course, wp.topic, wp);
                 return '<div class="weak-point-item ' + sevCls + '">' +
                   '<div class="weak-point-head">' +
                     '<strong class="weak-point-topic">' + esc(wp.topic) + '</strong>' +
                     '<span class="weak-sev-pill ' + sevCls + '">' + sevTxt + '</span>' +
                   '</div>' +
+                  (rTargets.moduleLabel ? '<div class="muted" style="font-size:12px;margin-top:2px;">📌 建议回炉板块：<strong>' + esc(rTargets.moduleLabel) + '</strong></div>' : '') +
                   (wp.advice ? '<div class="weak-point-advice">' + esc(wp.advice) + '</div>' : '') +
                   '<div class="weak-point-actions">' +
-                    '<button type="button" class="mini-btn" data-mock-ai-weak="' + esc(wp.topic) + '">✨ 让 AI 出 2 道巩固题</button>' +
-                    (wp.drillTag ? '<button type="button" class="mini-btn" data-mock-drill-tag="' + esc(wp.drillTag) + '">去刷该模块 →</button>' : '') +
-                    (wp.essayId ? '<button type="button" class="mini-btn" data-mock-go-essay="' + esc(wp.essayId) + '">背对应简答 →</button>' : '') +
+                    (rTargets.lesson ? '<button type="button" class="mini-btn" data-mock-go-lesson="' + esc(rTargets.lesson.id) + '">📖 学精讲</button>' : '') +
+                    (rTargets.essay ? '<button type="button" class="mini-btn" data-mock-go-essay="' + esc(rTargets.essay.id) + '">🎙️ 背母题</button>' : '') +
+                    (rTargets.quizTag ? '<button type="button" class="mini-btn" data-mock-drill-tag="' + esc(rTargets.quizTag) + '">⚡ 刷专项题</button>' : '') +
+                    '<button type="button" class="mini-btn" data-mock-ai-weak="' + esc(wp.topic) + '">✨ AI出2道巩固题</button>' +
                   '</div>' +
                 '</div>';
               }).join('') +
@@ -1448,11 +1852,12 @@
                   : '<div class="score-q-pending-ring"><span>?</span><small>/' + fmtScoreNum(qMax) + '</small></div>') +
               '</div>' +
             '</div>' +
-            (g && (g.comment || (g.missedPoints && g.missedPoints.length) || g.suggestion) ? (
+            (g && ((g.rubricPoints && g.rubricPoints.length) || g.comment || (g.missedPoints && g.missedPoints.length) || g.suggestion) ? (
               '<div class="score-ai-feedback">' +
-                (g.comment ? '<div class="score-ai-fb-line"><strong>📝 阅卷点评：</strong>' + esc(g.comment) + '</div>' : '') +
+                renderRubricBreakdownHtml(g.rubricPoints) +
+                (g.comment ? '<div class="score-ai-fb-line"><strong>📝 老师总评：</strong>' + esc(g.comment) + '</div>' : '') +
                 (g.missedPoints && g.missedPoints.length
-                  ? '<div class="score-missed-row"><strong>漏掉要点：</strong>' + g.missedPoints.map(function (mp) { return '<span class="score-missed-chip">' + esc(mp) + '</span>'; }).join('') + '</div>'
+                  ? '<div class="score-missed-row"><strong>漏掉采分词：</strong>' + g.missedPoints.map(function (mp) { return '<span class="score-missed-chip">' + esc(mp) + '</span>'; }).join('') + '</div>'
                   : '') +
                 (g.suggestion ? '<div class="score-ai-fb-tip">💡 提分建议：' + esc(g.suggestion) + '</div>' : '') +
               '</div>'
@@ -1559,6 +1964,7 @@
         var parts = b.getAttribute('data-mock-start').split(',');
         var prio = document.getElementById('mock-prio-weak');
         var written = b.getAttribute('data-mock-written');
+        var customTitle = b.getAttribute('data-mock-title') || '';
         var writtenSpec = null;
         if (written) {
           var wp = written.split(',');
@@ -1568,9 +1974,13 @@
             analysis: parseInt(wp[2], 10) || 0
           };
         }
-        startMockExam(course, parseInt(parts[0], 10), parseInt(parts[1], 10), !prio || prio.checked, writtenSpec);
+        startMockExam(course, parseInt(parts[0], 10), parseInt(parts[1], 10), !prio || prio.checked, writtenSpec, customTitle);
       };
     });
+    var goMy1 = box.querySelector('#btn-mock-go-myexams');
+    if (goMy1) goMy1.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'exams' }); };
+    var goMy2 = box.querySelector('#btn-mock-top-myexams');
+    if (goMy2) goMy2.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'exams' }); };
     box.querySelectorAll('[data-mock-opt]').forEach(function (b) {
       b.onclick = function () {
         if (!mockState || mockState.submitted) return;
@@ -1654,17 +2064,49 @@
       if (ES.showToast) ES.showToast('已导出本卷 .md，可发给 AI 批改');
     };
     function triggerAskAiGrade() {
+      if (!mockState) return;
+      if (!ES.ai || typeof ES.ai.askText !== 'function') {
+        if (ES.showToast) ES.showToast('AI 助教未加载，请用「复制考卷」或「本地秒批」');
+        return;
+      }
+      if (typeof ES.ai.isReady === 'function' && !ES.ai.isReady()) {
+        ES.ai.openSettings();
+        return;
+      }
+      var targetExamId = mockState.id;
       var text = buildMockExportText(course);
       var wCnt = mockState.questions.filter(isWrittenQuestion).length;
       var mCnt = mockState.questions.length - wCnt;
-      if (ES.ai && typeof ES.ai.askText === 'function') {
-        ES.ai.askText(text, {
-          tag: '模拟考批改',
-          displayText: '📄 请帮我批改《' + (course.shortName || course.name) + '》综合模拟卷（' + mCnt + ' 选择 + ' + wCnt + ' 主观题，请输出可导入成绩单 JSON）'
-        });
-      } else if (ES.showToast) {
-        ES.showToast('AI 助教未加载，请用「复制整卷」');
-      }
+      mockState.aiGradingLive = true;
+      mockState.aiGradingChars = 0;
+      refreshMockStage(course);
+
+      ES.ai.askText(text, {
+        tag: 'AI按点阅卷',
+        silentDrawerOnMobile: true,
+        displayText: '🧑‍🏫 请按官方得分点逐条批改《' + (course.shortName || course.name) + ' · ' + (mockState.paperTitle || '模拟卷') + '》（' + (mCnt ? mCnt + ' 选择 + ' : '') + wCnt + ' 主观题）',
+        onProgress: function (charLen) {
+          if (mockState && mockState.id === targetExamId) {
+            mockState.aiGradingChars = charLen;
+            var el = document.getElementById('mock-ai-live-chars');
+            if (el) el.textContent = String(charLen);
+          }
+        },
+        onComplete: function (fullText, errMsg) {
+          if (mockState && mockState.id === targetExamId) {
+            mockState.aiGradingLive = false;
+          }
+          if (!errMsg && fullText) {
+            var res = importAiGrade(fullText, course, { targetExamId: targetExamId });
+            if (res && res.ok) {
+              if (ES.showToast) ES.showToast('🎉 AI 老师按得分点批改完成：' + res.scoreLabel + '（已同步至我的考试）！');
+              return true;
+            }
+          }
+          refreshMockStage(course);
+          return false;
+        }
+      });
     }
     function triggerLocalGrade() {
       var res = autoGradeWrittenLocally(course);
@@ -1723,6 +2165,7 @@
           score: sc,
           maxScore: qMax,
           verdict: sc >= qMax - 0.01 ? 'full' : (sc > 0 ? 'partial' : 'wrong'),
+          rubricPoints: prev.rubricPoints || [],
           comment: prev.comment || '手动自评打分',
           missedPoints: prev.missedPoints || [],
           suggestion: prev.suggestion || ''
@@ -1742,6 +2185,12 @@
         }
       };
     });
+    box.querySelectorAll('[data-mock-go-lesson]').forEach(function (b) {
+      b.onclick = function () {
+        var lid = b.getAttribute('data-mock-go-lesson');
+        ES.navigate({ tab: 'lessons', lessonId: lid });
+      };
+    });
     box.querySelectorAll('[data-mock-go-essay]').forEach(function (b) {
       b.onclick = function () {
         var eid = b.getAttribute('data-mock-go-essay');
@@ -1758,6 +2207,9 @@
         mockState = {
           id: found.id,
           courseId: course.id,
+          paperKind: found.paperKind || 'combo',
+          paperTitle: found.paperTitle || '历史考卷',
+          at: found.at,
           questions: found.questions || [],
           answers: found.answers || {},
           textAnswers: found.textAnswers || {},
@@ -1767,6 +2219,7 @@
           remainSec: found.remainSec || 0,
           hideTimer: false,
           submitted: true,
+          aiGradingLive: false,
           reviewFilter: 'all',
           showJsonBox: false,
           aiGrade: found.aiGrade || null,
@@ -1811,6 +2264,633 @@
 
   function renderMockExam(course) {
     return '<div id="mock-exam-stage">' + buildMockInner(course) + '</div>';
+  }
+
+  // =========================================================================
+  // 3.5 单题主观 AI 按得分点精批桥（供「背题舱·白纸全默写」与「34分分析工坊」直接调用并入档我的考试）
+  // =========================================================================
+  function gradeSingleSubjective(course, spec, userAnswer, callbacks) {
+    callbacks = callbacks || {};
+    if (!course || !spec) return;
+    if (!ES.ai || typeof ES.ai.askText !== 'function') {
+      if (ES.showToast) ES.showToast('AI 助教未加载');
+      return;
+    }
+    if (typeof ES.ai.isReady === 'function' && !ES.ai.isReady()) {
+      ES.ai.openSettings();
+      if (callbacks.onError) callbacks.onError('not_ready');
+      return;
+    }
+
+    var pts = Number(spec.points) || 10;
+    var qObj = {
+      id: spec.id || ('single-' + Date.now()),
+      essayId: spec.essayId || '',
+      kind: 'short',
+      tag: spec.tag || '主观精批',
+      question: spec.question || spec.title || '主观题',
+      rawAnswer: String(spec.rawAnswer || spec.referenceAnswer || ''),
+      referenceAnswer: String(spec.referenceAnswer || spec.rawAnswer || '').replace(/\[\[([\s\S]+?)\]\]/g, '<strong>$1</strong>'),
+      scoringTip: spec.scoringTip || '',
+      customRubric: spec.customRubric || null,
+      points: pts
+    };
+
+    var singleExam = {
+      id: 'single-' + Date.now(),
+      courseId: course.id,
+      paperKind: 'single',
+      paperTitle: '单题精批 · ' + stripMarkup(spec.title || spec.question || '主观题').slice(0, 18),
+      at: Date.now(),
+      questions: [qObj],
+      answers: {},
+      textAnswers: { 0: String(userAnswer || '') },
+      flags: {},
+      cursor: 0,
+      totalSec: spec.elapsedSec || 0,
+      remainSec: 0,
+      submitted: true,
+      aiGrade: null
+    };
+    saveMockToHistory(course, singleExam);
+
+    var prevMock = mockState;
+    mockState = singleExam;
+    var promptText = buildMockExportText(course);
+    mockState = prevMock;
+
+    if (callbacks.onStart) callbacks.onStart(singleExam.id);
+
+    ES.ai.askText(promptText, {
+      tag: '单题按点阅卷',
+      silentDrawerOnMobile: true,
+      displayText: '🧑‍🏫 请按官方得分点逐条批改（满分 ' + pts + ' 分）：' + stripMarkup(spec.title || spec.question || '').slice(0, 32),
+      onProgress: function (chars) {
+        if (callbacks.onProgress) callbacks.onProgress(chars);
+      },
+      onComplete: function (fullText, errMsg) {
+        if (errMsg || !fullText) {
+          if (callbacks.onError) callbacks.onError(errMsg || 'empty');
+          return false;
+        }
+        var savedMock = mockState;
+        var imp = importAiGrade(fullText, course, { stayOnCurrentView: true, targetExamId: singleExam.id });
+        mockState = savedMock;
+        if (imp && imp.ok) {
+          var itemG = imp.aiGrade && imp.aiGrade.itemsById ? imp.aiGrade.itemsById[qObj.id] : null;
+          if (callbacks.onSuccess) {
+            callbacks.onSuccess({
+              examId: singleExam.id,
+              score: itemG ? itemG.score : imp.score,
+              maxScore: pts,
+              itemGrade: itemG,
+              summary: (imp.aiGrade && imp.aiGrade.summary) || '',
+              focusModules: (imp.aiGrade && imp.aiGrade.focusModules) || [],
+              weakPoints: (imp.aiGrade && imp.aiGrade.weakPoints) || []
+            });
+          }
+          if (ES.showToast) ES.showToast('🎉 AI 老师按得分点批改完成：' + imp.scoreLabel + '（已同步至我的考试）');
+          return true;
+        }
+        if (callbacks.onError) callbacks.onError('parse_failed');
+        return false;
+      }
+    });
+  }
+
+  // =========================================================================
+  // 3.8 「我的考试」独立模块（历史考卷档案 · AI 一键导入 · 累计薄弱点与重点复习板块）
+  // =========================================================================
+  var myExamsScope = 'current'; // current | all
+  var myExamsShowPaste = false;
+  var myExamsLiveId = '';
+  var myExamsLiveChars = 0;
+
+  function collectAggregatedWeakPlan(course) {
+    var st = ES.getState ? ES.getState() : {};
+    var hist = (st.mockHistory && st.mockHistory[course.id]) || [];
+    var bucketMap = {}; // key -> { topic, count, highCnt, advices:[], essayId, drillTag, reviewModule }
+
+    function addWeakSignal(topic, sev, advice, extra) {
+      extra = extra || {};
+      var cleanT = String(topic || '').trim();
+      if (!cleanT) return;
+      var key = normLocalGradeStr(cleanT).slice(0, 14) || cleanT;
+      if (!bucketMap[key]) {
+        bucketMap[key] = {
+          topic: cleanT,
+          count: 0,
+          highCnt: 0,
+          advices: [],
+          essayId: extra.essayId || '',
+          drillTag: extra.drillTag || '',
+          reviewModule: extra.reviewModule || ''
+        };
+      }
+      var b = bucketMap[key];
+      b.count += (extra.weight || 1);
+      if (sev === 'high') b.highCnt += 1;
+      if (advice && b.advices.indexOf(advice) < 0 && b.advices.length < 2) b.advices.push(advice);
+      if (!b.essayId && extra.essayId) b.essayId = extra.essayId;
+      if (!b.drillTag && extra.drillTag) b.drillTag = extra.drillTag;
+      if (!b.reviewModule && extra.reviewModule) b.reviewModule = extra.reviewModule;
+    }
+
+    // 1) 来自历史考试 AI 诊断的 weakPoints、focusModules 与扣分的 rubricPoints
+    hist.forEach(function (h) {
+      var ag = h.aiGrade;
+      if (ag) {
+        (ag.weakPoints || []).forEach(function (wp) {
+          addWeakSignal(wp.topic, wp.severity || 'mid', wp.advice, {
+            weight: 2,
+            essayId: wp.essayId,
+            drillTag: wp.drillTag,
+            reviewModule: wp.reviewModule
+          });
+        });
+        (ag.focusModules || []).forEach(function (fm) {
+          addWeakSignal(fm, 'high', 'AI 阅卷老师点名优先回炉巩固该核心板块', { weight: 2, reviewModule: fm });
+        });
+        var itemsMap = ag.itemsById || {};
+        (h.questions || []).forEach(function (q) {
+          if (!isWrittenQuestion(q)) return;
+          var g = itemsMap[q.id];
+          if (!g) return;
+          var qMax = Number(q.points) || 10;
+          if (g.score < qMax * 0.78) {
+            var lostRubrics = (g.rubricPoints || []).filter(function (rp) { return rp.status !== 'full'; }).map(function (rp) { return rp.point; });
+            var tip = lostRubrics.length
+              ? ('失分得分点：' + lostRubrics.slice(0, 2).join('；'))
+              : ((g.missedPoints && g.missedPoints.length) ? ('漏背采分词：' + g.missedPoints.slice(0, 4).join('、')) : (g.suggestion || '主观得分率偏低'));
+            addWeakSignal(stripMarkup(q.question).slice(0, 24), g.score < qMax * 0.5 ? 'high' : 'mid', tip, {
+              weight: 1.5,
+              essayId: q.essayId || ''
+            });
+          }
+        });
+      }
+      // 历史考试客观错题统计
+      (h.questions || []).forEach(function (q, idx) {
+        if (isWrittenQuestion(q)) return;
+        var sel = h.answers && h.answers[idx];
+        if (sel !== q.answer && q.tag) {
+          addWeakSignal(q.tag, 'mid', '模拟考选择题在该模块出现失分，建议集中清扫易混概念陷阱', { weight: 1, drillTag: q.tag });
+        }
+      });
+    });
+
+    // 2) 结合平时刷题正确率 < 78% 的模块 & 背题舱标记薄弱的母题
+    var ansMap = (st.quizAnswers && st.quizAnswers[course.id]) || {};
+    var tagAcc = {};
+    (course.quizzes || []).forEach(function (q) {
+      var a = ansMap[q.id];
+      if (!a) return;
+      var tg = q.tag || '综合';
+      if (!tagAcc[tg]) tagAcc[tg] = { ok: 0, tot: 0 };
+      tagAcc[tg].tot += 1;
+      if (a.correct) tagAcc[tg].ok += 1;
+    });
+    Object.keys(tagAcc).forEach(function (tg) {
+      var r = tagAcc[tg];
+      var pct = Math.round((r.ok / r.tot) * 100);
+      if (r.tot >= 2 && pct < 78) {
+        addWeakSignal(tg, pct < 55 ? 'high' : 'mid', '题库练习正确率 ' + pct + '%（' + r.ok + '/' + r.tot + '），存在高频偷换概念盲区', {
+          weight: 1.2,
+          drillTag: tg
+        });
+      }
+    });
+
+    var rStats = (st.reciteStats && st.reciteStats[course.id]) || {};
+    (course.essays || []).forEach(function (es) {
+      var rs = rStats[es.id];
+      if (rs && (rs.weak || (rs.bestScore && rs.bestScore < 72))) {
+        addWeakSignal(es.title.replace(/^[^：:]+[：:]\s*/, '').slice(0, 22), 'high', '背题舱默写最高得分率 ' + (rs.bestScore || 0) + '%，采分词尚未锁牢', {
+          weight: 1.5,
+          essayId: es.id
+        });
+      }
+    });
+
+    return Object.keys(bucketMap).map(function (k) {
+      var item = bucketMap[k];
+      item.targets = resolveReviewTargets(course, item.topic, item);
+      return item;
+    }).sort(function (a, b) {
+      if (b.highCnt !== a.highCnt) return b.highCnt - a.highCnt;
+      return b.count - a.count;
+    }).slice(0, 6);
+  }
+
+  function refreshMyExamsStage(course) {
+    var box = document.getElementById('my-exams-stage');
+    if (box) {
+      box.innerHTML = buildMyExamsInner(course);
+      bindMyExamsEvents(box, course);
+    } else if (ES.rerender) {
+      ES.rerender();
+    }
+  }
+
+  function getCourseExamCount(courseId) {
+    var st = ES.getState ? ES.getState() : {};
+    return ((st.mockHistory && st.mockHistory[courseId]) || []).length;
+  }
+
+  function buildMyExamsInner(course) {
+    var st = ES.getState ? ES.getState() : {};
+    var allCourses = ES.courses || [course];
+    var curHist = ((st.mockHistory && st.mockHistory[course.id]) || []).slice();
+    var allHist = [];
+    allCourses.forEach(function (c) {
+      ((st.mockHistory && st.mockHistory[c.id]) || []).forEach(function (h) {
+        allHist.push(Object.assign({ _courseShort: c.shortName || c.name, _courseObj: c }, h));
+      });
+    });
+    allHist.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+
+    var activeList = myExamsScope === 'all'
+      ? allHist
+      : curHist.map(function (h) { return Object.assign({ _courseShort: course.shortName || course.name, _courseObj: course }, h); });
+
+    var totalCnt = activeList.length;
+    var avgPct = totalCnt
+      ? Math.round(activeList.reduce(function (s, h) { return s + (Number(h.pct) || Math.round(((Number(h.score) || 0) / Math.max(1, Number(h.maxScore) || 100)) * 100)); }, 0) / totalCnt)
+      : 0;
+    var bestPct = totalCnt
+      ? Math.max.apply(null, activeList.map(function (h) { return Number(h.pct) || Math.round(((Number(h.score) || 0) / Math.max(1, Number(h.maxScore) || 100)) * 100); }))
+      : 0;
+    var pendingCnt = activeList.filter(function (h) { return h.hasWritten && (!h.isFullyGraded || h.isLocalEstimate); }).length;
+    var aiGradedCnt = activeList.filter(function (h) { return h.hasWritten && h.isFullyGraded && !h.isLocalEstimate; }).length;
+    var aiStatus = (ES.ai && typeof ES.ai.getStatusLabel === 'function') ? ES.ai.getStatusLabel() : '内置 AI';
+
+    var html = '<div class="card my-exams-top-card">' +
+      '<div class="my-exams-header">' +
+        '<div>' +
+          '<h2 class="recite-main-title" style="margin:0;">📋 我的考试 · AI 阅卷档案与重点复习中心</h2>' +
+          '<p class="muted" style="margin:4px 0 0;font-size:13px;">汇总历次模拟考与简答大题按得分点批改记录，自动诊断失分病灶并生成考前重点回炉板块（内置 API：<strong>' + esc(aiStatus) + '</strong>）。</p>' +
+        '</div>' +
+        '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-primary btn-sm" id="btn-me-new-exam">🎯 发起新考试</button>' +
+          '<button type="button" class="btn btn-soft btn-sm" id="btn-me-toggle-paste">' + (myExamsShowPaste ? '收起导入框' : '📥 一键粘贴导入 AI 批改') + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pill-tabs" style="margin:12px 0 0;">' +
+        '<button type="button" class="pill-tab ' + (myExamsScope === 'current' ? 'active' : '') + '" data-me-scope="current">📘 ' + esc(course.shortName || course.name) + ' (' + curHist.length + ' 场)</button>' +
+        '<button type="button" class="pill-tab ' + (myExamsScope === 'all' ? 'active' : '') + '" data-me-scope="all">🗂️ 全部 5 科总览 (' + allHist.length + ' 场)</button>' +
+      '</div>' +
+      (myExamsShowPaste ? (
+        '<div class="score-json-drawer" style="margin-top:12px;">' +
+          '<div style="font-size:12.8px;margin-bottom:6px;" class="muted">将右侧内置 AI 助教或外部 DeepSeek/ChatGPT 批改回复整段粘贴到下方，系统会自动匹配考卷并导入逐点得分与薄弱板块：</div>' +
+          '<textarea id="me-json-paste" class="text-input" spellcheck="false" style="width:100%;min-height:110px;font-family:var(--font-mono);font-size:12px;" placeholder="粘贴包含 exam-grade-json 的整段 AI 批改回复…"></textarea>' +
+          '<div class="btn-row" style="margin:8px 0 0;">' +
+            '<button type="button" class="btn btn-primary btn-sm" id="btn-me-do-import">✨ 解析并导入成绩与薄弱点</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="btn-me-cancel-import">取消</button>' +
+          '</div>' +
+        '</div>'
+      ) : '') +
+    '</div>';
+
+    if (myExamsLiveId) {
+      html += '<div class="ai-live-grading-bar" style="margin-bottom:12px;"><span class="ai-live-dot"></span><span>🧑‍🏫 内置 AI 阅卷老师正在后台逐题按得分点批改考卷… 已生成 <strong id="me-live-chars">' + myExamsLiveChars + '</strong> 字（完成后自动刷新成绩与薄弱板块）</span></div>';
+    }
+
+    // 1. 成绩总览与趋势卡
+    if (totalCnt > 0) {
+      var recentTrend = activeList.slice(0, 8).reverse();
+      html += '<div class="card score-hero-card">' +
+        '<div class="score-hero-layout">' +
+          '<div class="score-hero-ring-col">' +
+            buildScoreRingSvg(avgPct, 100, {
+              size: 156,
+              stroke: 11,
+              tonePct: avgPct,
+              subLabel: '平均得分率 ' + avgPct + '%',
+              animate: true
+            }) +
+          '</div>' +
+          '<div class="score-hero-info">' +
+            '<div class="score-sub-grid">' +
+              '<div class="score-sub-tile">' +
+                '<div class="score-sub-label">已完成场次</div>' +
+                '<div class="score-sub-val"><strong>' + totalCnt + '</strong><span> 场</span></div>' +
+                '<div class="score-sub-foot">AI 深度精批 ' + aiGradedCnt + ' 场</div>' +
+              '</div>' +
+              '<div class="score-sub-tile">' +
+                '<div class="score-sub-label">历史最高得分率</div>' +
+                '<div class="score-sub-val"><strong>' + bestPct + '%</strong></div>' +
+                '<div class="score-sub-foot">' + (bestPct >= 85 ? '已达高分线' : '继续冲刺 85%+') + '</div>' +
+              '</div>' +
+              '<div class="score-sub-tile">' +
+                '<div class="score-sub-label">待 AI 精批试卷</div>' +
+                '<div class="score-sub-val"><strong>' + pendingCnt + '</strong><span> 场</span></div>' +
+                '<div class="score-sub-foot">' + (pendingCnt > 0 ? '点下方试卷可一键直批' : '主观题已全部精批') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="me-trend-wrap">' +
+              '<div class="muted" style="font-size:12px;margin-bottom:5px;">📈 最近 ' + recentTrend.length + ' 场得分走势（点击任意柱条直达考卷详情）：</div>' +
+              '<div class="me-trend-bars">' +
+                recentTrend.map(function (h, ti) {
+                  var p = Math.max(4, Math.min(100, Number(h.pct) || Math.round(((Number(h.score) || 0) / Math.max(1, Number(h.maxScore) || 100)) * 100)));
+                  var barCls = p >= 80 ? 'ok' : (p >= 60 ? 'mid' : 'low');
+                  return '<button type="button" class="me-trend-col" data-me-open="' + esc(h.courseId + ':' + h.id) + '" title="' + esc(h._courseShort + ' · ' + (h.paperTitle || '模拟考') + '：' + fmtScoreNum(h.score) + '/' + fmtScoreNum(h.maxScore || 100) + '分') + '">' +
+                    '<span class="me-trend-val mono">' + p + '%</span>' +
+                    '<span class="me-trend-track"><span class="me-trend-fill ' + barCls + '" style="height:' + p + '%;"></span></span>' +
+                    '<span class="me-trend-lbl">#' + (ti + 1) + '</span>' +
+                  '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    // 2. 🚨 核心重点复习板块与累计薄弱点清单（针对当前选定科目智能聚合）
+    var weakPlan = collectAggregatedWeakPlan(course);
+    html += '<div class="card">' +
+      '<div class="section-title">' +
+        '<span>🚨 《' + esc(course.shortName || course.name) + '》薄弱点汇总 & 重点复习板块</span>' +
+        '<span class="badge ' + (weakPlan.length ? 'badge-danger' : 'badge-ok') + '">' + (weakPlan.length ? ('优先攻克 ' + weakPlan.length + ' 大板块') : '暂无高危短板') + '</span>' +
+      '</div>';
+    if (!weakPlan.length) {
+      html += '<p class="muted" style="margin:0;font-size:13.5px;">目前还没有暴露明显失分短板！建议先考一套<strong>「100分综合仿真卷」</strong>或<strong>「✍️ 主观大题专项卷」</strong>并点击 AI 按得分点精批，系统会自动为你定位最该复习的章节与母题。</p>';
+    } else {
+      html += '<p class="muted" style="margin:0 0 12px;font-size:13px;">综合你的历次考试错题、AI 老师按得分点扣分项与背题薄弱度，按<strong>提分优先级从高到低</strong>排列，点下方按钮直接回炉对应板块：</p>' +
+        '<div class="focus-review-grid">' +
+          weakPlan.map(function (wp, wi) {
+            var isHigh = wp.highCnt > 0 || wi < 2;
+            var tg = wp.targets || {};
+            return '<div class="focus-module-card ' + (isHigh ? 'is-high' : '') + '">' +
+              '<div class="fmc-top">' +
+                '<span class="badge ' + (isHigh ? 'badge-danger' : 'badge-warn') + '">' + (isHigh ? '🔥 重点回炉 #' + (wi + 1) : '⚠️ 易漏加固 #' + (wi + 1)) + '</span>' +
+                '<span class="fmc-mod-name">' + esc(tg.moduleLabel || course.shortName) + '</span>' +
+              '</div>' +
+              '<div class="fmc-topic">' + esc(wp.topic) + '</div>' +
+              (wp.advices.length ? '<div class="fmc-advice">' + esc(wp.advices.join(' ｜ ')) + '</div>' : '') +
+              '<div class="fmc-actions">' +
+                (tg.lesson ? '<button type="button" class="mini-btn" data-me-lesson="' + esc(tg.lesson.id) + '">📖 复习精讲：' + esc(tg.lesson.title.split('：')[0]) + '</button>' : '') +
+                (tg.essay ? '<button type="button" class="mini-btn" data-me-essay="' + esc(tg.essay.id) + '">🎙️ 背母题特训</button>' : '') +
+                (tg.quizTag ? '<button type="button" class="mini-btn" data-me-qtag="' + esc(tg.quizTag) + '">⚡ 刷「' + esc(tg.quizTag) + '」</button>' : '') +
+                (tg.lab ? '<button type="button" class="mini-btn" data-me-lab="' + esc(tg.lab.id) + '">🧪 练实训工坊</button>' : '') +
+                '<button type="button" class="mini-btn" data-me-ai-drill="' + esc(wp.topic) + '">✨ AI 针对性出题</button>' +
+              '</div>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+    }
+    html += '</div>';
+
+    // 3. 📜 历史考试与单题精批完整档案列表
+    html += '<div class="card">' +
+      '<div class="section-title">' +
+        '<span>📜 历史考试与 AI 阅卷记录（' + totalCnt + ' 场）</span>' +
+        (curHist.length ? '<button type="button" class="mini-btn" id="btn-me-clear-cur">清空本科目记录</button>' : '') +
+      '</div>';
+
+    if (!totalCnt) {
+      var subjP = resolveSubjectivePresets(course);
+      html += '<div style="text-align:center;padding:24px 12px;">' +
+        '<div style="font-size:34px;margin-bottom:6px;">📝</div>' +
+        '<h3 style="margin:0 0 6px;">还没有考试或主观精批记录</h3>' +
+        '<p class="muted" style="margin:0 0 14px;font-size:13.5px;">现在考一套综合卷或主观简答专项卷，体验内置 DeepSeek / AI 阅卷老师按得分点逐条批改！</p>' +
+        '<div class="btn-row" style="justify-content:center;">' +
+          '<button type="button" class="btn btn-primary btn-sm" id="btn-me-empty-start">🎯 立即进入模拟考场 →</button>' +
+          (subjP.length ? '<button type="button" class="btn btn-soft btn-sm" id="btn-me-empty-subj">✍️ 直接考主观简答专项 →</button>' : '') +
+        '</div>' +
+      '</div>';
+    } else {
+      html += '<div class="me-history-list">' +
+        activeList.map(function (h) {
+          var d = new Date(h.at || Date.now());
+          var dStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+          var pTitle = h.paperTitle || (h.hasWritten ? (h.mcqTotal ? '100分综合仿真卷' : '主观简答专项卷') : '限时选择模考');
+          var statusBadge = !h.hasWritten
+            ? '<span class="badge badge-ok">客观自动判分</span>'
+            : (h.isFullyGraded
+              ? (h.isLocalEstimate ? '<span class="badge badge-warn">⚡ 本地秒批 · 可升级AI精批</span>' : '<span class="badge badge-ok">🧑‍🏫 AI 按点已精批</span>')
+              : '<span class="badge badge-danger">⏳ 待 AI 老师批改</span>');
+          var wps = (h.aiGrade && Array.isArray(h.aiGrade.weakPoints)) ? h.aiGrade.weakPoints.slice(0, 3) : [];
+          var sumTxt = (h.aiGrade && h.aiGrade.summary) ? h.aiGrade.summary : '';
+          var pairKey = h.courseId + ':' + h.id;
+          return '<div class="me-exam-row">' +
+            '<div class="me-exam-ring">' +
+              buildScoreRingSvg(h.score, h.maxScore || 100, { size: 62, stroke: 5.5, mini: true }) +
+            '</div>' +
+            '<div class="me-exam-body">' +
+              '<div class="me-exam-head">' +
+                '<span class="badge">' + esc(h._courseShort) + '</span>' +
+                '<strong>' + esc(pTitle) + '</strong>' +
+                statusBadge +
+                '<span class="muted mono" style="font-size:12px;margin-left:auto;">' + dStr + '</span>' +
+              '</div>' +
+              '<div class="me-exam-sub muted">' +
+                '总分 <strong>' + fmtScoreNum(h.score) + ' / ' + fmtScoreNum(h.maxScore || 100) + '</strong>' +
+                (h.mcqTotal ? (' · 选择正确 ' + h.mcqRight + '/' + h.mcqTotal + ' 题') : '') +
+                (h.hasWritten ? (' · 主观 ' + (h.writtenTotal || 1) + ' 题' + (h.writtenMax ? '（共 ' + fmtScoreNum(h.writtenMax) + ' 分）' : '')) : '') +
+              '</div>' +
+              (sumTxt ? '<div class="me-exam-comment">' + esc(sumTxt) + '</div>' : '') +
+              (wps.length ? '<div class="me-exam-weaks">' + wps.map(function (w) { return '<span class="score-missed-chip">薄弱：' + esc(w.topic) + '</span>'; }).join('') + '</div>' : '') +
+              '<div class="me-exam-actions">' +
+                '<button type="button" class="btn btn-primary btn-sm" data-me-open="' + esc(pairKey) + '">📊 查看批改详情 & 逐点失分</button>' +
+                (h.hasWritten && (!h.isFullyGraded || h.isLocalEstimate)
+                  ? '<button type="button" class="btn btn-soft btn-sm" data-me-aigrade="' + esc(pairKey) + '"' + (myExamsLiveId === h.id ? ' disabled' : '') + '>' + (myExamsLiveId === h.id ? '⏳ 正在精批…' : '🧑‍🏫 内置 AI 按点精批') + '</button>'
+                  : '') +
+                '<button type="button" class="mini-btn" data-me-delete="' + esc(pairKey) + '" title="删除此条考试记录">🗑️</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function openHistoricalExamInMockView(courseId, examId) {
+    var st = ES.getState ? ES.getState() : {};
+    var targetCourse = (ES.courses || []).find(function (c) { return c.id === courseId; });
+    var found = ((st.mockHistory && st.mockHistory[courseId]) || []).find(function (x) { return x.id === examId; });
+    if (!targetCourse || !found) return;
+    clearMockTimer();
+    mockState = {
+      id: found.id,
+      courseId: targetCourse.id,
+      paperKind: found.paperKind || 'combo',
+      paperTitle: found.paperTitle || '历史考卷',
+      at: found.at,
+      questions: found.questions || [],
+      answers: found.answers || {},
+      textAnswers: found.textAnswers || {},
+      flags: {},
+      cursor: 0,
+      totalSec: found.totalSec || 0,
+      remainSec: found.remainSec || 0,
+      hideTimer: false,
+      submitted: true,
+      aiGradingLive: false,
+      reviewFilter: 'all',
+      showJsonBox: false,
+      aiGrade: found.aiGrade || null,
+      timerId: null
+    };
+    ES.navigate({ courseId: targetCourse.id, tab: 'practice', practiceSub: 'mock' });
+  }
+
+  function bindMyExamsEvents(box, course) {
+    box.querySelectorAll('[data-me-scope]').forEach(function (b) {
+      b.onclick = function () {
+        myExamsScope = b.getAttribute('data-me-scope') || 'current';
+        refreshMyExamsStage(course);
+      };
+    });
+    var newBtn = box.querySelector('#btn-me-new-exam');
+    if (newBtn) newBtn.onclick = function () {
+      clearMockTimer();
+      mockState = null;
+      ES.navigate({ tab: 'practice', practiceSub: 'mock' });
+    };
+    var empStart = box.querySelector('#btn-me-empty-start');
+    if (empStart) empStart.onclick = function () {
+      clearMockTimer();
+      mockState = null;
+      ES.navigate({ tab: 'practice', practiceSub: 'mock' });
+    };
+    var empSubj = box.querySelector('#btn-me-empty-subj');
+    if (empSubj) empSubj.onclick = function () {
+      var sp = resolveSubjectivePresets(course)[0];
+      if (!sp) return;
+      ES.navigate({ tab: 'practice', practiceSub: 'mock' });
+      startMockExam(course, sp.mcq, sp.mins, true, { calc: sp.calc, short: sp.short, analysis: sp.analysis }, sp.title);
+    };
+    var togPaste = box.querySelector('#btn-me-toggle-paste');
+    if (togPaste) togPaste.onclick = function () {
+      myExamsShowPaste = !myExamsShowPaste;
+      refreshMyExamsStage(course);
+    };
+    var cancelImp = box.querySelector('#btn-me-cancel-import');
+    if (cancelImp) cancelImp.onclick = function () {
+      myExamsShowPaste = false;
+      refreshMyExamsStage(course);
+    };
+    var doImp = box.querySelector('#btn-me-do-import');
+    if (doImp) doImp.onclick = function () {
+      var ta = box.querySelector('#me-json-paste');
+      var raw = ta ? ta.value : '';
+      var res = importAiGrade(raw, course);
+      if (res && res.ok) myExamsShowPaste = false;
+      if (ES.showToast) ES.showToast(res.ok ? ('🎉 成绩与薄弱板块已导入：' + res.scoreLabel) : res.error);
+    };
+    var clrCur = box.querySelector('#btn-me-clear-cur');
+    if (clrCur) clrCur.onclick = function () {
+      if (!confirm('确定清空《' + (course.shortName || course.name) + '》的全部历史考试记录吗？')) return;
+      var st = ES.getState ? ES.getState() : null;
+      if (st && st.mockHistory) {
+        st.mockHistory[course.id] = [];
+        if (ES.saveState) ES.saveState();
+      }
+      refreshMyExamsStage(course);
+    };
+
+    box.querySelectorAll('[data-me-open]').forEach(function (b) {
+      b.onclick = function () {
+        var pair = b.getAttribute('data-me-open').split(':');
+        openHistoricalExamInMockView(pair[0], pair.slice(1).join(':'));
+      };
+    });
+
+    box.querySelectorAll('[data-me-aigrade]').forEach(function (b) {
+      b.onclick = function () {
+        if (!ES.ai || typeof ES.ai.askText !== 'function') return;
+        if (typeof ES.ai.isReady === 'function' && !ES.ai.isReady()) {
+          ES.ai.openSettings();
+          return;
+        }
+        var pair = b.getAttribute('data-me-aigrade').split(':');
+        var cid = pair[0], eid = pair.slice(1).join(':');
+        var st = ES.getState ? ES.getState() : {};
+        var tCourse = (ES.courses || []).find(function (c) { return c.id === cid; }) || course;
+        var snap = ((st.mockHistory && st.mockHistory[cid]) || []).find(function (x) { return x.id === eid; });
+        if (!snap) return;
+
+        var savedMock = mockState;
+        mockState = Object.assign({}, snap, { submitted: true });
+        var promptText = buildMockExportText(tCourse);
+        mockState = savedMock;
+
+        myExamsLiveId = eid;
+        myExamsLiveChars = 0;
+        refreshMyExamsStage(course);
+
+        ES.ai.askText(promptText, {
+          tag: '历史考卷精批',
+          silentDrawerOnMobile: true,
+          displayText: '🧑‍🏫 请按官方得分点精批历史考卷：《' + (tCourse.shortName || tCourse.name) + ' · ' + (snap.paperTitle || '模拟卷') + '》',
+          onProgress: function (chars) {
+            myExamsLiveChars = chars;
+            var el = document.getElementById('me-live-chars');
+            if (el) el.textContent = String(chars);
+          },
+          onComplete: function (fullText, errMsg) {
+            myExamsLiveId = '';
+            if (!errMsg && fullText) {
+              var res = importAiGrade(fullText, tCourse, { stayOnCurrentView: true, targetExamId: eid });
+              refreshMyExamsStage(course);
+              if (res && res.ok) {
+                if (ES.showToast) ES.showToast('🎉 AI 按得分点精批完成：' + res.scoreLabel + '！');
+                return true;
+              }
+            }
+            refreshMyExamsStage(course);
+            return false;
+          }
+        });
+      };
+    });
+
+    box.querySelectorAll('[data-me-delete]').forEach(function (b) {
+      b.onclick = function () {
+        var pair = b.getAttribute('data-me-delete').split(':');
+        var cid = pair[0], eid = pair.slice(1).join(':');
+        var st = ES.getState ? ES.getState() : null;
+        if (!st || !st.mockHistory || !Array.isArray(st.mockHistory[cid])) return;
+        st.mockHistory[cid] = st.mockHistory[cid].filter(function (x) { return x.id !== eid; });
+        if (mockState && mockState.id === eid) mockState = null;
+        if (ES.saveState) ES.saveState();
+        refreshMyExamsStage(course);
+      };
+    });
+
+    // 重点复习板块一键直跳
+    box.querySelectorAll('[data-me-lesson]').forEach(function (b) {
+      b.onclick = function () { ES.navigate({ tab: 'lessons', lessonId: b.getAttribute('data-me-lesson') }); };
+    });
+    box.querySelectorAll('[data-me-essay]').forEach(function (b) {
+      b.onclick = function () { ES.navigate({ tab: 'recite', reciteMode: 'cloze', essayId: b.getAttribute('data-me-essay') }); };
+    });
+    box.querySelectorAll('[data-me-qtag]').forEach(function (b) {
+      b.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'quiz', quizFilter: b.getAttribute('data-me-qtag') }); };
+    });
+    box.querySelectorAll('[data-me-lab]').forEach(function (b) {
+      b.onclick = function () { ES.navigate({ tab: 'labs', labId: b.getAttribute('data-me-lab') }); };
+    });
+    box.querySelectorAll('[data-me-ai-drill]').forEach(function (b) {
+      b.onclick = function () {
+        var tp = b.getAttribute('data-me-ai-drill');
+        if (ES.ai && typeof ES.ai.askText === 'function') {
+          ES.ai.askText(
+            '我在《' + course.name + '》历次考试中在「' + tp + '」板块反复丢分。请帮我：① 用 3 句极简口诀锁死核心采分点与易错陷阱；② 出 1 道单选 + 1 道简答小问考考我（参考答案与得分点用 <details><summary>👉 点击查看答案与按点给分</summary>...</details> 折叠）。',
+            { tag: '重点板块攻坚', displayText: '🔥 帮我攻克重点薄弱板块：' + tp }
+          );
+        }
+      };
+    });
+
+    animateScoreRings(box);
+  }
+
+  function renderMyExams(course) {
+    return '<div id="my-exams-stage">' + buildMyExamsInner(course) + '</div>';
   }
 
   // =========================================================================
@@ -2107,6 +3187,8 @@
         '</div>';
     }
 
+    var examHistCnt = getCourseExamCount(course.id);
+
     host.innerHTML =
       '<div class="card power-card">' +
         '<div class="power-top">' +
@@ -2120,6 +3202,7 @@
           '<button type="button" class="power-chip" id="home-go-recite">🎙️ 简答背题舱</button>' +
           '<button type="button" class="power-chip" id="home-go-dictate">✍️ 白纸全默写</button>' +
           '<button type="button" class="power-chip" id="home-go-mock">🎯 限时模拟考</button>' +
+          '<button type="button" class="power-chip" id="home-go-myexams">📋 我的考试' + (examHistCnt > 0 ? ' <span class="power-chip-num">' + examHistCnt + '</span>' : '') + '</button>' +
           '<button type="button" class="power-chip" id="home-go-fc">🧠 术语闪卡' + (dueFc > 0 ? ' <span class="power-chip-num">' + dueFc + '</span>' : '') + '</button>' +
           '<button type="button" class="power-chip" id="home-go-cmdk">⌘K 速搜</button>' +
         '</div>' +
@@ -2132,6 +3215,8 @@
     if (goDictate) goDictate.onclick = function () { ES.navigate({ tab: 'recite', reciteMode: 'dictate' }); };
     var goMock = document.getElementById('home-go-mock');
     if (goMock) goMock.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'mock' }); };
+    var goMyExams = document.getElementById('home-go-myexams');
+    if (goMyExams) goMyExams.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'exams' }); };
     var goFc = document.getElementById('home-go-fc');
     if (goFc) goFc.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'flashcards' }); };
     var goCmdk = document.getElementById('home-go-cmdk');
@@ -2225,6 +3310,8 @@
     }
     var mBox = document.getElementById('mock-exam-stage');
     if (mBox) bindMockEvents(mBox, course);
+    var meBox = document.getElementById('my-exams-stage');
+    if (meBox) bindMyExamsEvents(meBox, course);
     var fBox = document.getElementById('flashcard-stage');
     if (fBox) bindFlashcardEvents(fBox, course);
   }
@@ -2233,6 +3320,10 @@
     openCmdk: openCmdk,
     closeCmdk: closeCmdk,
     renderMockExam: renderMockExam,
+    renderMyExams: renderMyExams,
+    getCourseExamCount: getCourseExamCount,
+    gradeSingleSubjective: gradeSingleSubjective,
+    renderRubricBreakdownHtml: renderRubricBreakdownHtml,
     renderFlashcards: renderFlashcards,
     getDueFlashcardCount: getDueFlashcardCount,
     parseAiGrade: parseAiGrade,

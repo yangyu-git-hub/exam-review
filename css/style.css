@@ -4318,12 +4318,15 @@ sup.pow-sup {
   font-variant-numeric: tabular-nums;
   transform: translateY(-1px);
 }
+.score-ring-wrap.is-mini .score-ring-num-wrap {
+  gap: 1px;
+}
 .score-ring-wrap.is-mini .score-ring-val {
-  font-size: 14.5px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 .score-ring-wrap.is-mini .score-ring-max {
-  font-size: 9.5px;
+  font-size: 8.5px;
   transform: none;
 }
 .score-ring-sub {
@@ -6162,4 +6165,410 @@ button:disabled {
   color: #fca5a5;
   background: transparent;
   padding: 0;
+}
+
+/* ==========================================================================
+   v34 AI 按得分点人工级批改 + 「我的考试」档案与重点复习板块（日/夜双模 + 移动适配）
+   ========================================================================== */
+.score-q-card.verdict-partial {
+  border-color: rgba(217, 119, 6, 0.36);
+}
+
+/* 1. AI 实时阅卷进度条与脉动圆点 */
+.ai-live-grading-bar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  margin: 8px 0 10px;
+  border-radius: 12px;
+  background: var(--color-accent-soft);
+  border: 1px solid rgba(15, 118, 153, 0.28);
+  color: var(--color-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ai-live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 0 rgba(15, 118, 153, 0.45);
+  animation: aiLivePulse 1.4s ease-out infinite;
+}
+@keyframes aiLivePulse {
+  0% { box-shadow: 0 0 0 0 rgba(15, 118, 153, 0.48); }
+  70% { box-shadow: 0 0 0 8px rgba(15, 118, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(15, 118, 153, 0); }
+}
+
+/* 2. 阅卷老师按得分点批改明细（红笔/琥珀/海玻璃绿三态） */
+.rubric-box {
+  margin: 4px 0 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--color-light);
+  border: 1px solid var(--color-rule-2);
+}
+.rubric-box-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-ink);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rubric-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.rubric-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--color-rule-2);
+  background: var(--color-paper);
+}
+.rubric-row.is-full {
+  border-color: rgba(29, 122, 95, 0.28);
+  background: color-mix(in srgb, var(--color-green-soft) 52%, var(--color-light));
+}
+.rubric-row.is-partial {
+  border-color: rgba(217, 119, 6, 0.30);
+  background: rgba(245, 158, 11, 0.07);
+}
+.rubric-row.is-wrong {
+  border-color: rgba(185, 58, 50, 0.28);
+  background: color-mix(in srgb, var(--color-danger-soft) 48%, var(--color-light));
+}
+.rubric-score-pill {
+  flex-shrink: 0;
+  min-width: 72px;
+  text-align: center;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  margin-top: 1px;
+}
+.rubric-score-pill.is-full {
+  background: var(--color-green-soft);
+  color: var(--color-green);
+}
+.rubric-score-pill.is-partial {
+  background: rgba(217, 119, 6, 0.16);
+  color: #b45309;
+}
+.rubric-score-pill.is-wrong {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+.rubric-main {
+  flex: 1;
+  min-width: 0;
+}
+.rubric-point-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+  line-height: 1.45;
+}
+.rubric-point-note {
+  margin-top: 2px;
+  font-size: 12.2px;
+  color: var(--color-ink-2);
+  line-height: 1.5;
+}
+
+/* 3. 主观大题专项卷预设卡 & 模考重点回炉条 */
+.mock-subj-card {
+  grid-column: 1 / -1;
+  border-color: rgba(29, 122, 95, 0.36);
+  background: linear-gradient(135deg, var(--color-paper) 0%, var(--color-green-soft) 130%);
+  text-align: left;
+  padding: 14px 16px;
+}
+.mock-subj-card .mock-preset-num {
+  font-size: 16.5px;
+  color: var(--color-green);
+}
+.mock-subj-card:hover {
+  border-color: var(--color-green);
+  background: var(--color-green-soft);
+}
+.focus-mod-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.focus-mod-tag {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-danger);
+}
+
+/* 4. 「我的考试」顶卡 & 得分趋势柱图 */
+.my-exams-top-card {
+  padding: 18px 20px;
+}
+.my-exams-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.me-trend-wrap {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-rule-2);
+}
+.me-trend-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 104px;
+  padding: 6px 4px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.me-trend-bars::-webkit-scrollbar { display: none; }
+.me-trend-col {
+  flex: 1 1 42px;
+  min-width: 40px;
+  max-width: 68px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 3px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink);
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
+}
+.me-trend-col:hover {
+  background: var(--color-accent-soft);
+  border-color: rgba(15, 118, 153, 0.25);
+}
+.me-trend-val {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-ink-2);
+}
+.me-trend-track {
+  width: 22px;
+  height: 58px;
+  border-radius: 7px;
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule-2);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+.me-trend-fill {
+  width: 100%;
+  border-radius: 5px 5px 0 0;
+  transition: height 360ms var(--ease);
+}
+.me-trend-fill.ok { background: linear-gradient(180deg, #34b88e 0%, var(--color-green) 100%); }
+.me-trend-fill.mid { background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%); }
+.me-trend-fill.low { background: linear-gradient(180deg, #e05a50 0%, var(--color-danger) 100%); }
+.me-trend-lbl {
+  font-size: 11px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 5. 薄弱点汇总 & 优先重点复习板块网格 */
+.focus-review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.focus-module-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--color-rule);
+  background: var(--color-paper);
+  transition: border-color var(--dur-short) var(--ease), box-shadow var(--dur-short) var(--ease);
+}
+.focus-module-card.is-high {
+  border-color: rgba(185, 58, 50, 0.34);
+  background: color-mix(in srgb, var(--color-danger-soft) 36%, var(--color-light));
+}
+.fmc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fmc-mod-name {
+  font-size: 11.8px;
+  font-weight: 600;
+  color: var(--color-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmc-topic {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--color-ink);
+  line-height: 1.42;
+}
+.fmc-advice {
+  font-size: 12.6px;
+  color: var(--color-ink-2);
+  line-height: 1.56;
+}
+.fmc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+/* 6. 历史考试与单题精批完整档案列表 */
+.me-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.me-exam-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 13px 14px;
+  border-radius: 15px;
+  border: 1px solid var(--color-rule-2);
+  background: var(--color-paper);
+  transition: border-color var(--dur-short) var(--ease), background-color var(--dur-short) var(--ease);
+}
+.me-exam-row:hover {
+  border-color: rgba(15, 118, 153, 0.34);
+}
+.me-exam-ring {
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+.me-exam-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.me-exam-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 14.5px;
+  color: var(--color-ink);
+}
+.me-exam-sub {
+  font-size: 12.8px;
+  line-height: 1.5;
+}
+.me-exam-comment {
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--color-light);
+  border: 1px solid var(--color-rule-2);
+  font-size: 12.6px;
+  line-height: 1.55;
+  color: var(--color-ink-2);
+}
+.me-exam-weaks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.me-exam-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 3px;
+}
+
+/* 7. 深色模式专属调优 */
+[data-theme="dark"] .ai-live-grading-bar {
+  border-color: rgba(79, 179, 212, 0.34);
+}
+[data-theme="dark"] .rubric-row.is-partial {
+  border-color: rgba(251, 191, 36, 0.32);
+  background: rgba(251, 191, 36, 0.08);
+}
+[data-theme="dark"] .rubric-score-pill.is-partial {
+  background: rgba(251, 191, 36, 0.18);
+  color: #fde68a;
+}
+[data-theme="dark"] .mock-subj-card {
+  border-color: rgba(78, 194, 155, 0.34);
+  background: linear-gradient(135deg, var(--color-paper) 0%, rgba(78, 194, 155, 0.12) 130%);
+}
+[data-theme="dark"] .me-exam-row:hover {
+  border-color: rgba(79, 179, 212, 0.38);
+}
+[data-theme="dark"] .focus-module-card.is-high {
+  border-color: rgba(240, 123, 115, 0.36);
+}
+
+/* 8. 手机端响应式适配（<= 640px 零水平溢出、清透垂直堆叠） */
+@media (max-width: 640px) {
+  .focus-review-grid {
+    grid-template-columns: 1fr;
+  }
+  .my-exams-top-card {
+    padding: 15px 14px;
+  }
+  .my-exams-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .me-exam-row {
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+  }
+  .me-exam-ring {
+    align-self: flex-start;
+  }
+  .me-exam-head .mono {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+  .rubric-row {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .rubric-score-pill {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-live-dot {
+    animation: none !important;
+  }
 }

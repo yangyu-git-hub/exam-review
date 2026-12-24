@@ -704,10 +704,10 @@
       var importCardHtml = gradeInfo
         ? '<div class="ai-grade-import-card">' +
             '<div class="ai-grade-import-meta">' +
-              '<span class="ai-grade-import-badge">✨ 已识别批改 JSON</span>' +
-              '<span class="ai-grade-import-sub">已批改 ' + gradeInfo.items.length + ' 题' + (gradeInfo.weakPoints && gradeInfo.weakPoints.length ? ' · ' + gradeInfo.weakPoints.length + ' 个薄弱点' : '') + '</span>' +
+              '<span class="ai-grade-import-badge">' + (m.gradeImported ? '✓ 已同步至成绩档案' : '✨ 已识别按点批改 JSON') + '</span>' +
+              '<span class="ai-grade-import-sub">已批改 ' + gradeInfo.items.length + ' 题' + (gradeInfo.weakPoints && gradeInfo.weakPoints.length ? ' · 诊断 ' + gradeInfo.weakPoints.length + ' 个薄弱点' : '') + '</span>' +
             '</div>' +
-            '<button type="button" class="btn btn-primary btn-sm ai-grade-import-btn" data-ai-import-grade="' + esc(m.id) + '">📊 一键导入模拟考成绩报告 →</button>' +
+            '<button type="button" class="btn ' + (m.gradeImported ? 'btn-soft' : 'btn-primary') + ' btn-sm ai-grade-import-btn" data-ai-import-grade="' + esc(m.id) + '">' + (m.gradeImported ? '📋 查看成绩报告 & 薄弱点 →' : '📊 一键导入成绩单 & 薄弱点 →') + '</button>' +
           '</div>'
         : '';
 
@@ -1202,13 +1202,22 @@
     });
   }
 
+  function openSettingsPanel() {
+    if (!isOpen) setOpen(true);
+    showSettings = true;
+    var curProv = PROVIDERS[cfg.provider] || PROVIDERS.local;
+    renderDrawer();
+    var focusEl = document.getElementById(
+      curProv.requireKey ? 'ai-key-input' : (!cfg.baseUrl.trim() ? 'ai-url-input' : 'ai-model-input')
+    );
+    if (focusEl) focusEl.focus();
+  }
+
   // ================= 核心提问入口 =================
   function sendQuestion(userDisplayText, opts) {
     opts = opts || {};
     var text = String(userDisplayText || '').trim();
     if (!text) return;
-
-    if (!isOpen) setOpen(true);
 
     var fullPrompt = (opts.termItem || opts.selection)
       ? buildRichPrompt(text, opts)
@@ -1216,18 +1225,23 @@
 
     // API 直连模式
     if (!isApiReady()) {
+      if (!isOpen) setOpen(true);
       showSettings = true;
       var curProv = PROVIDERS[cfg.provider] || PROVIDERS.local;
       toast(curProv.requireKey
-        ? '请先填入你的 API Key（仅存本机浏览器）'
+        ? '请先填入你的 API Key（支持内置 DeepSeek / Gemini / 硅基流动，仅存本机）'
         : '请先填写接口地址和模型名称（可点「测连并拉取模型」自动填入）');
       renderDrawer();
       var focusEl = document.getElementById(
         curProv.requireKey ? 'ai-key-input' : (!cfg.baseUrl.trim() ? 'ai-url-input' : 'ai-model-input')
       );
       if (focusEl) focusEl.focus();
+      if (typeof opts.onComplete === 'function') opts.onComplete('', 'not_ready');
       return;
     }
+
+    var keepClosedOnMobile = !!(opts.silentDrawerOnMobile && window.innerWidth < 1024);
+    if (!isOpen && !keepClosedOnMobile) setOpen(true);
 
     if (abortCtrl) {
       try { abortCtrl.abort(); } catch (e) {}
@@ -1248,7 +1262,9 @@
       thinking: '',
       promptText: fullPrompt,
       streaming: true,
-      error: ''
+      error: '',
+      _onProgress: typeof opts.onProgress === 'function' ? opts.onProgress : null,
+      _onComplete: typeof opts.onComplete === 'function' ? opts.onComplete : null
     };
     messages.push(userMsg, aiMsg);
     showSettings = false;
@@ -1279,11 +1295,13 @@
       ? callGeminiNative(apiHistory, function (deltaText, deltaThink) {
           if (deltaText) aiMsg.text += deltaText;
           if (deltaThink) aiMsg.thinking += deltaThink;
+          if (aiMsg._onProgress) { try { aiMsg._onProgress(aiMsg.text.length, aiMsg.thinking.length); } catch (e) {} }
           updateStreamingBubble(aiMsg);
         }, signal)
       : callOpenAICompat(apiHistory, function (deltaText, deltaThink) {
           if (deltaText) aiMsg.text += deltaText;
           if (deltaThink) aiMsg.thinking += deltaThink;
+          if (aiMsg._onProgress) { try { aiMsg._onProgress(aiMsg.text.length, aiMsg.thinking.length); } catch (e) {} }
           updateStreamingBubble(aiMsg);
         }, signal);
 
@@ -1292,6 +1310,15 @@
       aiMsg.streaming = false;
       abortCtrl = null;
       if (!aiMsg.text && !aiMsg.error) aiMsg.text = '（模型未返回文本内容）';
+      if (aiMsg._onComplete) {
+        var doneCb = aiMsg._onComplete;
+        aiMsg._onComplete = null;
+        aiMsg._onProgress = null;
+        try {
+          var autoImported = doneCb(aiMsg.text, '');
+          if (autoImported) aiMsg.gradeImported = true;
+        } catch (e) {}
+      }
       saveCourseHistory();
       renderDrawer();
     }).catch(function (err) {
@@ -1310,6 +1337,12 @@
           }
         }
         aiMsg.error = msg;
+      }
+      if (aiMsg._onComplete) {
+        var errCb = aiMsg._onComplete;
+        aiMsg._onComplete = null;
+        aiMsg._onProgress = null;
+        try { errCb(aiMsg.text || '', aiMsg.error || 'cancelled'); } catch (e) {}
       }
       saveCourseHistory();
       renderDrawer();
@@ -1585,9 +1618,13 @@
         if (gMsg && window.ExamSprint && window.ExamSprint.power && typeof window.ExamSprint.power.importAiGrade === 'function') {
           var res = window.ExamSprint.power.importAiGrade(gMsg.text || '');
           if (res && res.ok) {
-            toast('🎉 已导入成绩单：' + res.scoreLabel + '！');
+            gMsg.gradeImported = true;
+            saveCourseHistory();
+            renderDrawer();
+            if (window.innerWidth < 1024) setOpen(false);
+            toast('🎉 已导入成绩单与薄弱点：' + res.scoreLabel + '！');
           } else {
-            toast((res && res.error) || '导入失败：请确认已交卷且 JSON 格式完整');
+            toast((res && res.error) || '导入失败：请确认 JSON 格式完整');
           }
         }
         return;
@@ -1840,6 +1877,9 @@
     open: function () { setOpen(true); },
     close: function () { setOpen(false); },
     toggle: function () { setOpen(!isOpen); },
+    openSettings: openSettingsPanel,
+    isReady: isApiReady,
+    getStatusLabel: getStatusLabel,
     askTerm: askTerm,
     askText: sendQuestion,
     syncContext: updateContextBadge

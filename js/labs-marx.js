@@ -963,6 +963,9 @@
     var showDraftBox = true;
     var drafts = {};
     var gradeResults = {};
+    var aiReports = {};
+    var aiLoadingId = '';
+    var aiLiveChars = 0;
     var checks = {};
 
     var TOPICS = [
@@ -1176,12 +1179,34 @@
         '</div>';
 
       if (showDraftBox) {
+        var curAiRep = aiReports[t.id] || null;
+        var isAiBusy = aiLoadingId === t.id;
         html += '<textarea id="ca-draft-input" rows="4" data-no-enter-jump="1" placeholder="不用写长篇大论，直接默写你想到的【原理名称 + 核心辩证句 + 方法论关键词】即可测算采分率…" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-family:inherit;font-size:14px;line-height:1.65;resize:vertical;">' + esc(curDraft) + '</textarea>' +
           '<div class="btn-row" style="margin-top:8px;">' +
-            '<button type="button" class="btn btn-primary btn-sm" id="btn-ca-grade">⚡ 智能诊断 34 分采分点</button>' +
-            '<button type="button" class="btn btn-soft btn-sm" id="btn-ca-ai-grade">✨ 请 AI 阅卷老师按34分精批</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" id="btn-ca-ai-grade"' + (isAiBusy ? ' disabled' : '') + '>' + (isAiBusy ? '⏳ AI 按34分得分点阅卷中…' : '🧑‍🏫 AI 老师按34分得分点精批') + '</button>' +
+            '<button type="button" class="btn btn-soft btn-sm" id="btn-ca-grade">⚡ 离线采分词秒批</button>' +
             (curDraft ? '<button type="button" class="btn btn-outline btn-sm" id="btn-ca-clear">清空</button>' : '') +
           '</div>';
+
+        if (isAiBusy) {
+          html += '<div class="ai-live-grading-bar" style="margin-top:10px;"><span class="ai-live-dot"></span><span>🧑‍🏫 内置 AI 阅卷老师正在按 4 大阅卷得分点（共 34 分）逐条批改… 已生成 <strong id="ca-ai-live-chars">' + aiLiveChars + '</strong> 字</span></div>';
+        }
+
+        if (curAiRep && curAiRep.itemGrade) {
+          var ag = curAiRep.itemGrade;
+          var rb = (window.ExamSprint.power && window.ExamSprint.power.renderRubricBreakdownHtml)
+            ? window.ExamSprint.power.renderRubricBreakdownHtml(ag.rubricPoints)
+            : '';
+          html += '<div class="card score-q-card verdict-' + esc(ag.verdict || 'partial') + '" style="margin-top:10px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+              '<strong>🧑‍🏫 AI 老师 34 分按点批改结果：' + curAiRep.score + ' / 34 分（已入档我的考试）</strong>' +
+              '<button type="button" class="mini-btn" id="btn-ca-go-myexams">📋 查看我的考试 & 薄弱板块 →</button>' +
+            '</div>' +
+            rb +
+            (ag.comment ? '<div class="score-ai-fb-line" style="margin-top:6px;"><strong>📝 老师总评：</strong>' + esc(ag.comment) + '</div>' : '') +
+            (ag.suggestion ? '<div class="score-ai-fb-tip" style="margin-top:6px;">💡 提分建议：' + esc(ag.suggestion) + '</div>' : '') +
+          '</div>';
+        }
 
         if (gRes) {
           html += '<div class="callout ' + (gRes.score >= 24 ? 'exam' : 'trap') + '" style="margin-top:10px;">' +
@@ -1238,20 +1263,56 @@
         if (res && res.score >= 22 && ctx.markSolved) ctx.markSolved('case_analysis', t.id, TOPICS.length);
         render();
       };
+      var goMeBtn = container.querySelector('#btn-ca-go-myexams');
+      if (goMeBtn) goMeBtn.onclick = function () {
+        if (window.ExamSprint && window.ExamSprint.navigate) {
+          window.ExamSprint.navigate({ tab: 'practice', practiceSub: 'exams' });
+        }
+      };
       var aiBtn = container.querySelector('#btn-ca-ai-grade');
       if (aiBtn) aiBtn.onclick = function () {
         var txt = (drafts[t.id] || '').trim();
-        if (!txt) { ctx.showToast('请先写下你的作答思路或答案草稿，再点 AI 精批！'); return; }
-        if (window.ExamSprint && window.ExamSprint.ai && typeof window.ExamSprint.ai.askText === 'function') {
-          var prompt = '请作为《马克思主义基本原理（2023年版）》期末阅卷老师，按总分 34 分标准批改我的材料分析题作答：\n\n' +
-            '【材料】' + t.material + '\n' +
-            '【设问】\n' + t.questions.join('\n') + '\n\n' +
-            '【标准答案参考】\n' + t.modelAnswer + '\n\n' +
-            '【我的作答】\n' + txt + '\n\n' +
-            '请给出：① 预估得分（/34分）及分问得分；② 我已踩中的亮点采分词；③ 遗漏或表述不严谨的原理/方法论点；④ 考场提分改写示范。';
-          window.ExamSprint.ai.askText(prompt, {
-            tag: '34分分析精批',
-            displayText: '✨ 请按 34 分标准批改我的《' + t.title + '》作答'
+        if (!txt) { ctx.showToast('请先写下你的作答思路或答案草稿，再点 AI 按得分点精批！'); return; }
+        var marxCourse = (window.ExamSprint.courses || []).find(function (c) { return c.id === 'marx-2026'; });
+        if (marxCourse && window.ExamSprint.power && typeof window.ExamSprint.power.gradeSingleSubjective === 'function') {
+          var weights = [8, 9, 9, 8];
+          var customRubric = (t.rubric || []).map(function (rStr, ri) {
+            return {
+              label: '得分点 ' + (ri + 1) + '：' + rStr.slice(0, 22) + (rStr.length > 22 ? '…' : ''),
+              max: weights[ri] || Math.round(34 / Math.max(1, t.rubric.length)),
+              kws: [],
+              refText: rStr
+            };
+          });
+          aiLoadingId = t.id;
+          aiLiveChars = 0;
+          render();
+          window.ExamSprint.power.gradeSingleSubjective(marxCourse, {
+            id: 'case-' + t.id,
+            tag: '34分材料分析题',
+            title: t.title,
+            question: '【材料】' + t.material + '\n' + t.questions.join('\n'),
+            rawAnswer: t.modelAnswer,
+            referenceAnswer: t.modelAnswer,
+            customRubric: customRubric,
+            points: 34
+          }, txt, {
+            onProgress: function (chars) {
+              aiLiveChars = chars;
+              var el = document.getElementById('ca-ai-live-chars');
+              if (el) el.textContent = String(chars);
+            },
+            onSuccess: function (rep) {
+              aiLoadingId = '';
+              aiReports[t.id] = rep;
+              ctx.recordResult('case_analysis', rep.score >= 20);
+              if (rep.score >= 22 && ctx.markSolved) ctx.markSolved('case_analysis', t.id, TOPICS.length);
+              render();
+            },
+            onError: function () {
+              aiLoadingId = '';
+              render();
+            }
           });
         } else {
           ctx.showToast('AI 助教未就绪，已为你执行本地采分词秒批！');

@@ -987,12 +987,36 @@
       '<textarea id="recite-dictate-ta" class="recite-paper-ta" rows="6" data-no-enter-jump="1" placeholder="在这里直接默写答案（无需追求标点一模一样，写出关键采分术语与分点逻辑即可；按 Ctrl/⌘ + Enter 一键交卷批改）…">' + esc(ds.text) + '</textarea>' +
       '<div class="recite-paper-foot">' +
         '<span class="muted mono" id="recite-dictate-count">已写 ' + charNow + ' 字（标答约 ' + refLen + ' 字 · 含 ' + uniqKws.length + ' 个核心采分词）</span>' +
-        '<div style="display:flex;gap:8px;">' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
           (ds.text ? '<button type="button" class="btn btn-outline btn-sm" id="btn-dictate-clear">清空重写</button>' : '') +
-          '<button type="button" class="btn btn-primary btn-sm" id="btn-dictate-submit">🎯 交卷智能批改 (⌘↵)</button>' +
+          '<button type="button" class="btn btn-soft btn-sm" id="btn-dictate-ai-grade-top"' + (ds.aiLoading ? ' disabled' : '') + '>' + (ds.aiLoading ? '⏳ AI 逐点阅卷中…' : '🧑‍🏫 AI 按得分点精批') + '</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="btn-dictate-submit">🎯 本地秒批 (⌘↵)</button>' +
         '</div>' +
       '</div>' +
     '</div>';
+
+    if (ds.aiLoading) {
+      html += '<div class="ai-live-grading-bar" style="margin-top:10px;"><span class="ai-live-dot"></span><span>🧑‍🏫 内置 AI 阅卷老师正在逐个得分点批改本题并同步至「我的考试」… 已生成 <strong id="recite-ai-live-chars">' + (ds.aiChars || 0) + '</strong> 字</span></div>';
+    }
+
+    if (ds.aiReport && ds.aiReport.itemGrade) {
+      var agItem = ds.aiReport.itemGrade;
+      var rbHtml = (ES.power && typeof ES.power.renderRubricBreakdownHtml === 'function')
+        ? ES.power.renderRubricBreakdownHtml(agItem.rubricPoints)
+        : '';
+      html += '<div class="card score-q-card verdict-' + esc(agItem.verdict || 'partial') + '" style="margin-top:12px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' +
+          '<div>' +
+            '<span class="badge badge-ok">✓ 已自动归档至「我的考试」</span> ' +
+            '<strong style="font-size:15px;">🧑‍🏫 AI 阅卷老师按得分点批改单：' + ds.aiReport.score + ' / ' + ds.aiReport.maxScore + ' 分</strong>' +
+          '</div>' +
+          '<button type="button" class="btn btn-soft btn-sm" id="btn-dictate-go-myexams">📋 去「我的考试」看薄弱点与重点复习 →</button>' +
+        '</div>' +
+        rbHtml +
+        (agItem.comment ? '<div class="score-ai-fb-line" style="margin-top:8px;"><strong>📝 老师总评：</strong>' + esc(agItem.comment) + '</div>' : '') +
+        (agItem.suggestion ? '<div class="score-ai-fb-tip" style="margin-top:6px;">💡 提分建议：' + esc(agItem.suggestion) + '</div>' : '') +
+      '</div>';
+    }
 
     // 智能阅卷报告区
     if (ds.submitted && ds.result) {
@@ -1059,7 +1083,7 @@
       html += '<div class="recite-ref-compare">' +
         '<div class="recite-ref-head">' +
           '<strong>📖 标准答案采分对照（绿=已写出 · 红=漏背需重点记）</strong>' +
-          '<button type="button" class="btn btn-soft btn-sm" id="btn-dictate-ai-grade">✨ 请 AI 阅卷老师逐句点评</button>' +
+          '<button type="button" class="btn btn-soft btn-sm" id="btn-dictate-ai-grade"' + (ds.aiLoading ? ' disabled' : '') + '>' + (ds.aiLoading ? '⏳ AI 逐点阅卷中…' : '🧑‍🏫 请 AI 老师按得分点精批并入档') + '</button>' +
         '</div>' +
         '<div class="essay-answer-text" style="margin-top:8px;">' + diffAnsHtml + '</div>' +
         (es.scoringTip ? '<div class="essay-scoring-tip">💡 给分点：' + esc(es.scoringTip) + '</div>' : '') +
@@ -1564,15 +1588,62 @@
         submitDictateNow(course, activeEs);
         return;
       }
-      if (t.closest('#btn-dictate-ai-grade')) {
+      if (t.closest('#btn-dictate-go-myexams')) {
+        if (ES.navigate) ES.navigate({ tab: 'practice', practiceSub: 'exams' });
+        return;
+      }
+      if (t.closest('#btn-dictate-ai-grade') || t.closest('#btn-dictate-ai-grade-top')) {
         var dsAi = getDictateSession(course, activeEs);
-        if (ES.ai && typeof ES.ai.askText === 'function') {
-          var pText = '请作为《' + course.name + '》期末阅卷老师，批改我的简答/论述全默写答案：\n\n' +
-            '【题目】' + activeEs.title + '\n' +
-            '【官方教材标准答案】\n' + stripCleanText(activeEs.answer) + '\n\n' +
-            '【我的白纸全默写】\n' + (dsAi.text || '') + '\n\n' +
-            '请按百分制给出评分，并指出：① 我写得很准的得分点；② 漏写或表述不准确的关键术语；③ 考场最快补齐的记忆建议。';
-          ES.ai.askText(pText, { tag: '全默写阅卷', displayText: '✨ 请批改我的全默写：' + activeEs.title });
+        if (!String(dsAi.text || '').trim()) {
+          toast('请先在作答框默写你的答案，再请 AI 阅卷老师按得分点批改！');
+          var taFocus = document.getElementById('recite-dictate-ta');
+          if (taFocus) taFocus.focus();
+          return;
+        }
+        if (!dsAi.submitted) {
+          dsAi.result = evaluateFullDictation(activeEs, dsAi.text);
+          dsAi.submitted = true;
+          if (dictateTimerId) { clearInterval(dictateTimerId); dictateTimerId = null; }
+        }
+        if (ES.power && typeof ES.power.gradeSingleSubjective === 'function') {
+          var maxPts = 10;
+          if (activeEs.points) {
+            var pNums = String(activeEs.points).match(/\d+/g);
+            if (pNums && pNums.length) maxPts = parseInt(pNums[0], 10) || 10;
+          }
+          dsAi.aiLoading = true;
+          dsAi.aiChars = 0;
+          refreshStudioDom();
+          ES.power.gradeSingleSubjective(course, {
+            id: 'essay-' + activeEs.id,
+            essayId: activeEs.id,
+            tag: activeEs.chapter || '简答题',
+            title: activeEs.title,
+            question: activeEs.title,
+            rawAnswer: activeEs.answer,
+            scoringTip: activeEs.scoringTip || '',
+            points: maxPts,
+            elapsedSec: dsAi.elapsedSec || 0
+          }, dsAi.text, {
+            onProgress: function (chars) {
+              dsAi.aiChars = chars;
+              var cEl = document.getElementById('recite-ai-live-chars');
+              if (cEl) cEl.textContent = String(chars);
+            },
+            onSuccess: function (rep) {
+              dsAi.aiLoading = false;
+              dsAi.aiReport = rep;
+              var aiPct = Math.round((rep.score / Math.max(1, rep.maxScore)) * 100);
+              recordReciteOutcome(course, activeEs, aiPct, aiPct >= 88 ? true : null, aiPct < 65);
+              refreshStudioDom();
+            },
+            onError: function () {
+              dsAi.aiLoading = false;
+              refreshStudioDom();
+            }
+          });
+        } else if (ES.ai && typeof ES.ai.openSettings === 'function') {
+          ES.ai.openSettings();
         } else {
           toast('请先在右上角 AI 助教配置 API Key');
         }
