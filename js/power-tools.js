@@ -1,9 +1,9 @@
 /**
  * 期末速通舱 · 超级学习工具箱（零外部依赖，纯原生 JS）
- * 1. Cmd/Ctrl+K 全局极速命令面板（跨 5 科检索章节/简答/术语/实操/快捷动作）
- * 2. 考场真机限时模拟考（智能抽题、全科综合卷、倒计时、答题卡、分模块诊断、一键 AI 批改）
- * 3. FSRS 启发式间隔重复术语闪卡（Space 翻面、1-4 评分自适应排期 + 全览切换，简答题走全览清单）
- * 4. 首页 28 天学习热力图 + 连续打卡天数 + 薄弱模块雷达
+ * 1. 考场真机限时模拟考（智能抽题、100分综合仿真卷、纯主观大题专项卷、倒计时、答题卡）
+ * 2. AI 阅卷老师按得分点人工级批改 + 离线本地按点采分词秒批 + 单题主观精批入档桥
+ * 3. 「我的考试」档案中心（历次成绩走势、跨卷薄弱点汇总、重点复习板块一键回炉）
+ * 4. 28 天学习热力图 + 连续打卡天数 + 模块正确率诊断雷达
  */
 (function () {
   'use strict';
@@ -955,16 +955,20 @@
     var hist = (st.mockHistory && st.mockHistory[course.id]) || [];
 
     // 若显式指定 targetExamId 或 JSON 带有 examId 且与当前打开的 mockState 不同，优先精准定位对应考卷/单题精批记录
+    // 同时若当前有另一套正在作答中的未交卷模拟考且 stayOnCurrentView 为真，保护原 mockState 与倒计时不被覆盖
+    var preserveLiveMock = (opts.stayOnCurrentView && mockState && !mockState.submitted) ? mockState : null;
+    var workingMock = mockState;
     var wantedExamId = opts.targetExamId || parsed.examId || '';
     var targetSnap = null;
-    if (wantedExamId && (!mockState || mockState.id !== wantedExamId)) {
+    if (wantedExamId && (!workingMock || workingMock.id !== wantedExamId)) {
       targetSnap = hist.find(function (h) { return h.id === wantedExamId; }) || null;
     }
-    if (!targetSnap && (!mockState || mockState.courseId !== course.id || !mockState.submitted)) {
+    if (!targetSnap && (!workingMock || workingMock.courseId !== course.id || !workingMock.submitted)) {
       targetSnap = hist.find(function (h) { return h.hasWritten; }) || hist[0] || null;
     }
-    if (targetSnap && (!mockState || mockState.id !== targetSnap.id || !mockState.submitted)) {
-      mockState = {
+    if (targetSnap && (!workingMock || workingMock.id !== targetSnap.id || !workingMock.submitted)) {
+      if (!preserveLiveMock) clearMockTimer();
+      workingMock = {
         id: targetSnap.id,
         courseId: course.id,
         paperKind: targetSnap.paperKind || 'combo',
@@ -987,11 +991,11 @@
       };
     }
 
-    if (!mockState || !mockState.questions || !mockState.questions.length) {
+    if (!workingMock || !workingMock.questions || !workingMock.questions.length) {
       return { ok: false, error: '请先在「模拟考」或「背题舱」完成作答交卷后再导入 AI 批改结果' };
     }
 
-    var writtenQs = mockState.questions.filter(isWrittenQuestion);
+    var writtenQs = workingMock.questions.filter(isWrittenQuestion);
     if (!writtenQs.length) {
       return { ok: false, error: '当前试卷不含主观题，系统已完成自动判分' };
     }
@@ -1036,8 +1040,8 @@
       return { ok: false, error: 'JSON 中的题目未能匹配到当前试卷的主观题' };
     }
 
-    mockState.aiGradingLive = false;
-    mockState.aiGrade = {
+    workingMock.aiGradingLive = false;
+    workingMock.aiGrade = {
       summary: parsed.summary || '',
       focusModules: parsed.focusModules || [],
       weakPoints: parsed.weakPoints || [],
@@ -1045,10 +1049,13 @@
       isLocalEstimate: false,
       importedAt: Date.now()
     };
-    mockState.showJsonBox = false;
-    saveMockToHistory(course, mockState);
+    workingMock.showJsonBox = false;
+    saveMockToHistory(course, workingMock);
+    if (!preserveLiveMock) {
+      mockState = workingMock;
+    }
 
-    var sum = computeMockScoreSummary(mockState);
+    var sum = computeMockScoreSummary(workingMock);
     if (!opts.stayOnCurrentView) {
       if (ctx.courseId !== course.id || (ctx.tab !== 'practice' && !(ctx.tab === 'me' && ctx.meSub === 'exams')) || (ctx.tab === 'practice' && ctx.practiceSub !== 'mock')) {
         ES.navigate({ courseId: course.id, tab: 'me', meSub: 'exams' });
@@ -1060,10 +1067,10 @@
     }
     return {
       ok: true,
-      examId: mockState.id,
+      examId: workingMock.id,
       score: sum.totalScore,
       maxScore: sum.totalMax,
-      aiGrade: mockState.aiGrade,
+      aiGrade: workingMock.aiGrade,
       scoreLabel: fmtScoreNum(sum.totalScore) + ' / ' + fmtScoreNum(sum.totalMax) + ' 分'
     };
   }
@@ -2737,6 +2744,7 @@
           '<button type="button" class="power-chip" id="home-go-dictate">✍️ 白纸全默写</button>' +
           '<button type="button" class="power-chip" id="home-go-mock">🎯 限时模拟考</button>' +
           '<button type="button" class="power-chip" id="home-go-myexams">📋 我的考试' + (examHistCnt > 0 ? ' <span class="power-chip-num">' + examHistCnt + '</span>' : '') + '</button>' +
+          (course.cheatsheet && course.cheatsheet.length ? '<button type="button" class="power-chip" id="home-go-cheat">⚡ 速记小抄</button>' : '') +
         '</div>')) +
         weakHtml +
       '</div>';
@@ -2749,6 +2757,8 @@
     if (goMock) goMock.onclick = function () { ES.navigate({ tab: 'practice', practiceSub: 'mock' }); };
     var goMyExams = document.getElementById('home-go-myexams');
     if (goMyExams) goMyExams.onclick = function () { ES.navigate({ tab: 'me', meSub: 'exams' }); };
+    var goCheat = document.getElementById('home-go-cheat');
+    if (goCheat) goCheat.onclick = function () { ES.navigate({ tab: 'me', meSub: 'reference', refMode: 'cheatsheet' }); };
     host.querySelectorAll('[data-home-weak]').forEach(function (el) {
       el.onclick = function () {
         ES.navigate({ tab: 'practice', practiceSub: 'quiz', quizFilter: el.getAttribute('data-home-weak') });

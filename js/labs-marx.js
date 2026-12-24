@@ -1321,7 +1321,7 @@
         }
       };
       var cBtn = container.querySelector('#btn-ca-clear');
-      if (cBtn) cBtn.onclick = function () { drafts[t.id] = ''; delete gradeResults[t.id]; render(); };
+      if (cBtn) cBtn.onclick = function () { drafts[t.id] = ''; delete gradeResults[t.id]; delete aiReports[t.id]; render(); };
       var nxBtn = container.querySelector('#btn-ca-next-topic');
       if (nxBtn) nxBtn.onclick = function () { activeCase = (activeCase + 1) % TOPICS.length; showModel = false; render(); };
 

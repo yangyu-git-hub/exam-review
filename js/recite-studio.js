@@ -1707,11 +1707,18 @@
       }
     };
 
-    // 输入监听（避免打字时重渲染导致输入法断字）
+    // 输入监听（避免打字时重渲染导致中文拼音输入法 IME 断字）
+    root.addEventListener('compositionend', function (e) {
+      if (e.target && e.target.id === 'recite-sheet-search') {
+        searchQuery = e.target.value;
+        refreshStudioDom('#recite-sheet-search');
+      }
+    });
     root.oninput = function (e) {
       var t = e.target;
       if (t.id === 'recite-sheet-search') {
         searchQuery = t.value;
+        if (e.isComposing) return;
         refreshStudioDom('#recite-sheet-search');
         return;
       }
