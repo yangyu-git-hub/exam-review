@@ -10,49 +10,49 @@
     introMap: `<svg viewBox="0 0 640 295" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif">
       <rect x="0" y="0" width="640" height="295" rx="14" fill="var(--surface, #fdfcf9)" stroke="var(--border, #dcd5c8)" stroke-width="1.5"/>
       <text x="320" y="27" text-anchor="middle" font-size="15" font-weight="800" fill="var(--text, #262320)">导论全景图：三大来源 · 三大组成 · 四大基本特征</text>
-      <rect x="18" y="42" width="192" height="122" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="#0f7699" stroke-width="1.5"/>
-      <text x="114" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f7699">三大直接理论来源</text>
+      <rect x="18" y="42" width="192" height="122" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="var(--svg-blue, #0f7699)" stroke-width="1.5"/>
+      <text x="114" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-blue, #0f7699)">三大直接理论来源</text>
       <text x="30" y="86" font-size="11.5" fill="var(--text, #262320)">① 德国古典哲学</text>
       <text x="30" y="106" font-size="11.5" fill="var(--text, #262320)">② 英国古典政治经济学</text>
       <text x="30" y="126" font-size="11.5" fill="var(--text, #262320)">③ 英法空想社会主义</text>
       <text x="30" y="148" font-size="10.5" fill="var(--text-muted, #6c655d)">+ 三大科学发现：细胞/能量/进化论</text>
-      <rect x="224" y="42" width="192" height="122" rx="10" fill="var(--surface-green, #dfeee4)" stroke="#1d7a5f" stroke-width="1.5"/>
-      <text x="320" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1d7a5f">三大基本组成部分</text>
+      <rect x="224" y="42" width="192" height="122" rx="10" fill="var(--surface-green, #dfeee4)" stroke="var(--svg-green, #1d7a5f)" stroke-width="1.5"/>
+      <text x="320" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-green, #1d7a5f)">三大基本组成部分</text>
       <text x="236" y="86" font-size="11.5" font-weight="700" fill="var(--text, #262320)">① 马克思主义哲学（世界观）</text>
       <text x="236" y="106" font-size="11.5" font-weight="700" fill="var(--text, #262320)">② 马克思主义政治经济学</text>
       <text x="236" y="126" font-size="11.5" font-weight="700" fill="var(--text, #262320)">③ 科学社会主义（归宿）</text>
-      <text x="236" y="148" font-size="10.5" font-weight="700" fill="#1d7a5f">两大发现：唯物史观 + 剩余价值</text>
-      <rect x="430" y="42" width="192" height="122" rx="10" fill="var(--surface-warm, #f7e4d4)" stroke="#b35012" stroke-width="1.5"/>
-      <text x="526" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b35012">四大鲜明基本特征</text>
+      <text x="236" y="148" font-size="10.5" font-weight="700" fill="var(--svg-green, #1d7a5f)">两大发现：唯物史观 + 剩余价值</text>
+      <rect x="430" y="42" width="192" height="122" rx="10" fill="var(--surface-warm, #f7e4d4)" stroke="var(--svg-amber, #b35012)" stroke-width="1.5"/>
+      <text x="526" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-amber, #b35012)">四大鲜明基本特征</text>
       <text x="442" y="86" font-size="11.5" fill="var(--text, #262320)">• 科学性（科学世界观基础）</text>
       <text x="442" y="106" font-size="11.5" fill="var(--text, #262320)">• 人民性（本质属性·人民至上）</text>
       <text x="442" y="126" font-size="11.5" fill="var(--text, #262320)">• 实践性（首要基本观点）</text>
       <text x="442" y="146" font-size="11.5" fill="var(--text, #262320)">• 发展性（开放·与时俱进）</text>
       <rect x="18" y="178" width="604" height="102" rx="10" fill="var(--surface-2, #eae4d9)" stroke="var(--border, #dcd5c8)"/>
       <text x="320" y="200" text-anchor="middle" font-size="13" font-weight="800" fill="var(--text, #262320)">发展时间轴：1848 公开问世 → 列宁主义 → 中国化时代化「两个结合」</text>
-      <text x="34" y="224" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800" fill="#0f7699">1848.2《共产党宣言》</tspan>：公开问世标志　｜　<tspan font-weight="800" fill="#1d7a5f">1917 十月革命</tspan>：一国/数国首先胜利，理想变现实</text>
-      <text x="34" y="246" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800" fill="#b35012">三次飞跃</tspan>：毛泽东思想 → 中国特色社会主义理论体系 → 习近平新时代中国特色社会主义思想（六个必须坚持）</text>
-      <text x="34" y="268" font-size="11.5" font-weight="700" fill="#b8332a">• 一句话概括基本特征：科学性与革命性的统一（人民性、实践性、发展性集中体现为革命性）</text>
+      <text x="34" y="224" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800" fill="var(--svg-blue, #0f7699)">1848.2《共产党宣言》</tspan>：公开问世标志　｜　<tspan font-weight="800" fill="var(--svg-green, #1d7a5f)">1917 十月革命</tspan>：一国/数国首先胜利，理想变现实</text>
+      <text x="34" y="246" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800" fill="var(--svg-amber, #b35012)">三次飞跃</tspan>：毛泽东思想 → 中国特色社会主义理论体系 → 习近平新时代中国特色社会主义思想（六个必须坚持）</text>
+      <text x="34" y="268" font-size="11.5" font-weight="700" fill="var(--svg-red, #b8332a)">• 一句话概括基本特征：科学性与革命性的统一（人民性、实践性、发展性集中体现为革命性）</text>
     </svg>`,
 
     materialismMap: `<svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif">
       <rect x="0" y="0" width="640" height="300" rx="14" fill="var(--surface, #fdfcf9)" stroke="var(--border, #dcd5c8)" stroke-width="1.5"/>
       <text x="320" y="27" text-anchor="middle" font-size="15" font-weight="800" fill="var(--text, #262320)">唯物论核心架构：哲学基本问题 · 物质与意识 · 运动与静止</text>
-      <rect x="18" y="42" width="604" height="58" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="#0f7699" stroke-width="1.5"/>
-      <text x="320" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f7699">全部哲学的基本问题：思维和存在（物质和意识）的关系问题</text>
-      <text x="320" y="86" text-anchor="middle" font-size="11.5" fill="var(--text, #262320)">第一方面（何者第一性）→ <tspan font-weight="800" fill="#1d7a5f">唯物主义 vs 唯心主义</tspan>　｜　第二方面（有无同一性）→ <tspan font-weight="800" fill="#b35012">可知论 vs 不可知论</tspan></text>
-      <rect x="18" y="112" width="294" height="106" rx="10" fill="var(--surface-green, #dfeee4)" stroke="#1d7a5f" stroke-width="1.5"/>
-      <text x="165" y="133" text-anchor="middle" font-size="13" font-weight="800" fill="#1d7a5f">物质与意识的辩证关系</text>
+      <rect x="18" y="42" width="604" height="58" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="var(--svg-blue, #0f7699)" stroke-width="1.5"/>
+      <text x="320" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-blue, #0f7699)">全部哲学的基本问题：思维和存在（物质和意识）的关系问题</text>
+      <text x="320" y="86" text-anchor="middle" font-size="11.5" fill="var(--text, #262320)">第一方面（何者第一性）→ <tspan font-weight="800" fill="var(--svg-green, #1d7a5f)">唯物主义 vs 唯心主义</tspan>　｜　第二方面（有无同一性）→ <tspan font-weight="800" fill="var(--svg-amber, #b35012)">可知论 vs 不可知论</tspan></text>
+      <rect x="18" y="112" width="294" height="106" rx="10" fill="var(--surface-green, #dfeee4)" stroke="var(--svg-green, #1d7a5f)" stroke-width="1.5"/>
+      <text x="165" y="133" text-anchor="middle" font-size="13" font-weight="800" fill="var(--svg-green, #1d7a5f)">物质与意识的辩证关系</text>
       <text x="30" y="155" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800">物质唯一特性</tspan>：客观实在性（列宁定义）</text>
       <text x="30" y="174" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800">意识本质</tspan>：人脑机能 + 客观世界的主观映象</text>
       <text x="30" y="193" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800">反作用 4 表现</tspan>：目的计划/创造/指导实践/调控生理</text>
-      <text x="30" y="210" font-size="10.5" font-weight="700" fill="#b8332a">• 2023高频：AI 是人类智能物化，不能取代人类意识！</text>
-      <rect x="328" y="112" width="294" height="106" rx="10" fill="var(--surface-warm, #f7e4d4)" stroke="#b35012" stroke-width="1.5"/>
-      <text x="475" y="133" text-anchor="middle" font-size="13" font-weight="800" fill="#b35012">运动与静止 · 时间与空间</text>
+      <text x="30" y="210" font-size="10.5" font-weight="700" fill="var(--svg-red, #b8332a)">• 2023高频：AI 是人类智能物化，不能取代人类意识！</text>
+      <rect x="328" y="112" width="294" height="106" rx="10" fill="var(--surface-warm, #f7e4d4)" stroke="var(--svg-amber, #b35012)" stroke-width="1.5"/>
+      <text x="475" y="133" text-anchor="middle" font-size="13" font-weight="800" fill="var(--svg-amber, #b35012)">运动与静止 · 时间与空间</text>
       <text x="340" y="155" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800">运动</tspan>：物质根本属性/存在方式（绝对、无条件）</text>
       <text x="340" y="174" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800">相对静止</tspan>：位置暂不变 / 根本性质暂不变（相对）</text>
       <text x="340" y="193" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800">辩证关系</tspan>：动中有静、静中有动（对立统一）</text>
-      <text x="340" y="210" font-size="10.5" font-weight="700" fill="#0f7699">• 时空基本存在形式：时间一维性 · 空间三维性</text>
+      <text x="340" y="210" font-size="10.5" font-weight="700" fill="var(--svg-blue, #0f7699)">• 时空基本存在形式：时间一维性 · 空间三维性</text>
       <rect x="18" y="230" width="604" height="56" rx="10" fill="var(--surface-2, #eae4d9)" stroke="var(--border, #dcd5c8)"/>
       <text x="320" y="251" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--text, #262320)">主观能动性与客观规律性辩证统一（分析题常考方法论）</text>
       <text x="320" y="273" text-anchor="middle" font-size="11.5" fill="var(--text, #262320)">尊重客观规律是前提 + 发挥主观能动性认识利用规律 ｜ 3 条件：从实际出发（前提）+ 实践（根本途径）+ 物质条件</text>
@@ -61,32 +61,32 @@
     dialecticsMap: `<svg viewBox="0 0 640 315" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif">
       <rect x="0" y="0" width="640" height="315" rx="14" fill="var(--surface, #fdfcf9)" stroke="var(--border, #dcd5c8)" stroke-width="1.5"/>
       <text x="320" y="27" text-anchor="middle" font-size="15" font-weight="800" fill="var(--text, #262320)">唯物辩证法总图：两大总特征 + 三大规律（34分分析题头号考点！）</text>
-      <rect x="18" y="42" width="294" height="58" rx="9" fill="var(--surface-blue, #edf1f4)" stroke="#0f7699" stroke-width="1.5"/>
-      <text x="165" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f7699">总特征① 普遍联系</text>
+      <rect x="18" y="42" width="294" height="58" rx="9" fill="var(--surface-blue, #edf1f4)" stroke="var(--svg-blue, #0f7699)" stroke-width="1.5"/>
+      <text x="165" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-blue, #0f7699)">总特征① 普遍联系</text>
       <text x="165" y="84" text-anchor="middle" font-size="11" fill="var(--text, #262320)">客观性 · 普遍性 · 多样性 · 条件性（可改变但守规律）</text>
-      <rect x="328" y="42" width="294" height="58" rx="9" fill="var(--surface-green, #dfeee4)" stroke="#1d7a5f" stroke-width="1.5"/>
-      <text x="475" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1d7a5f">总特征② 永恒发展</text>
+      <rect x="328" y="42" width="294" height="58" rx="9" fill="var(--surface-green, #dfeee4)" stroke="var(--svg-green, #1d7a5f)" stroke-width="1.5"/>
+      <text x="475" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-green, #1d7a5f)">总特征② 永恒发展</text>
       <text x="475" y="84" text-anchor="middle" font-size="11" fill="var(--text, #262320)">实质：新事物产生、旧事物灭亡（合乎历史前进方向）</text>
-      <rect x="18" y="112" width="604" height="92" rx="10" fill="var(--surface-red, #f8e4e2)" stroke="#b8332a" stroke-width="1.8"/>
-      <text x="320" y="133" text-anchor="middle" font-size="13" font-weight="800" fill="#b8332a">核心与实质：对立统一规律（揭示发展「内在动力」 · 根本方法：矛盾分析法）</text>
+      <rect x="18" y="112" width="604" height="92" rx="10" fill="var(--surface-red, #f8e4e2)" stroke="var(--svg-red, #b8332a)" stroke-width="1.8"/>
+      <text x="320" y="133" text-anchor="middle" font-size="13" font-weight="800" fill="var(--svg-red, #b8332a)">核心与实质：对立统一规律（揭示发展「内在动力」 · 根本方法：矛盾分析法）</text>
       <text x="30" y="155" font-size="11.5" fill="var(--text, #262320)">① <tspan font-weight="800">同一性(相对/依存转化) vs 斗争性(绝对/排斥分离)</tspan> → 斗争性寓于同一性中；在斗争中把握同一、把握和谐</text>
-      <text x="30" y="175" font-size="11.5" fill="var(--text, #262320)">② <tspan font-weight="800">普遍性(共性/绝对) vs 特殊性(个性/相对)</tspan> → <tspan font-weight="800" fill="#b8332a">矛盾问题的精髓</tspan>！共性寓于个性；具体问题具体分析</text>
-      <text x="30" y="195" font-size="11.5" fill="var(--text, #262320)">③ <tspan font-weight="800">不平衡性（主次矛盾 &amp; 矛盾主次方面）</tspan> → 性质由主要矛盾主要方面决定；坚持<tspan font-weight="800" fill="#0f7699">「两点论」和「重点论」统一</tspan></text>
-      <rect x="18" y="216" width="294" height="86" rx="10" fill="var(--surface-warm, #f7e4d4)" stroke="#b35012" stroke-width="1.5"/>
-      <text x="165" y="237" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b35012">量变质变规律（渐进性与飞跃性）</text>
+      <text x="30" y="175" font-size="11.5" fill="var(--text, #262320)">② <tspan font-weight="800">普遍性(共性/绝对) vs 特殊性(个性/相对)</tspan> → <tspan font-weight="800" fill="var(--svg-red, #b8332a)">矛盾问题的精髓</tspan>！共性寓于个性；具体问题具体分析</text>
+      <text x="30" y="195" font-size="11.5" fill="var(--text, #262320)">③ <tspan font-weight="800">不平衡性（主次矛盾 &amp; 矛盾主次方面）</tspan> → 性质由主要矛盾主要方面决定；坚持<tspan font-weight="800" fill="var(--svg-blue, #0f7699)">「两点论」和「重点论」统一</tspan></text>
+      <rect x="18" y="216" width="294" height="86" rx="10" fill="var(--surface-warm, #f7e4d4)" stroke="var(--svg-amber, #b35012)" stroke-width="1.5"/>
+      <text x="165" y="237" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-amber, #b35012)">量变质变规律（渐进性与飞跃性）</text>
       <text x="30" y="258" font-size="11" fill="var(--text, #262320)">• 度（关节点）→ 坚持<tspan font-weight="800">适度原则</tspan></text>
       <text x="30" y="276" font-size="11" fill="var(--text, #262320)">• 量变是必要准备，质变是必然结果且相互渗透</text>
-      <text x="30" y="294" font-size="10.5" font-weight="700" fill="#b35012">• 方法论：日常踏实积累 + 抓住机遇促成质变</text>
-      <rect x="328" y="216" width="294" height="86" rx="10" fill="var(--surface-2, #eae4d9)" stroke="#46687a" stroke-width="1.5"/>
-      <text x="475" y="237" text-anchor="middle" font-size="12.5" font-weight="800" fill="#46687a">否定之否定规律（前进性与曲折性）</text>
+      <text x="30" y="294" font-size="10.5" font-weight="700" fill="var(--svg-amber, #b35012)">• 方法论：日常踏实积累 + 抓住机遇促成质变</text>
+      <rect x="328" y="216" width="294" height="86" rx="10" fill="var(--surface-2, #eae4d9)" stroke="var(--svg-slate, #46687a)" stroke-width="1.5"/>
+      <text x="475" y="237" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-slate, #46687a)">否定之否定规律（前进性与曲折性）</text>
       <text x="340" y="258" font-size="11" fill="var(--text, #262320)">• 辩证否定实质是<tspan font-weight="800">「扬弃」</tspan>（既批判又继承）</text>
       <text x="340" y="276" font-size="11" fill="var(--text, #262320)">• 两次否定三阶段：波浪式前进、螺旋式上升</text>
-      <text x="340" y="294" font-size="10.5" font-weight="700" fill="#46687a">• 方法论：科学分析反全盘肯定否定 + 坚定信心</text>
+      <text x="340" y="294" font-size="10.5" font-weight="700" fill="var(--svg-slate, #46687a)">• 方法论：科学分析反全盘肯定否定 + 坚定信心</text>
     </svg>`,
 
     epistemologyMap: `<svg viewBox="0 0 640 305" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif">
       <defs>
-        <marker id="mx4-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 9 5 L 0 9 z" fill="#0f7699"/></marker>
+        <marker id="mx4-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 9 5 L 0 9 z" fill="var(--svg-blue, #0f7699)"/></marker>
       </defs>
       <rect x="0" y="0" width="640" height="305" rx="14" fill="var(--surface, #fdfcf9)" stroke="var(--border, #dcd5c8)" stroke-width="1.5"/>
       <text x="320" y="27" text-anchor="middle" font-size="15" font-weight="800" fill="var(--text, #262320)">第二章全景：实践与认识两次飞跃 · 真理与价值辩证统一</text>
@@ -94,28 +94,28 @@
       <text x="93" y="66" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">社会实践</text>
       <text x="93" y="85" text-anchor="middle" font-size="10.5" fill="#e6f4f8">主体·客体·中介</text>
       <text x="93" y="103" text-anchor="middle" font-size="10.5" fill="#e6f4f8">来源/动力/目的/标准</text>
-      <line x1="168" y1="80" x2="210" y2="80" stroke="#0f7699" stroke-width="2" marker-end="url(#mx4-arr)"/>
-      <text x="189" y="72" text-anchor="middle" font-size="10" font-weight="700" fill="#0f7699">第1次飞跃</text>
-      <rect x="214" y="44" width="176" height="72" rx="9" fill="var(--surface-green, #dfeee4)" stroke="#1d7a5f" stroke-width="1.5"/>
-      <text x="302" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#1d7a5f">感性认识 → 理性认识</text>
+      <line x1="168" y1="80" x2="210" y2="80" stroke="var(--svg-blue, #0f7699)" stroke-width="2" marker-end="url(#mx4-arr)"/>
+      <text x="189" y="72" text-anchor="middle" font-size="10" font-weight="700" fill="var(--svg-blue, #0f7699)">第1次飞跃</text>
+      <rect x="214" y="44" width="176" height="72" rx="9" fill="var(--surface-green, #dfeee4)" stroke="var(--svg-green, #1d7a5f)" stroke-width="1.5"/>
+      <text x="302" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="var(--svg-green, #1d7a5f)">感性认识 → 理性认识</text>
       <text x="302" y="84" text-anchor="middle" font-size="10.5" fill="var(--text, #262320)">感觉·知觉·表象（现象/直接）</text>
       <text x="302" y="102" text-anchor="middle" font-size="10.5" fill="var(--text, #262320)">概念·判断·推理（本质/抽象）</text>
-      <line x1="392" y1="80" x2="444" y2="80" stroke="#0f7699" stroke-width="2" marker-end="url(#mx4-arr)"/>
-      <text x="418" y="72" text-anchor="middle" font-size="10" font-weight="800" fill="#b8332a">第2次飞跃★</text>
-      <rect x="448" y="44" width="172" height="72" rx="9" fill="var(--surface-warm, #f7e4d4)" stroke="#b35012" stroke-width="1.5"/>
-      <text x="534" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#b35012">回到实践（更重要!）</text>
+      <line x1="392" y1="80" x2="444" y2="80" stroke="var(--svg-blue, #0f7699)" stroke-width="2" marker-end="url(#mx4-arr)"/>
+      <text x="418" y="72" text-anchor="middle" font-size="10" font-weight="800" fill="var(--svg-red, #b8332a)">第2次飞跃★</text>
+      <rect x="448" y="44" width="172" height="72" rx="9" fill="var(--surface-warm, #f7e4d4)" stroke="var(--svg-amber, #b35012)" stroke-width="1.5"/>
+      <text x="534" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="var(--svg-amber, #b35012)">回到实践（更重要!）</text>
       <text x="534" y="84" text-anchor="middle" font-size="10.5" fill="var(--text, #262320)">指导改造世界 + 检验发展真理</text>
-      <text x="534" y="102" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b35012">具体的、历史的统一</text>
-      <rect x="18" y="130" width="294" height="100" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="#0f7699" stroke-width="1.5"/>
-      <text x="165" y="151" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f7699">真理观（求真 · 合规律性）</text>
+      <text x="534" y="102" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--svg-amber, #b35012)">具体的、历史的统一</text>
+      <rect x="18" y="130" width="294" height="100" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="var(--svg-blue, #0f7699)" stroke-width="1.5"/>
+      <text x="165" y="151" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-blue, #0f7699)">真理观（求真 · 合规律性）</text>
       <text x="30" y="172" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">客观性</tspan>（本质属性）→ 决定内容<tspan font-weight="800">一元性</tspan></text>
       <text x="30" y="191" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">绝对性与相对性统一</tspan>（反绝对主义/相对主义）</text>
-      <text x="30" y="210" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">实践唯一标准</tspan>：真理本性 + 实践<tspan font-weight="800" fill="#b8332a">直接现实性</tspan></text>
-      <rect x="328" y="130" width="294" height="100" rx="10" fill="var(--surface-green, #dfeee4)" stroke="#1d7a5f" stroke-width="1.5"/>
-      <text x="475" y="151" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1d7a5f">价值观（求善美 · 合目的性）</text>
+      <text x="30" y="210" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">实践唯一标准</tspan>：真理本性 + 实践<tspan font-weight="800" fill="var(--svg-red, #b8332a)">直接现实性</tspan></text>
+      <rect x="328" y="130" width="294" height="100" rx="10" fill="var(--surface-green, #dfeee4)" stroke="var(--svg-green, #1d7a5f)" stroke-width="1.5"/>
+      <text x="475" y="151" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-green, #1d7a5f)">价值观（求善美 · 合目的性）</text>
       <text x="340" y="172" font-size="11" fill="var(--text, #262320)">• 含义：主客体之间的<tspan font-weight="800">意义关系</tspan></text>
       <text x="340" y="191" font-size="11" fill="var(--text, #262320)">• 四大特性：<tspan font-weight="800">主体性·客观性·多维性·社会历史性</tspan></text>
-      <text x="340" y="210" font-size="11" fill="var(--text, #262320)">• 最高评价标准：是否符合<tspan font-weight="800" fill="#1d7a5f">最广大人民根本利益</tspan></text>
+      <text x="340" y="210" font-size="11" fill="var(--text, #262320)">• 最高评价标准：是否符合<tspan font-weight="800" fill="var(--svg-green, #1d7a5f)">最广大人民根本利益</tspan></text>
       <rect x="18" y="242" width="604" height="50" rx="9" fill="var(--surface-2, #eae4d9)" stroke="var(--border, #dcd5c8)"/>
       <text x="320" y="263" text-anchor="middle" font-size="12" font-weight="800" fill="var(--text, #262320)">真理与价值在实践中的辩证统一：成功实践 = 真理尺度(前提) + 价值尺度(动力)</text>
       <text x="320" y="282" text-anchor="middle" font-size="11" fill="var(--text-muted, #6c655d)">实践类型：物质生产实践（最基本）· 社会政治实践 · 科学文化实践 + 派生新形式「虚拟实践」</text>
@@ -123,116 +123,116 @@
 
     historyMap: `<svg viewBox="0 0 640 305" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif">
       <defs>
-        <marker id="mx5-up" viewBox="0 0 10 10" refX="5" refY="2" markerWidth="6" markerHeight="6" orient="auto"><path d="M 1 9 L 5 1 L 9 9 z" fill="#1d7a5f"/></marker>
+        <marker id="mx5-up" viewBox="0 0 10 10" refX="5" refY="2" markerWidth="6" markerHeight="6" orient="auto"><path d="M 1 9 L 5 1 L 9 9 z" fill="var(--svg-green, #1d7a5f)"/></marker>
       </defs>
       <rect x="0" y="0" width="640" height="305" rx="14" fill="var(--surface, #fdfcf9)" stroke="var(--border, #dcd5c8)" stroke-width="1.5"/>
       <text x="320" y="27" text-anchor="middle" font-size="15" font-weight="800" fill="var(--text, #262320)">唯物史观大厦图：两大基本矛盾运动规律 + 人民群众主体地位</text>
-      <rect x="24" y="44" width="356" height="52" rx="9" fill="var(--surface-warm, #f7e4d4)" stroke="#b35012" stroke-width="1.5"/>
-      <text x="202" y="65" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b35012">上层建筑（观念上层建筑 + 政治上层建筑[主导·国家政权核心]）</text>
+      <rect x="24" y="44" width="356" height="52" rx="9" fill="var(--surface-warm, #f7e4d4)" stroke="var(--svg-amber, #b35012)" stroke-width="1.5"/>
+      <text x="202" y="65" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-amber, #b35012)">上层建筑（观念上层建筑 + 政治上层建筑[主导·国家政权核心]）</text>
       <text x="202" y="84" text-anchor="middle" font-size="10.5" fill="var(--text, #262320)">反作用于经济基础（服务先进经济基础则推动，否则阻碍）</text>
-      <text x="202" y="110" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f7699">▲ 决定（规律②：上层建筑一定要适合经济基础状况） ▼ 反作用</text>
-      <rect x="24" y="118" width="356" height="52" rx="9" fill="var(--surface-blue, #edf1f4)" stroke="#0f7699" stroke-width="1.5"/>
-      <text x="202" y="139" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f7699">生产关系 / 经济基础（所有制最基本 · 人与人 · 分配关系）</text>
+      <text x="202" y="110" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--svg-blue, #0f7699)">▲ 决定（规律②：上层建筑一定要适合经济基础状况） ▼ 反作用</text>
+      <rect x="24" y="118" width="356" height="52" rx="9" fill="var(--surface-blue, #edf1f4)" stroke="var(--svg-blue, #0f7699)" stroke-width="1.5"/>
+      <text x="202" y="139" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-blue, #0f7699)">生产关系 / 经济基础（所有制最基本 · 人与人 · 分配关系）</text>
       <text x="202" y="158" text-anchor="middle" font-size="10.5" fill="var(--text, #262320)">反作用于生产力（落后或人为「拔高」都会阻碍生产力）</text>
-      <text x="202" y="184" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1d7a5f">▲ 决定（规律①：生产关系一定要适合生产力状况） ▼ 反作用</text>
-      <rect x="24" y="192" width="356" height="52" rx="9" fill="var(--surface-green, #dfeee4)" stroke="#1d7a5f" stroke-width="1.8"/>
-      <text x="202" y="213" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1d7a5f">生产力（劳动资料[工具] · 劳动对象 · 劳动者[最活跃] + 科技第一生产力）</text>
+      <text x="202" y="184" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--svg-green, #1d7a5f)">▲ 决定（规律①：生产关系一定要适合生产力状况） ▼ 反作用</text>
+      <rect x="24" y="192" width="356" height="52" rx="9" fill="var(--surface-green, #dfeee4)" stroke="var(--svg-green, #1d7a5f)" stroke-width="1.8"/>
+      <text x="202" y="213" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-green, #1d7a5f)">生产力（劳动资料[工具] · 劳动对象 · 劳动者[最活跃] + 科技第一生产力）</text>
       <text x="202" y="232" text-anchor="middle" font-size="10.5" fill="var(--text, #262320)">社会进步的最高标准 · 物质生产方式是社会发展的决定力量</text>
-      <rect x="396" y="44" width="226" height="200" rx="10" fill="var(--surface-2, #eae4d9)" stroke="#46687a" stroke-width="1.5"/>
-      <text x="509" y="66" text-anchor="middle" font-size="12.5" font-weight="800" fill="#46687a">社会意识 &amp; 历史创造者</text>
-      <text x="408" y="88" font-size="11" font-weight="800" fill="#0f7699">社会存在 ⇄ 社会意识</text>
+      <rect x="396" y="44" width="226" height="200" rx="10" fill="var(--surface-2, #eae4d9)" stroke="var(--svg-slate, #46687a)" stroke-width="1.5"/>
+      <text x="509" y="66" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-slate, #46687a)">社会意识 &amp; 历史创造者</text>
+      <text x="408" y="88" font-size="11" font-weight="800" fill="var(--svg-blue, #0f7699)">社会存在 ⇄ 社会意识</text>
       <text x="408" y="106" font-size="10.5" fill="var(--text, #262320)">• 相对独立性：不同步/继承/反作用</text>
-      <text x="408" y="128" font-size="11" font-weight="800" fill="#1d7a5f">人民群众决定作用（3点）</text>
+      <text x="408" y="128" font-size="11" font-weight="800" fill="var(--svg-green, #1d7a5f)">人民群众决定作用（3点）</text>
       <text x="408" y="146" font-size="10.5" fill="var(--text, #262320)">① 物质财富创造者</text>
       <text x="408" y="163" font-size="10.5" fill="var(--text, #262320)">② 精神财富创造者</text>
       <text x="408" y="180" font-size="10.5" fill="var(--text, #262320)">③ 社会变革的决定力量</text>
-      <text x="408" y="202" font-size="11" font-weight="800" fill="#b35012">评价历史人物两大方法</text>
+      <text x="408" y="202" font-size="11" font-weight="800" fill="var(--svg-amber, #b35012)">评价历史人物两大方法</text>
       <text x="408" y="220" font-size="10.5" fill="var(--text, #262320)">• 历史分析方法 + 阶级分析方法</text>
       <text x="408" y="236" font-size="10.5" fill="var(--text-muted, #6c655d)">• 不能改变历史发展总方向</text>
-      <rect x="24" y="254" width="598" height="38" rx="8" fill="#122130"/>
-      <text x="323" y="278" text-anchor="middle" font-size="11.5" font-weight="700" fill="#faf9f6">党的群众路线：一切为了群众，一切依靠群众，从群众中来，到群众中去 ｜ 人的本质：一切社会关系的总和</text>
+      <rect x="24" y="254" width="598" height="38" rx="8" fill="var(--svg-banner-bg, #122130)" stroke="var(--border, #122130)"/>
+      <text x="323" y="278" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--svg-banner-fg, #faf9f6)">党的群众路线：一切为了群众，一切依靠群众，从群众中来，到群众中去 ｜ 人的本质：一切社会关系的总和</text>
     </svg>`,
 
     polEconMap: `<svg viewBox="0 0 640 310" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif">
       <rect x="0" y="0" width="640" height="310" rx="14" fill="var(--surface, #fdfcf9)" stroke="var(--border, #dcd5c8)" stroke-width="1.5"/>
       <text x="320" y="27" text-anchor="middle" font-size="15" font-weight="800" fill="var(--text, #262320)">第四章政治经济学：劳动价值论 → 剩余价值论 → 资本积累与垄断</text>
-      <rect x="18" y="42" width="294" height="114" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="#0f7699" stroke-width="1.5"/>
-      <text x="165" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f7699">商品二因素 ⇐ 劳动二重性</text>
+      <rect x="18" y="42" width="294" height="114" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="var(--svg-blue, #0f7699)" stroke-width="1.5"/>
+      <text x="165" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-blue, #0f7699)">商品二因素 ⇐ 劳动二重性</text>
       <text x="30" y="84" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">使用价值</tspan>(自然属性) ⇐ <tspan font-weight="800">具体劳动</tspan></text>
       <text x="30" y="103" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">价值</tspan>(社会属性) ⇐ <tspan font-weight="800">抽象劳动</tspan></text>
       <text x="30" y="122" font-size="11" fill="var(--text, #262320)">• 价值量 ∝ 社会必要劳动时间，∝ 1/劳动生产率</text>
-      <text x="30" y="141" font-size="10.5" font-weight="700" fill="#0f7699">• 货币基本职能：价值尺度 + 流通手段</text>
-      <rect x="328" y="42" width="294" height="114" rx="10" fill="var(--surface-red, #f8e4e2)" stroke="#b8332a" stroke-width="1.5"/>
-      <text x="475" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b8332a">资本构成与剩余价值率（必考公式）</text>
+      <text x="30" y="141" font-size="10.5" font-weight="700" fill="var(--svg-blue, #0f7699)">• 货币基本职能：价值尺度 + 流通手段</text>
+      <rect x="328" y="42" width="294" height="114" rx="10" fill="var(--surface-red, #f8e4e2)" stroke="var(--svg-red, #b8332a)" stroke-width="1.5"/>
+      <text x="475" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-red, #b8332a)">资本构成与剩余价值率（必考公式）</text>
       <text x="340" y="85" font-size="12" font-weight="800" fill="var(--text, #262320)">商品价值：W = c(不变) + v(可变) + m(剩余价值)</text>
-      <text x="340" y="106" font-size="11.5" font-weight="800" fill="#b8332a">剩余价值率：m' = m / v = 剩余劳动 / 必要劳动</text>
+      <text x="340" y="106" font-size="11.5" font-weight="800" fill="var(--svg-red, #b8332a)">剩余价值率：m' = m / v = 剩余劳动 / 必要劳动</text>
       <text x="340" y="125" font-size="11" fill="var(--text, #262320)">• 资本有机构成 = c : v（由技术构成决定并反映之）</text>
       <text x="340" y="143" font-size="10.5" fill="var(--text-muted, #6c655d)">• c 只转移不增殖；v 买劳动力，是 m 的唯一源泉！</text>
-      <rect x="18" y="168" width="294" height="126" rx="10" fill="var(--surface-warm, #f7e4d4)" stroke="#b35012" stroke-width="1.5"/>
-      <text x="165" y="189" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b35012">剩余价值 2 种生产方式</text>
+      <rect x="18" y="168" width="294" height="126" rx="10" fill="var(--surface-warm, #f7e4d4)" stroke="var(--svg-amber, #b35012)" stroke-width="1.5"/>
+      <text x="165" y="189" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-amber, #b35012)">剩余价值 2 种生产方式</text>
       <text x="30" y="210" font-size="11" fill="var(--text, #262320)">① <tspan font-weight="800">绝对剩余价值</tspan>：必要劳动时间不变，</text>
-      <text x="42" y="227" font-size="11" fill="var(--text, #262320)">靠<tspan font-weight="800" fill="#b8332a">延长工作日</tspan>或<tspan font-weight="800" fill="#b8332a">提高劳动强度</tspan></text>
+      <text x="42" y="227" font-size="11" fill="var(--text, #262320)">靠<tspan font-weight="800" fill="var(--svg-red, #b8332a)">延长工作日</tspan>或<tspan font-weight="800" fill="var(--svg-red, #b8332a)">提高劳动强度</tspan></text>
       <text x="30" y="248" font-size="11" fill="var(--text, #262320)">② <tspan font-weight="800">相对剩余价值</tspan>：工作日不变，全社会</text>
-      <text x="42" y="265" font-size="11" fill="var(--text, #262320)">生产率提高 → <tspan font-weight="800" fill="#1d7a5f">缩短必要劳动时间</tspan></text>
-      <text x="30" y="284" font-size="10.5" font-weight="700" fill="#b35012">※ 单个企业追超额 m → 客观导致相对 m</text>
-      <rect x="328" y="168" width="294" height="126" rx="10" fill="var(--surface-green, #dfeee4)" stroke="#1d7a5f" stroke-width="1.5"/>
-      <text x="475" y="189" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1d7a5f">资本积累 &amp; 垄断阶段</text>
+      <text x="42" y="265" font-size="11" fill="var(--text, #262320)">生产率提高 → <tspan font-weight="800" fill="var(--svg-green, #1d7a5f)">缩短必要劳动时间</tspan></text>
+      <text x="30" y="284" font-size="10.5" font-weight="700" fill="var(--svg-amber, #b35012)">※ 单个企业追超额 m → 客观导致相对 m</text>
+      <rect x="328" y="168" width="294" height="126" rx="10" fill="var(--surface-green, #dfeee4)" stroke="var(--svg-green, #1d7a5f)" stroke-width="1.5"/>
+      <text x="475" y="189" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-green, #1d7a5f)">资本积累 &amp; 垄断阶段</text>
       <text x="340" y="210" font-size="11" fill="var(--text, #262320)">• 资本积累(m资本化) → c:v 提高 → <tspan font-weight="800">相对过剩人口</tspan></text>
-      <text x="340" y="229" font-size="11" fill="var(--text, #262320)">• 生产/资本集中 → 垄断（<tspan font-weight="800" fill="#b8332a">不消除竞争</tspan>）</text>
+      <text x="340" y="229" font-size="11" fill="var(--text, #262320)">• 生产/资本集中 → 垄断（<tspan font-weight="800" fill="var(--svg-red, #b8332a)">不消除竞争</tspan>）</text>
       <text x="340" y="248" font-size="11" fill="var(--text, #262320)">• 金融寡头：经济「参与制」+ 政治「个人联合」</text>
       <text x="340" y="267" font-size="11" fill="var(--text, #262320)">• 垄断价格（高/低价）：<tspan font-weight="800">没有否定价值规律</tspan></text>
-      <text x="340" y="285" font-size="10.5" font-weight="700" fill="#1d7a5f">• 国家垄断实质：服务私人垄断，未改基本矛盾</text>
+      <text x="340" y="285" font-size="10.5" font-weight="700" fill="var(--svg-green, #1d7a5f)">• 国家垄断实质：服务私人垄断，未改基本矛盾</text>
     </svg>`,
 
     modernCapMap: `<svg viewBox="0 0 640 295" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif">
       <rect x="0" y="0" width="640" height="295" rx="14" fill="var(--surface, #fdfcf9)" stroke="var(--border, #dcd5c8)" stroke-width="1.5"/>
       <text x="320" y="27" text-anchor="middle" font-size="15" font-weight="800" fill="var(--text, #262320)">第五章全景：经济全球化 · 当代资本主义新变化 · 历史地位与趋势</text>
-      <rect x="18" y="42" width="294" height="114" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="#0f7699" stroke-width="1.5"/>
-      <text x="165" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f7699">经济全球化（双刃剑）</text>
+      <rect x="18" y="42" width="294" height="114" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="var(--svg-blue, #0f7699)" stroke-width="1.5"/>
+      <text x="165" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-blue, #0f7699)">经济全球化（双刃剑）</text>
       <text x="30" y="84" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">三大表现</tspan>：生产 · 贸易 · 金融全球化</text>
       <text x="30" y="103" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">三大动因</tspan>：科技生产力(根本) · 跨国公司 · 体制组织</text>
-      <text x="30" y="122" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800" fill="#1d7a5f">积极</tspan>：技术管理 / 就业 / 贸易 / 跨国公司</text>
-      <text x="30" y="141" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800" fill="#b8332a">消极</tspan>：收益不平等 / 资源环境 / 危机传导风险</text>
-      <rect x="328" y="42" width="294" height="114" rx="10" fill="var(--surface-warm, #f7e4d4)" stroke="#b35012" stroke-width="1.5"/>
-      <text x="475" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b35012">二战后变化 + 21 世纪四大新特征</text>
+      <text x="30" y="122" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800" fill="var(--svg-green, #1d7a5f)">积极</tspan>：技术管理 / 就业 / 贸易 / 跨国公司</text>
+      <text x="30" y="141" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800" fill="var(--svg-red, #b8332a)">消极</tspan>：收益不平等 / 资源环境 / 危机传导风险</text>
+      <rect x="328" y="42" width="294" height="114" rx="10" fill="var(--surface-warm, #f7e4d4)" stroke="var(--svg-amber, #b35012)" stroke-width="1.5"/>
+      <text x="475" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-amber, #b35012)">二战后变化 + 21 世纪四大新特征</text>
       <text x="340" y="84" font-size="11" fill="var(--text, #262320)">• 所有制：<tspan font-weight="800">法人资本所有制</tspan>居主导 + 国家资本</text>
       <text x="340" y="103" font-size="11" fill="var(--text, #262320)">• 根本动因：<tspan font-weight="800">科技革命与生产力发展</tspan></text>
-      <text x="340" y="122" font-size="11" font-weight="700" fill="#b8332a">• 实质：制度框架内调整，未改剥削本质与基本矛盾</text>
+      <text x="340" y="122" font-size="11" font-weight="700" fill="var(--svg-red, #b8332a)">• 实质：制度框架内调整，未改剥削本质与基本矛盾</text>
       <text x="340" y="141" font-size="10.5" fill="var(--text, #262320)">• 21世纪最突出特征：<tspan font-weight="800">国际金融垄断资本主义</tspan></text>
-      <rect x="18" y="168" width="604" height="112" rx="10" fill="var(--surface-green, #dfeee4)" stroke="#1d7a5f" stroke-width="1.5"/>
-      <text x="320" y="189" text-anchor="middle" font-size="13" font-weight="800" fill="#1d7a5f">世界大变局三大乱象 &amp; 资本主义为社会主义代替的四重必然性</text>
-      <text x="32" y="212" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800" fill="#b8332a">三大矛盾冲突</tspan>：① 经济发展失调（虚拟化/福利/债务） ② 政治体制失灵（否决政治/民主陷阱） ③ 社会融合机制失效</text>
-      <text x="32" y="235" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800" fill="#0f7699">历史地位</tspan>：历史进步性（科技/动力/民主）+ 自身局限性（基本矛盾/危机/社会冲突） → <tspan font-weight="800">历史过渡性</tspan></text>
-      <text x="32" y="258" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800" fill="#1d7a5f">必然代替 4 依据</tspan>：① 基本矛盾包含一切冲突萌芽 ② 资本积累否定自身 ③ 国家垄断是前奏 ④ 无产阶级是掘墓人</text>
+      <rect x="18" y="168" width="604" height="112" rx="10" fill="var(--surface-green, #dfeee4)" stroke="var(--svg-green, #1d7a5f)" stroke-width="1.5"/>
+      <text x="320" y="189" text-anchor="middle" font-size="13" font-weight="800" fill="var(--svg-green, #1d7a5f)">世界大变局三大乱象 &amp; 资本主义为社会主义代替的四重必然性</text>
+      <text x="32" y="212" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800" fill="var(--svg-red, #b8332a)">三大矛盾冲突</tspan>：① 经济发展失调（虚拟化/福利/债务） ② 政治体制失灵（否决政治/民主陷阱） ③ 社会融合机制失效</text>
+      <text x="32" y="235" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800" fill="var(--svg-blue, #0f7699)">历史地位</tspan>：历史进步性（科技/动力/民主）+ 自身局限性（基本矛盾/危机/社会冲突） → <tspan font-weight="800">历史过渡性</tspan></text>
+      <text x="32" y="258" font-size="11.5" fill="var(--text, #262320)">• <tspan font-weight="800" fill="var(--svg-green, #1d7a5f)">必然代替 4 依据</tspan>：① 基本矛盾包含一切冲突萌芽 ② 资本积累否定自身 ③ 国家垄断是前奏 ④ 无产阶级是掘墓人</text>
     </svg>`,
 
     socCommMap: `<svg viewBox="0 0 640 305" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif">
       <rect x="0" y="0" width="640" height="305" rx="14" fill="var(--surface, #fdfcf9)" stroke="var(--border, #dcd5c8)" stroke-width="1.5"/>
       <text x="320" y="27" text-anchor="middle" font-size="15" font-weight="800" fill="var(--text, #262320)">第六、七章全景：科学社会主义原则 · 长期性与多样性 · 共产主义理想</text>
-      <rect x="18" y="42" width="294" height="122" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="#0f7699" stroke-width="1.5"/>
-      <text x="165" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f7699">第六章：科学社会主义与建设规律</text>
+      <rect x="18" y="42" width="294" height="122" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="var(--svg-blue, #0f7699)" stroke-width="1.5"/>
+      <text x="165" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-blue, #0f7699)">第六章：科学社会主义与建设规律</text>
       <text x="30" y="84" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">把握基本原则 3 指导</tspan>：始终坚持反修正 / 与本国</text>
       <text x="42" y="100" font-size="11" fill="var(--text, #262320)">实际时代特征结合 / 在实践中丰富发展</text>
       <text x="30" y="120" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">长期性 4 原因</tspan>：生产力 / 经济基础与上层建筑 /</text>
       <text x="42" y="136" font-size="11" fill="var(--text, #262320)">国际环境挑战 / 执政党规律认识过程</text>
-      <text x="30" y="155" font-size="10.5" font-weight="700" fill="#0f7699">• 多样性 3 原因：生产力阶段 · 历史文化 · 时代实践</text>
-      <rect x="328" y="42" width="294" height="122" rx="10" fill="var(--surface-red, #f8e4e2)" stroke="#b8332a" stroke-width="1.5"/>
-      <text x="475" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b8332a">第七章：预见原则与共产主义三大特征</text>
+      <text x="30" y="155" font-size="10.5" font-weight="700" fill="var(--svg-blue, #0f7699)">• 多样性 3 原因：生产力阶段 · 历史文化 · 时代实践</text>
+      <rect x="328" y="42" width="294" height="122" rx="10" fill="var(--surface-red, #f8e4e2)" stroke="var(--svg-red, #b8332a)" stroke-width="1.5"/>
+      <text x="475" y="63" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-red, #b8332a)">第七章：预见原则与共产主义三大特征</text>
       <text x="340" y="84" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">预见 4 原则</tspan>：一般规律 · 剖析旧世界 · 社会主义</text>
       <text x="352" y="100" font-size="11" fill="var(--text, #262320)">实践深化 · 只揭示一般特征不作细节描绘</text>
-      <text x="340" y="120" font-size="11" fill="var(--text, #262320)">① 物质财富极大丰富，消费资料<tspan font-weight="800" fill="#b8332a">按需分配</tspan></text>
+      <text x="340" y="120" font-size="11" fill="var(--text, #262320)">① 物质财富极大丰富，消费资料<tspan font-weight="800" fill="var(--svg-red, #b8332a)">按需分配</tspan></text>
       <text x="340" y="138" font-size="11" fill="var(--text, #262320)">② 社会关系高度和谐，精神境界极大提高(三大差别消)</text>
-      <text x="340" y="155" font-size="11" font-weight="700" fill="#b8332a">③ 每个人自由而全面发展（根本特征）· 必然→自由王国</text>
-      <rect x="18" y="178" width="604" height="114" rx="10" fill="var(--surface-green, #dfeee4)" stroke="#1d7a5f" stroke-width="1.5"/>
-      <text x="320" y="200" text-anchor="middle" font-size="13" font-weight="800" fill="#1d7a5f">共产主义远大理想 与 中国特色社会主义共同理想 的辩证统一</text>
-      <rect x="36" y="212" width="176" height="44" rx="8" fill="var(--surface, #fdfcf9)" stroke="#1d7a5f"/>
-      <text x="124" y="230" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f7699">从时间上看</text>
+      <text x="340" y="155" font-size="11" font-weight="700" fill="var(--svg-red, #b8332a)">③ 每个人自由而全面发展（根本特征）· 必然→自由王国</text>
+      <rect x="18" y="178" width="604" height="114" rx="10" fill="var(--surface-green, #dfeee4)" stroke="var(--svg-green, #1d7a5f)" stroke-width="1.5"/>
+      <text x="320" y="200" text-anchor="middle" font-size="13" font-weight="800" fill="var(--svg-green, #1d7a5f)">共产主义远大理想 与 中国特色社会主义共同理想 的辩证统一</text>
+      <rect x="36" y="212" width="176" height="44" rx="8" fill="var(--surface, #fdfcf9)" stroke="var(--svg-green, #1d7a5f)"/>
+      <text x="124" y="230" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--svg-blue, #0f7699)">从时间上看</text>
       <text x="124" y="248" text-anchor="middle" font-size="11" fill="var(--text, #262320)">最终理想 vs 阶段性理想</text>
-      <rect x="232" y="212" width="176" height="44" rx="8" fill="var(--surface, #fdfcf9)" stroke="#1d7a5f"/>
-      <text x="320" y="230" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b35012">从层次上看</text>
+      <rect x="232" y="212" width="176" height="44" rx="8" fill="var(--surface, #fdfcf9)" stroke="var(--svg-green, #1d7a5f)"/>
+      <text x="320" y="230" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--svg-amber, #b35012)">从层次上看</text>
       <text x="320" y="248" text-anchor="middle" font-size="11" fill="var(--text, #262320)">最高纲领 vs 最低纲领</text>
-      <rect x="428" y="212" width="176" height="44" rx="8" fill="var(--surface, #fdfcf9)" stroke="#1d7a5f"/>
-      <text x="516" y="230" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b8332a">从范围上看</text>
+      <rect x="428" y="212" width="176" height="44" rx="8" fill="var(--surface, #fdfcf9)" stroke="var(--svg-green, #1d7a5f)"/>
+      <text x="516" y="230" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--svg-red, #b8332a)">从范围上看</text>
       <text x="516" y="248" text-anchor="middle" font-size="11" fill="var(--text, #262320)">全人类理想 vs 全体中国人民</text>
       <text x="320" y="279" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text, #262320)">必由之路：坚持和发展中国特色社会主义 ｜ 既不能离开现实空谈远大理想，也不能丢掉远大理想！</text>
     </svg>`,
@@ -240,32 +240,32 @@
     contradictionRadarMap: `<svg viewBox="0 0 640 318" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif">
       <rect x="0" y="0" width="640" height="318" rx="14" fill="var(--surface, #fdfcf9)" stroke="var(--border, #dcd5c8)" stroke-width="1.5"/>
       <text x="320" y="26" text-anchor="middle" font-size="15" font-weight="800" fill="var(--text, #262320)">🔥 34分材料分析靶心：「矛盾分析法」材料暗号 → 原理秒锁雷达图</text>
-      <rect x="18" y="40" width="296" height="114" rx="10" fill="var(--surface-red, #f8e4e2)" stroke="#b8332a" stroke-width="1.6"/>
-      <text x="166" y="61" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b8332a">① 矛盾的同一性与斗争性</text>
+      <rect x="18" y="40" width="296" height="114" rx="10" fill="var(--surface-red, #f8e4e2)" stroke="var(--svg-red, #b8332a)" stroke-width="1.6"/>
+      <text x="166" y="61" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-red, #b8332a)">① 矛盾的同一性与斗争性</text>
       <text x="28" y="81" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">材料暗号</tspan>：危与机转化 / 绿水青山变金山银山 /</text>
       <text x="38" y="97" font-size="11" fill="var(--text, #262320)">安全与发展 / 竞争与合作 / 变压力为动力 / 和谐</text>
       <text x="28" y="116" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">核心句</tspan>：同一相对(依存+转化)，斗争绝对，斗争寓于同一</text>
-      <text x="28" y="135" font-size="10.8" font-weight="700" fill="#b8332a">• 方法论：在斗争中把握同一 + 创设条件促转化 + 敢于善于斗争</text>
-      <rect x="326" y="40" width="296" height="114" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="#0f7699" stroke-width="1.6"/>
-      <text x="474" y="61" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f7699">② 矛盾的普遍性与特殊性（精髓！）</text>
+      <text x="28" y="135" font-size="10.8" font-weight="700" fill="var(--svg-red, #b8332a)">• 方法论：在斗争中把握同一 + 创设条件促转化 + 敢于善于斗争</text>
+      <rect x="326" y="40" width="296" height="114" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="var(--svg-blue, #0f7699)" stroke-width="1.6"/>
+      <text x="474" y="61" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-blue, #0f7699)">② 矛盾的普遍性与特殊性（精髓！）</text>
       <text x="336" y="81" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">材料暗号</tspan>：因地制宜 / 先试点后推广 / 分类施策 /</text>
       <text x="346" y="97" font-size="11" fill="var(--text, #262320)">中国式现代化(共同特征+中国特色) / 两个结合</text>
       <text x="336" y="116" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">核心句</tspan>：共性绝对、个性相对，共性寓于个性之中</text>
-      <text x="336" y="135" font-size="10.8" font-weight="700" fill="#0f7699">• 方法论：具体问题具体分析 + 个别→一般→个别认识秩序</text>
-      <rect x="18" y="166" width="296" height="100" rx="10" fill="var(--surface-warm, #f7e4d4)" stroke="#b35012" stroke-width="1.5"/>
-      <text x="166" y="187" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b35012">③ 主要矛盾 vs 次要矛盾（干事抓重点）</text>
+      <text x="336" y="135" font-size="10.8" font-weight="700" fill="var(--svg-blue, #0f7699)">• 方法论：具体问题具体分析 + 个别→一般→个别认识秩序</text>
+      <rect x="18" y="166" width="296" height="100" rx="10" fill="var(--surface-warm, #f7e4d4)" stroke="var(--svg-amber, #b35012)" stroke-width="1.5"/>
+      <text x="166" y="187" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-amber, #b35012)">③ 主要矛盾 vs 次要矛盾（干事抓重点）</text>
       <text x="28" y="207" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">材料暗号</tspan>：牵“牛鼻子” / 关键核心技术攻关 /</text>
       <text x="38" y="223" font-size="11" fill="var(--text, #262320)">中心任务 / 突破口 / 重中之重 + 统筹兼顾</text>
       <text x="28" y="242" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">核心句</tspan>：主要矛盾居支配地位、对发展起决定作用</text>
-      <text x="28" y="258" font-size="10.8" font-weight="700" fill="#b35012">• 方法论：坚持「两点论」和「重点论」的统一</text>
-      <rect x="326" y="166" width="296" height="100" rx="10" fill="var(--surface-green, #dfeee4)" stroke="#1d7a5f" stroke-width="1.5"/>
-      <text x="474" y="187" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1d7a5f">④ 矛盾主要方面 vs 次要方面（看性质辨形势）</text>
+      <text x="28" y="258" font-size="10.8" font-weight="700" fill="var(--svg-amber, #b35012)">• 方法论：坚持「两点论」和「重点论」的统一</text>
+      <rect x="326" y="166" width="296" height="100" rx="10" fill="var(--surface-green, #dfeee4)" stroke="var(--svg-green, #1d7a5f)" stroke-width="1.5"/>
+      <text x="474" y="187" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-green, #1d7a5f)">④ 矛盾主要方面 vs 次要方面（看性质辨形势）</text>
       <text x="336" y="207" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">材料暗号</tspan>：分清主流与支流 / 利弊评估 / 双刃剑 /</text>
       <text x="346" y="223" font-size="11" fill="var(--text, #262320)">经济长期向好基本面未变 / 总体安全与局部风险</text>
       <text x="336" y="242" font-size="11" fill="var(--text, #262320)">• <tspan font-weight="800">核心句</tspan>：事物的性质由主要矛盾的主要方面决定</text>
-      <text x="336" y="258" font-size="10.8" font-weight="700" fill="#1d7a5f">• 方法论：看清主流和大势，同时不忽视支流隐患</text>
-      <rect x="18" y="276" width="604" height="32" rx="8" fill="#122130"/>
-      <text x="320" y="296" text-anchor="middle" font-size="11.3" font-weight="700" fill="#faf9f6">考场王炸组合：矛盾分析法（第一章） + 实践与认识/真理与价值（第二章） 或 社会基本矛盾/人民群众（第三章）</text>
+      <text x="336" y="258" font-size="10.8" font-weight="700" fill="var(--svg-green, #1d7a5f)">• 方法论：看清主流和大势，同时不忽视支流隐患</text>
+      <rect x="18" y="276" width="604" height="32" rx="8" fill="var(--svg-banner-bg, #122130)" stroke="var(--border, #122130)"/>
+      <text x="320" y="296" text-anchor="middle" font-size="11.3" font-weight="700" fill="var(--svg-banner-fg, #faf9f6)">考场王炸组合：矛盾分析法（第一章） + 实践与认识/真理与价值（第二章） 或 社会基本矛盾/人民群众（第三章）</text>
     </svg>`
   };
 
@@ -398,7 +398,49 @@
       tags: ['导论与唯物论', '唯物辩证法', '认识论与真理']
     },
 
-    comboPaper: { mcq: 20, calc: 0, short: 3, minutes: 45 },
+    comboPaper: {
+      mcq: 20,
+      mcqFocusTags: ['导论与唯物论', '唯物辩证法', '认识论与真理'],
+      mcqFocusRatio: 0.65,
+      calc: 0,
+      short: 2,
+      shortPoints: 8,
+      minutes: 60,
+      analysisQuestions: [
+        {
+          id: 'mx-ana-1',
+          tag: '五、材料分析题（矛盾全家桶）',
+          points: 34,
+          question: '【材料】某地曾因粗放发展导致生态恶化，后贯彻“绿水青山就是金山银山”理念，立足本地独特山水禀赋因地制宜发展林下经济与生态文旅，把生态短板转化为致富优势；同时统筹治污、民生与产业全局，牢牢扭住绿色产业转型这一关键抓手，带动乡村全面振兴。<br><strong>（1）</strong>运用矛盾的同一性与斗争性辩证关系原理，分析“绿水青山”与“金山银山”何以实现转化？（16分）<br><strong>（2）</strong>结合矛盾的普遍性与特殊性、矛盾发展不平衡性原理，谈谈该地成功实践的方法论启示。（18分）',
+          referenceAnswer: '<strong>【第1问】</strong>① 对立统一规律是唯物辩证法的[[实质和核心]]。矛盾的[[同一性]]指对立面[[相互依存、相互贯通]]（一定条件下[[相互转化]]，有条件、相对）；[[斗争性]]指相互排斥分离（无条件、绝对），[[斗争性寓于同一性之中]]。② 生态保护与经济发展既对立又统一，通过绿色转型创造条件促使生态优势转化为经济优势。③ 方法论：[[在斗争性中把握同一性]]，[[在同一性中把握斗争性]]，正确把握[[和谐]]。<br><strong>【第2问】</strong>① 矛盾普遍性（共性）与特殊性（个性）辩证统一，[[共性寓于个性之中]]（[[矛盾问题的精髓]]），要求坚持[[具体问题具体分析]]（立足本地禀赋因地制宜）。② [[主要矛盾]]居支配地位、起决定作用，要求坚持[[“两点论”和“重点论”的统一]]（统筹全局，牵住绿色转型[[“牛鼻子”]]）。',
+          scoringTip: '开篇亮出“对立统一规律是唯物辩证法实质和核心”+ 分点“原理 + 材料分析 + 方法论”作答！'
+        },
+        {
+          id: 'mx-ana-2',
+          tag: '五、材料分析题（矛盾精髓·中国式现代化）',
+          points: 34,
+          question: '【材料】习近平总书记指出：“中国式现代化既有各国现代化的共同特征，更有基于自己国情的中国特色。”在推进改革过程中，我国既注重顶层设计，又坚持先在自贸区、示范区试点探索提炼经验，再结合各地实际分类推广。<br><strong>（1）</strong>运用矛盾的普遍性和特殊性辩证关系原理，阐释上述关于中国式现代化的重要论断。（18分）<br><strong>（2）</strong>从认识秩序与方法论角度，说明改革为何要坚持“先试点、后推广、分类施策”？（16分）',
+          referenceAnswer: '<strong>【第1问】</strong>① 矛盾的[[普遍性]]即[[共性]]（无条件、绝对），[[特殊性]]即[[个性]]（有条件、相对）。任何现实事物都是共性与个性的有机统一，[[共性寓于个性之中]]，没有离开个性的共性，也没有离开共性的个性；这是[[关于事物矛盾问题的精髓]]，也是马克思主义[[“两个结合”]]的哲学基础。② 各国现代化[[共同特征]]体现普遍规律（共性），基于我国国情的[[中国特色]]体现矛盾特殊性（个性），打破了“现代化=西方化”的教条迷思。<br><strong>【第2问】</strong>① 遵循由[[个别到一般，再由一般到个别]]的科学认识与工作秩序（先试点提炼规律，后推广指导实践）。② 坚持[[具体问题具体分析]]、分类施策，反对形而上学“一刀切”。',
+          scoringTip: '教材第一章课后思考题原题！必写“共性寓于个性之中”“关于事物矛盾问题的精髓”“具体问题具体分析”三大金句！'
+        },
+        {
+          id: 'mx-ana-3',
+          tag: '五、材料分析题（一二章联考·矛盾+认识论）',
+          points: 34,
+          question: '【材料】面对外部“卡脖子”技术封锁，我国科研团队把外部封锁压力转化为自主研发动力，集中优势资源攻克高端芯片与工业软件等关键核心技术；历经上万次极限工况测试与失败复盘，不断修正理论参数并投入产线应用，同时严守科技伦理确保成果造福人民。<br><strong>（1）</strong>运用唯物辩证法的矛盾分析方法，说明科研团队是如何实现“化危为机”、突破技术封锁的？（17分）<br><strong>（2）</strong>结合第二章实践与认识规律及真理与价值辩证关系，分析万次测试突破与科技造福人民的哲学依据。（17分）',
+          referenceAnswer: '<strong>【第1问】</strong>① 矛盾[[同一性]]与[[斗争性]]相互联结，矛盾双方在一定条件下[[相互转化]]，要求[[在斗争性中把握同一性]]，发扬斗争精神创造条件变封锁“危”为自主创新“机”。② [[主要矛盾]]居支配地位、起决定作用，要求坚持[[“两点论”和“重点论”的统一]]，集中力量攻克“卡脖子”关键核心技术[[“牛鼻子”]]。<br><strong>【第2问】</strong>① 实践决定认识：实践是认识的[[来源]]、[[动力]]、[[目的]]和[[检验认识真理性的唯一标准]]；认识经历感性到理性、理性回到实践（[[第二次飞跃]]更重要）的循环往复过程。② 任何成功实践都是[[真理尺度]]（合规律性，为前提）和[[价值尺度]]（合目的性，维护[[最广大人民]]根本利益）[[具体的、历史的统一]]。',
+          scoringTip: '一二章跨章王炸！第1问答“同一斗争转化 + 主要矛盾两点重点论”，第2问答“实践四决定/两次飞跃 + 真理尺度与价值尺度统一”！'
+        },
+        {
+          id: 'mx-ana-4',
+          tag: '五、材料分析题（一三章联考·矛盾+唯物史观）',
+          points: 34,
+          question: '【材料】发展新质生产力不能搞单一模式、一哄而上，而要根据各地资源禀赋和产业基础分类推进；同时必须进一步全面深化改革，打通束缚新质生产力发展的经济体制与法律法规堵点，全过程坚持问计于民，让发展成果更多更公平惠及全体人民。<br><strong>（1）</strong>结合矛盾特殊性原理与社会基本矛盾运动规律，说明发展新质生产力为何既要“因地制宜”又要“深化改革”？（18分）<br><strong>（2）</strong>运用唯物史观人民群众创造历史的原理，阐明改革发展为什么要坚持“以人民为中心”？（16分）',
+          referenceAnswer: '<strong>【第1问】</strong>① 矛盾具有[[特殊性]]，要求坚持[[具体问题具体分析]]，根据各地禀赋因地制宜、分类推进。② [[生产力]]决定[[生产关系]]、生产关系反作用于生产力（生产关系一定要适合生产力状况规律）；[[经济基础]]决定[[上层建筑]]、上层建筑反作用于经济基础（上层建筑一定要适合经济基础状况规律），发展新质生产力必然要求同步深化体制机制与法治改革。<br><strong>【第2问】</strong>① [[人民群众]]是历史创造者：是[[社会物质财富的创造者]]、[[社会精神财富的创造者]]、[[社会变革的决定力量]]。② 必须坚持以人民为中心，贯彻党的[[群众路线]]（[[一切为了群众]]，[[一切依靠群众]]，[[从群众中来，到群众中去]]）。',
+          scoringTip: '老师提示可能联动第三章！第1问“矛盾特殊性 + 两大社会基本矛盾规律”，第2问“人民群众三大决定作用 + 群众路线”直接拿满！'
+        }
+      ]
+    },
 
     uiLabels: {
       labTab: '实训',
@@ -943,7 +985,7 @@
         points: '8-16分',
         title: '一章重点 6：普遍联系的四大特点及发展的实质（为什么新事物是不可战胜的？）',
         mnemonic: '口诀：联系客普多条（系统观念化条件）；发展实质新替旧，环境母体人民拥！',
-        answer: '① 联系的特点与方法论：联系具有[[客观性]]、[[普遍性]]、[[多样性]]、[[条件性]]（条件可改变但须尊重客观规律），要求坚持[[系统观念]]，用普遍联系的眼光看问题，善于化不利条件为有利条件。② 发展的实质及方法论：发展是前进的、上升的运动，实质是[[新事物的产生和旧事物的灭亡]]（区分标志是是否[[合乎历史前进方向]]、[[具有远大前途]]）；要求坚持[[用发展的眼光看问题]]，大力支持新事物成长。③ 新事物不可战胜的三大原因：一是适应已经变化了的[[环境和条件]]；二是在旧事物“母体”中孕育，既克服消极腐朽因素又保留合理因素并增添新内容，[[在本质上优越于旧事物]]；三是在社会历史领域符合[[人民群众的根本利益]]，能够得到人民群众拥护。',
+        answer: '① 联系的特点与方法论：联系具有[[客观性]]、[[普遍性]]、[[多样性]]、[[条件性]]（条件可改变但须尊重客观规律），要求坚持[[系统观念]]，用普遍联系的眼光看问题，善于化不利条件为有利条件。② 发展的实质及方法论：发展是前进的、上升的运动，实质是[[新事物的产生]]和[[旧事物的灭亡]]（区分标志是是否[[合乎历史前进方向]]、[[具有远大前途]]）；要求坚持[[用发展的眼光看问题]]，大力支持新事物成长。③ 新事物不可战胜的三大原因：一是适应已经变化了的[[环境和条件]]；二是在旧事物“母体”中孕育，既克服消极腐朽因素又保留合理因素并增添新内容，[[在本质上优越于旧事物]]；三是在社会历史领域符合[[人民群众的根本利益]]，能够得到人民群众拥护。',
         scoringTip: '遇到“新质生产力、新能源汽车/新兴产业突破重围、构建人类命运共同体/系统协同治理”时，直接调用此题！'
       },
       {
@@ -1053,7 +1095,7 @@
         points: '8-16分',
         title: '三章重点 16：人民群众创造历史的决定作用（群众路线）& 评价历史人物的科学方法',
         mnemonic: '口诀：人民创造物质/精神财富 + 社会变革决定力量；评价历史人物坚持「历史分析 + 阶级分析」！',
-        answer: '① 人民群众决定作用：人民群众从质上看是一切推动社会历史发展的人，从量上看是绝大多数，最稳定主体是从事[[物质资料生产]]的劳动群众。人民群众是[[社会物质财富的创造者]]、[[社会精神财富的创造者]]、[[社会变革的决定力量]]。方法论要求坚持以人民为中心，贯彻党的群众路线：[[一切为了群众，一切依靠群众]]，[[从群众中来，到群众中去]]。② 个人作用与评价方法：历史人物对历史有深刻影响，但受客观规律制约，不能决定和改变历史发展的[[总进程和总方向]]。评价历史人物必须坚持[[历史分析方法]]（从特定历史条件出发，不苛求前人）和[[阶级分析方法]]（置于一定阶级关系中考察）。',
+        answer: '① 人民群众决定作用：人民群众从质上看是一切推动社会历史发展的人，从量上看是绝大多数，最稳定主体是从事[[物质资料生产]]的劳动群众。人民群众是[[社会物质财富的创造者]]、[[社会精神财富的创造者]]、[[社会变革的决定力量]]。方法论要求坚持以人民为中心，贯彻党的群众路线：[[一切为了群众]]，[[一切依靠群众]]，[[从群众中来，到群众中去]]。② 个人作用与评价方法：历史人物对历史有深刻影响，但受客观规律制约，不能决定和改变历史发展的[[总进程和总方向]]。评价历史人物必须坚持[[历史分析方法]]（从特定历史条件出发，不苛求前人）和[[阶级分析方法]]（置于一定阶级关系中考察）。',
         scoringTip: '教材第三章课后思考题第 4 题“江山就是人民，人民就是江山”直接对应本题！'
       },
       {
@@ -1064,7 +1106,7 @@
         points: '8分',
         title: '导论必会 17（考纲绪1-3）：什么是马克思主义？其创立与发展及鲜明基本特征',
         mnemonic: '口诀：马恩创立三组成（哲·政经·科社）；三来源德哲英经英法空想，1848《宣言》问世；科·人·实·发四特征！',
-        answer: '① 什么是马克思主义：马克思主义是由[[马克思、恩格斯]]创立并为后继者不断发展的科学理论体系，是关于自然、社会和人类思维发展[[一般规律]]的学说，是关于[[社会主义必然代替资本主义]]、最终实现共产主义的学说，是关于无产阶级解放、全人类解放和每个人[[自由而全面发展]]的学说；由[[马克思主义哲学]]、[[马克思主义政治经济学]]、[[科学社会主义]]三个基本部分构成。② 创立与发展：19世纪40年代创立，直接理论来源是[[德国古典哲学]]、[[英国古典政治经济学]]、[[英法空想社会主义]]；1848年2月[[《共产党宣言》]]发表标志着马克思主义公开问世；[[唯物史观]]和[[剩余价值学说]]是马克思一生的两个伟大发现；列宁创立列宁主义，中国共产党坚持“两个结合”不断推进马克思主义中国化时代化（毛泽东思想、中国特色社会主义理论体系、习近平新时代中国特色社会主义思想）。③ 基本特征：[[科学性]]（以[[辩证唯物主义和历史唯物主义]]为世界观方法论基础）、[[人民性]]（是马克思主义的[[本质属性]]，人民至上）、[[实践性]]（[[实践观点]]是首要和基本观点，致力于改变世界）、[[发展性]]（与时俱进的开放学说）；一句话概括：[[科学性与革命性的统一]]。',
+        answer: '① 什么是马克思主义：马克思主义是由马克思、恩格斯创立并为后继者不断发展的科学理论体系，是关于自然、社会和人类思维发展[[一般规律]]的学说，是关于社会主义必然代替资本主义、最终实现共产主义的学说，是关于无产阶级解放、全人类解放和每个人自由而全面发展的学说；由[[马克思主义哲学]]、[[马克思主义政治经济学]]、[[科学社会主义]]三个基本部分构成。② 创立与发展：19世纪40年代创立，直接理论来源是德国古典哲学、英国古典政治经济学、英法空想社会主义；1848年2月[[《共产党宣言》]]发表标志着马克思主义公开问世；[[唯物史观]]和[[剩余价值学说]]是马克思一生的两个伟大发现；列宁创立列宁主义，中国共产党坚持“两个结合”不断推进马克思主义中国化时代化（毛泽东思想、中国特色社会主义理论体系、习近平新时代中国特色社会主义思想）。③ 基本特征：[[科学性]]（以辩证唯物主义和历史唯物主义为世界观方法论基础）、[[人民性]]（是马克思主义的[[本质属性]]，人民至上）、[[实践性]]（[[实践观点]]是首要和基本观点，致力于改变世界）、[[发展性]]（与时俱进的开放学说）；一句话概括：[[科学性与革命性的统一]]。',
         scoringTip: '覆盖官方考纲绪论全部 3 项！单选最爱考「1848《共产党宣言》公开问世」「两个伟大发现」「人民性是本质属性，实践观点是首要和基本观点」！'
       },
       {
@@ -1086,7 +1128,7 @@
         points: '8分',
         title: '政经必会 19：不变资本与可变资本划分意义 + 绝对与相对剩余价值生产',
         mnemonic: '口诀：c 转移不增殖，v 雇人造 m，m\'=m/v 显剥削；绝对靠加时加强，相对靠全社会提效缩必要！',
-        answer: '① 资本划分及意义：[[不变资本（c）]]购买生产资料，只转移原有价值不增殖；[[可变资本（v）]]购买劳动力，再生产自身价值并创造剩余价值 m。划分揭示了[[雇佣工人的剩余劳动]]是剩余价值的唯一源泉，并为衡量剥削程度即[[剩余价值率 m\' = m/v]]提供科学依据。② 两种生产方式：[[绝对剩余价值]]在必要劳动时间不变下靠[[延长工作日长度]]或[[提高劳动强度]]生产；[[相对剩余价值]]在工作日不变下靠全社会劳动生产率提高降低劳动力价值，从而[[缩短必要劳动时间]]。单个企业追求[[超额剩余价值]]客观导致全社会获得相对剩余价值。',
+        answer: '① 资本划分及意义：[[不变资本（c）]]购买生产资料，只转移原有价值不增殖；[[可变资本（v）]]购买劳动力，再生产自身价值并创造剩余价值 m。划分揭示了[[雇佣工人的剩余劳动]]是剩余价值的唯一源泉，并为衡量剥削程度即[[剩余价值率]]（<code>m\' = m / v</code>）提供科学依据。② 两种生产方式：[[绝对剩余价值]]在必要劳动时间不变下靠[[延长工作日长度]]或[[提高劳动强度]]生产；[[相对剩余价值]]在工作日不变下靠全社会劳动生产率提高降低劳动力价值，从而[[缩短必要劳动时间]]。单个企业追求[[超额剩余价值]]客观导致全社会获得相对剩余价值。',
         scoringTip: '机器人与自动化“无人工厂”仍属不变资本 c，不创造新价值，雇佣工人剩余劳动仍是唯一源泉！'
       },
       {
@@ -1130,7 +1172,7 @@
         points: '8分',
         title: '六七章必会 23：把握科社原则、长期性与多样性 + 共产主义特征及两大理想关系',
         mnemonic: '口诀：原则坚结发，长期四因多样三因；预见不画细节，共产三特征，远大共同看「时间·层次·范围」！',
-        answer: '① 科学社会主义原则与建设规律：把握基本原则要[[始终坚持]]、与[[本国实际和时代特征]]相结合、在实践中丰富发展；建设长期性受[[生产力发展状况]]、经济基础与上层建筑、国际环境及执政党规律认识制约；道路多样性由各国生产力阶段、[[历史文化传统差异性]]和时代实践决定。② 预见原则与共产主义三大特征：预见未来要在揭示[[人类社会发展一般规律]]基础上指明方向、在剖析资本主义旧世界中阐发新世界特点、在社会主义发展中深化认识，立足揭示[[一般特征]]而不对细节作具体描绘；基本特征是[[物质财富极大丰富]]、[[消费资料按需分配]]，[[社会关系高度和谐]]、[[人们精神境界极大提高]]，实现每个人[[自由而全面的发展]]（根本特征），人类从[[必然王国向自由王国]]飞跃。③ 两大理想关系：时间上是[[最终理想与阶段性理想]]，层次上是[[最高纲领与最低纲领]]，范围上是[[全人类]]理想与[[全体中国人民]]理想，二者辩证统一。',
+        answer: '① 科学社会主义原则与建设规律：把握基本原则要始终坚持、与[[本国实际和时代特征]]相结合、在实践中丰富发展；建设长期性受生产力发展状况、经济基础与上层建筑、国际环境及执政党规律认识制约；道路多样性由各国生产力阶段、[[历史文化传统差异性]]和时代实践决定。② 预见原则与共产主义三大特征：预见未来要在揭示[[人类社会发展一般规律]]基础上指明方向、在剖析资本主义旧世界中阐发新世界特点、在社会主义发展中深化认识，立足揭示[[一般特征]]而不对细节作具体描绘；基本特征是[[物质财富极大丰富]]、[[消费资料按需分配]]，[[社会关系高度和谐]]、[[人们精神境界极大提高]]，实现每个人[[自由而全面的发展]]（根本特征），人类从[[必然王国向自由王国]]飞跃。③ 两大理想关系：时间上是[[最终理想与阶段性理想]]，层次上是[[最高纲领与最低纲领]]，范围上是[[全人类]]理想与[[全体中国人民]]理想，二者辩证统一。',
         scoringTip: '覆盖第六、七章全部 5 项官方考纲考点！记住共产主义消亡的是「政治国家机器」，社会管理机构仍保留！'
       }
     ],

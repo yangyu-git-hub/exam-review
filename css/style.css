@@ -39,6 +39,15 @@
   --text-muted: var(--color-muted);
   --border: var(--color-rule);
 
+  /* 内嵌知识图谱 SVG 双模高对比语义色（浅色沉稳、深色清亮 >7:1） */
+  --svg-blue: #0f7699;
+  --svg-green: #1d7a5f;
+  --svg-amber: #b35012;
+  --svg-red: #b8332a;
+  --svg-slate: #46687a;
+  --svg-banner-bg: #122130;
+  --svg-banner-fg: #faf9f6;
+
   --primary: var(--color-accent);
   --primary-soft: var(--color-accent-soft);
   --accent: var(--color-accent);
@@ -125,13 +134,22 @@
 
   --surface: var(--color-light);
   --surface-2: var(--color-paper-2);
-  --surface-warm: rgba(79, 179, 212, 0.10);
+  --surface-warm: rgba(251, 191, 36, 0.11);
   --surface-blue: var(--color-accent-soft);
   --surface-green: var(--color-green-soft);
   --surface-red: var(--color-danger-soft);
   --text: var(--color-ink);
   --text-muted: var(--color-muted);
   --border: var(--color-rule);
+
+  --svg-blue: #67c6e5;
+  --svg-green: #5cd6ad;
+  --svg-amber: #fbbf24;
+  --svg-red: #fca5a5;
+  --svg-slate: #94a3b8;
+  --svg-banner-bg: #1d3144;
+  --svg-banner-fg: #eaf2f7;
+
   --primary: var(--color-accent);
   --primary-soft: var(--color-accent-soft);
   --accent: var(--color-accent);
@@ -6122,9 +6140,6 @@ button:disabled {
   border-left-color: rgba(251, 191, 36, 0.6);
   background: rgba(251, 191, 36, 0.05);
 }
-[data-theme="dark"] .lesson-article ul.lesson-rich-list.tier-must > li > strong:first-child {
-  color: #fca5a5;
-}
 [data-theme="dark"] .lesson-article ul.lesson-rich-list li strong {
   color: #fef3c7;
   background: rgba(251, 191, 36, 0.18);
@@ -6136,4 +6151,15 @@ button:disabled {
 [data-theme="dark"] .lesson-article ul.lesson-rich-list.tier-opt li strong {
   color: #e2e8f0;
   background: rgba(148, 163, 184, 0.18);
+}
+[data-theme="dark"] .lesson-article ul.lesson-rich-list > li > strong:first-child,
+[data-theme="dark"] .lesson-article ul.lesson-rich-list li > ul > li > strong:first-child {
+  color: var(--color-accent);
+  background: transparent;
+  padding: 0;
+}
+[data-theme="dark"] .lesson-article ul.lesson-rich-list.tier-must > li > strong:first-child {
+  color: #fca5a5;
+  background: transparent;
+  padding: 0;
 }

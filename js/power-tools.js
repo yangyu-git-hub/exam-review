@@ -67,8 +67,15 @@
       var c = course.comboPaper;
       var calcN = Math.min(c.calc || 0, availCalc);
       var shortN = Math.min(c.short || 0, availShort);
-      if (calcN > 0 || shortN > 0) {
-        return { mcq: Math.min(c.mcq || 15, availMcq), calc: calcN, short: shortN, minutes: c.minutes || 60 };
+      var anaN = Array.isArray(c.analysisQuestions) && c.analysisQuestions.length ? 1 : 0;
+      if (calcN > 0 || shortN > 0 || anaN > 0) {
+        return {
+          mcq: Math.min(c.mcq || 15, availMcq),
+          calc: calcN,
+          short: shortN,
+          analysis: anaN,
+          minutes: c.minutes || 60
+        };
       }
     }
     if (availMcq > 0 && availShort >= 2) {
@@ -91,17 +98,147 @@
   }
 
   function buildShortMockQuestion(e, pts) {
-    var title = String(e.title || '').replace(/^简答\s*\d+[：:]\s*/, '');
+    var title = String(e.title || '')
+      .replace(/^(?:简答\s*\d+|矛盾母题\s*\d+(?:（[^）]*）)?|[一二三四五六七导政]+章?(?:重点|必会)\s*\d+(?:（[^）]*）)?)[：:]\s*/, '');
     return {
       id: 'essay-' + e.id,
       essayId: e.id,
       kind: 'short',
       tag: '简答题',
       question: title,
+      rawAnswer: String(e.answer || ''),
       referenceAnswer: String(e.answer || '').replace(/\[\[([\s\S]+?)\]\]/g, '<strong>$1</strong>'),
       scoringTip: e.scoringTip || '',
       points: pts || 10
     };
+  }
+
+  function buildAnalysisMockQuestion(aq) {
+    return {
+      id: aq.id || ('ana-' + Date.now()),
+      kind: 'short',
+      tag: aq.tag || '材料分析题',
+      question: aq.question,
+      rawAnswer: String(aq.referenceAnswer || ''),
+      referenceAnswer: String(aq.referenceAnswer || '').replace(/\[\[([\s\S]+?)\]\]/g, '<strong>$1</strong>'),
+      scoringTip: aq.scoringTip || '',
+      points: aq.points || 34
+    };
+  }
+
+  function normLocalGradeStr(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/[\s“”"‘’'、，,。；;：:！!？?（）()【】\[\]《》<>·\-—_]/g, '');
+  }
+
+  function matchLocalKeyword(kwRaw, normUser) {
+    if (!normUser) return 'miss';
+    var full = normLocalGradeStr(kwRaw);
+    if (!full) return 'exact';
+    if (normUser.indexOf(full) >= 0) return 'exact';
+    var noParen = normLocalGradeStr(String(kwRaw).replace(/（[^）]*）|\([^)]*\)/g, ''));
+    if (noParen.length >= 2 && normUser.indexOf(noParen) >= 0) return 'exact';
+    var alts = String(kwRaw).split(/[\/／｜|]/).map(normLocalGradeStr).filter(function (s) { return s.length >= 2; });
+    if (alts.length > 1 && alts.some(function (p) { return normUser.indexOf(p) >= 0; })) return 'exact';
+    var target = noParen.length >= 3 ? noParen : full;
+    if (target.length >= 3) {
+      var grams = [];
+      for (var i = 0; i < target.length - 1; i++) grams.push(target.slice(i, i + 2));
+      var hit = grams.filter(function (g) { return normUser.indexOf(g) >= 0; }).length;
+      var ratio = hit / grams.length;
+      if (ratio >= 0.82) return 'exact';
+      if (ratio >= 0.52) return 'partial';
+    }
+    return 'miss';
+  }
+
+  function autoGradeWrittenLocally(course) {
+    if (!mockState || !mockState.submitted) return { ok: false, error: '请先交卷' };
+    var itemsById = {};
+    var weakPoints = [];
+    var gradedCnt = 0;
+    mockState.questions.forEach(function (q, idx) {
+      if (!isWrittenQuestion(q)) return;
+      gradedCnt += 1;
+      var qMax = Number(q.points) || 10;
+      var userRaw = String((mockState.textAnswers && mockState.textAnswers[idx]) || '').trim();
+      var normU = normLocalGradeStr(userRaw);
+      var kws = [];
+      var srcRaw = q.rawAnswer || '';
+      srcRaw.replace(/\[\[([\s\S]+?)\]\]/g, function (_, kw) {
+        var cleanKw = String(kw || '').trim();
+        if (cleanKw && kws.indexOf(cleanKw) < 0) kws.push(cleanKw);
+      });
+      if (!kws.length && q.referenceAnswer) {
+        String(q.referenceAnswer).replace(/<(?:strong|code)>([^<]{2,26})<\/(?:strong|code)>/gi, function (_, kw) {
+          var cleanKw = String(kw || '').trim();
+          if (cleanKw && !/^【/.test(cleanKw) && kws.indexOf(cleanKw) < 0) kws.push(cleanKw);
+        });
+      }
+      if (!normU) {
+        itemsById[q.id] = {
+          score: 0,
+          maxScore: qMax,
+          verdict: 'wrong',
+          comment: '本地秒批：本题未作答（0 分）。',
+          missedPoints: kws.slice(0, 8),
+          suggestion: '建议点击「背对应简答」或参照下方标准答案先锁死核心采分词。'
+        };
+        weakPoints.push({
+          topic: q.tag || '主观题',
+          severity: 'high',
+          advice: '主观题未动笔，考场务必按分点写出核心原理名称与方法论术语！',
+          essayId: q.essayId || ''
+        });
+        return;
+      }
+      var exact = [], partial = [], miss = [];
+      kws.forEach(function (kw) {
+        var st = matchLocalKeyword(kw, normU);
+        if (st === 'exact') exact.push(kw);
+        else if (st === 'partial') partial.push(kw);
+        else miss.push(kw);
+      });
+      var refClean = normLocalGradeStr(stripMarkup(q.rawAnswer || q.referenceAnswer || ''));
+      var refGrams = [];
+      for (var gi = 0; gi < refClean.length - 1; gi += 2) refGrams.push(refClean.slice(gi, gi + 2));
+      var covHits = refGrams.filter(function (g) { return normU.indexOf(g) >= 0; }).length;
+      var covRatio = refGrams.length ? Math.min(1, (covHits / refGrams.length) * 1.2) : 0.5;
+      var kwRatio = kws.length ? ((exact.length + partial.length * 0.6) / kws.length) : covRatio;
+      var pct = kws.length ? (kwRatio * 0.78 + covRatio * 0.22) : covRatio;
+      if (kws.length && miss.length === 0 && partial.length === 0 && covRatio >= 0.62) pct = Math.max(pct, 0.96);
+      var sc = Math.max(0, Math.min(qMax, Math.round(pct * qMax * 2) / 2));
+      var vd = sc >= qMax - 0.3 ? 'full' : (sc >= qMax * 0.45 ? 'partial' : 'wrong');
+      itemsById[q.id] = {
+        score: sc,
+        maxScore: qMax,
+        verdict: vd,
+        comment: '⚡ 本地采分词秒批：精准命中 ' + exact.length + ' / ' + kws.length + ' 个阅卷采分词' + (partial.length ? '（近义命中 ' + partial.length + ' 个）' : '') + '。',
+        missedPoints: miss.concat(partial).slice(0, 8),
+        suggestion: miss.length ? '重点补齐上方漏掉的标准术语，考场按点给分立涨 ' + fmtScoreNum(Math.max(1, qMax - sc)) + ' 分！' : '核心采分词覆盖非常完整，保持分点条理即可拿满！'
+      };
+      if (sc < qMax * 0.78) {
+        weakPoints.push({
+          topic: (q.tag || '简答题') + (q.essayId ? '' : ''),
+          severity: sc < qMax * 0.5 ? 'high' : 'mid',
+          advice: '本题命中 ' + exact.length + '/' + kws.length + ' 个采分词，漏背：' + miss.slice(0, 4).join('、'),
+          essayId: q.essayId || ''
+        });
+      }
+    });
+    if (!gradedCnt) return { ok: false, error: '当前考卷不含主观题' };
+    mockState.aiGrade = {
+      summary: '已完成本地采分词秒批估分（离线零依赖）！如需语义级深度点评，仍可随时点「发给 AI 助教批改」覆盖导入。',
+      weakPoints: weakPoints,
+      itemsById: itemsById,
+      isLocalEstimate: true,
+      importedAt: Date.now()
+    };
+    saveMockToHistory(course, mockState);
+    refreshMockStage(course);
+    var sum = computeMockScoreSummary(mockState);
+    return { ok: true, scoreLabel: fmtScoreNum(sum.totalScore) + ' / ' + fmtScoreNum(sum.totalMax) + ' 分' };
   }
 
   function fmtScoreNum(n) {
@@ -529,27 +666,50 @@
     var wrongSet = (st.wrongIds && st.wrongIds[course.id]) || [];
     var ansMap = (st.quizAnswers && st.quizAnswers[course.id]) || {};
 
-    var picked = [];
-    if (prioritizeWeak) {
-      var wrongs = shuffleArr(all.filter(function (q) { return wrongSet.indexOf(q.id) >= 0; }));
-      var unseen = shuffleArr(all.filter(function (q) { return wrongSet.indexOf(q.id) < 0 && !ansMap[q.id]; }));
-      var seen = shuffleArr(all.filter(function (q) { return wrongSet.indexOf(q.id) < 0 && !!ansMap[q.id]; }));
-      picked = wrongs.concat(unseen).concat(seen).slice(0, Math.min(count, all.length));
-      picked = shuffleArr(picked);
-    } else {
-      picked = shuffleArr(all).slice(0, Math.min(count, all.length));
+    function rankPool(pool) {
+      if (!prioritizeWeak) return shuffleArr(pool);
+      var w = shuffleArr(pool.filter(function (q) { return wrongSet.indexOf(q.id) >= 0; }));
+      var u = shuffleArr(pool.filter(function (q) { return wrongSet.indexOf(q.id) < 0 && !ansMap[q.id]; }));
+      var s = shuffleArr(pool.filter(function (q) { return wrongSet.indexOf(q.id) < 0 && !!ansMap[q.id]; }));
+      return w.concat(u).concat(s);
     }
 
-    // 综合卷：在选择题后追加计算题和简答题（总分精确凑满 100 分，交卷后可一键发 AI 批改并导入成绩报告）
-    if (writtenSpec && (writtenSpec.calc || writtenSpec.short)) {
+    var takeN = Math.min(count, all.length);
+    var picked = [];
+    var cp = course.comboPaper;
+    if (writtenSpec && cp && Array.isArray(cp.mcqFocusTags) && cp.mcqFocusTags.length) {
+      var focusQs = rankPool(all.filter(function (q) { return cp.mcqFocusTags.indexOf(q.tag) >= 0; }));
+      var restQs = rankPool(all.filter(function (q) { return cp.mcqFocusTags.indexOf(q.tag) < 0; }));
+      var focusTake = Math.min(focusQs.length, Math.round(takeN * (cp.mcqFocusRatio || 0.65)));
+      var restTake = Math.min(restQs.length, takeN - focusTake);
+      picked = focusQs.slice(0, focusTake).concat(restQs.slice(0, restTake));
+      if (picked.length < takeN) {
+        picked = picked.concat(focusQs.slice(focusTake, focusTake + (takeN - picked.length)));
+      }
+      picked = shuffleArr(picked);
+    } else {
+      picked = shuffleArr(rankPool(all).slice(0, takeN));
+    }
+
+    // 综合卷：在选择题后追加计算题、简答题与材料分析题（总分精确凑满 100 分，支持离线本地秒批或一键发 AI 批改）
+    if (writtenSpec && (writtenSpec.calc || writtenSpec.short || writtenSpec.analysis)) {
       var calcPool = (course.calcQuestions || []).slice();
       var calcTake = Math.min(writtenSpec.calc || 0, calcPool.length);
       var calcPick = calcPool.slice(0, calcTake).map(function (cq) { return Object.assign({}, cq); });
-      var shortTake = Math.min(writtenSpec.short || 0, (course.essays || []).length);
-      var shortPts = calcTake > 0 ? 9 : 10;
-      var shortPool = shuffleArr(course.essays || []);
+
+      var allEssays = (course.essays || []).slice();
+      var shortTake = Math.min(writtenSpec.short || 0, allEssays.length);
+      var shortPts = (cp && cp.shortPoints) ? cp.shortPoints : (calcTake > 0 ? 9 : 10);
+      var prioEssays = shuffleArr(allEssays.filter(function (e) { return e.priority === 'core' || e.priority === 'contradiction' || e.priority === 'high'; }));
+      var otherEssays = shuffleArr(allEssays.filter(function (e) { return !e.priority || e.priority === 'normal'; }));
+      var shortPool = prioEssays.length ? prioEssays.concat(otherEssays) : shuffleArr(allEssays);
       var shortPick = shortPool.slice(0, shortTake).map(function (e) { return buildShortMockQuestion(e, shortPts); });
-      picked = picked.concat(calcPick, shortPick);
+
+      var anaPool = (cp && Array.isArray(cp.analysisQuestions)) ? shuffleArr(cp.analysisQuestions) : [];
+      var anaTake = Math.min(writtenSpec.analysis || 0, anaPool.length);
+      var anaPick = anaPool.slice(0, anaTake).map(buildAnalysisMockQuestion);
+
+      picked = picked.concat(calcPick, shortPick, anaPick);
     }
 
     mockState = {
@@ -1058,12 +1218,13 @@
       if (combo.mcq) comboParts.push(combo.mcq + ' 选择');
       if (combo.calc) comboParts.push(combo.calc + ' 计算');
       if (combo.short) comboParts.push(combo.short + ' 简答');
+      if (combo.analysis) comboParts.push(combo.analysis + ' 材料分析');
     }
     var comboHtml = combo
-      ? '<button type="button" class="mock-preset-card mock-combo-card" data-mock-start="' + combo.mcq + ',' + combo.minutes + '" data-mock-written="' + combo.calc + ',' + combo.short + '">' +
-          '<div class="mock-preset-num">综合模拟卷</div>' +
+      ? '<button type="button" class="mock-preset-card mock-combo-card" data-mock-start="' + combo.mcq + ',' + combo.minutes + '" data-mock-written="' + combo.calc + ',' + combo.short + ',' + (combo.analysis || 0) + '">' +
+          '<div class="mock-preset-num">100分综合仿真卷</div>' +
           '<div class="mock-preset-sub">' + comboParts.join(' + ') + ' · ' + combo.minutes + ' 分钟</div>' +
-          '<div class="mock-preset-sub">主观题不自动判分，交卷后一键直发 AI 助教逐题批改</div>' +
+          '<div class="mock-preset-sub">交卷后支持「⚡ 离线本地采分词秒批」或一键发 AI 助教深度批改</div>' +
         '</button>'
       : '';
     if (!mockState || mockState.courseId !== course.id) {
@@ -1176,6 +1337,7 @@
             '</div>' +
             '<div class="btn-row" style="margin:12px 0 0;flex-wrap:wrap;gap:7px;">' +
               '<button type="button" class="btn btn-primary btn-sm" id="btn-mock-restart">🎯 再来一套模拟考</button>' +
+              (sum.hasWritten ? '<button type="button" class="btn btn-soft btn-sm" id="btn-mock-local-grade">⚡ 本地采分词秒批</button>' : '') +
               (sum.hasWritten ? '<button type="button" class="btn btn-soft btn-sm" id="btn-mock-ask-ai">🤖 发给 AI 助教批改</button>' : '') +
               (sum.hasWritten ? '<button type="button" class="btn btn-outline btn-sm" id="btn-mock-toggle-json">' + (mockState.showJsonBox ? '收起 JSON 导入' : '📥 粘贴导入 AI JSON') + '</button>' : '') +
             '</div>' +
@@ -1189,7 +1351,8 @@
           '<div class="section-title" style="margin-bottom:8px;"><span>🤖 AI 阅卷 & 一键导入成绩单</span><span class="badge ' + (sum.isFullyGraded ? 'badge-ok' : 'badge-warn') + '">' + (sum.isFullyGraded ? '已导入 ' + sum.writtenGraded + '/' + sum.writtenTotal + ' 题' : '待批 ' + sum.writtenTotal + ' 道主观题') + '</span></div>' +
           '<p class="muted" style="margin:0 0 10px;font-size:13px;">点 <strong>「发给 AI 助教」</strong> 后，AI 会在批改末尾输出 <code>exam-grade-json</code>，在右侧聊天框点一下 <strong>「📊 一键导入模拟考成绩报告」</strong> 即可秒出完整圆环总分！用外部 AI 批改也可直接粘贴整段回复导入。</p>' +
           '<div class="btn-row" style="margin:0;flex-wrap:wrap;gap:7px;">' +
-            '<button type="button" class="btn btn-primary btn-sm" id="btn-mock-ask-ai-2">🤖 发给右侧 AI 助教批改</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" id="btn-mock-local-grade-2">⚡ 离线本地采分词秒批估分</button>' +
+            '<button type="button" class="btn btn-soft btn-sm" id="btn-mock-ask-ai-2">🤖 发给右侧 AI 助教批改</button>' +
             '<button type="button" class="btn btn-outline btn-sm" id="btn-mock-copy-ai">📋 复制整卷（含 JSON 模板）</button>' +
             '<button type="button" class="btn btn-outline btn-sm" id="btn-mock-download-ai">⬇️ 导出 .md</button>' +
             (!mockState.showJsonBox ? '<button type="button" class="btn btn-soft btn-sm" id="btn-mock-open-json">📥 粘贴外部 AI 批改 JSON</button>' : '') +
@@ -1399,7 +1562,11 @@
         var writtenSpec = null;
         if (written) {
           var wp = written.split(',');
-          writtenSpec = { calc: parseInt(wp[0], 10) || 0, short: parseInt(wp[1], 10) || 0 };
+          writtenSpec = {
+            calc: parseInt(wp[0], 10) || 0,
+            short: parseInt(wp[1], 10) || 0,
+            analysis: parseInt(wp[2], 10) || 0
+          };
         }
         startMockExam(course, parseInt(parts[0], 10), parseInt(parts[1], 10), !prio || prio.checked, writtenSpec);
       };
@@ -1499,6 +1666,15 @@
         ES.showToast('AI 助教未加载，请用「复制整卷」');
       }
     }
+    function triggerLocalGrade() {
+      var res = autoGradeWrittenLocally(course);
+      if (ES.showToast) ES.showToast(res.ok ? ('⚡ 本地秒批完成：总分 ' + res.scoreLabel) : res.error);
+    }
+    var localG1 = box.querySelector('#btn-mock-local-grade');
+    if (localG1) localG1.onclick = triggerLocalGrade;
+    var localG2 = box.querySelector('#btn-mock-local-grade-2');
+    if (localG2) localG2.onclick = triggerLocalGrade;
+
     var askAi = box.querySelector('#btn-mock-ask-ai');
     if (askAi) askAi.onclick = triggerAskAiGrade;
     var askAi2 = box.querySelector('#btn-mock-ask-ai-2');
@@ -1569,7 +1745,7 @@
     box.querySelectorAll('[data-mock-go-essay]').forEach(function (b) {
       b.onclick = function () {
         var eid = b.getAttribute('data-mock-go-essay');
-        ES.navigate({ tab: 'practice', practiceSub: 'essay', essayId: eid });
+        ES.navigate({ tab: 'recite', reciteMode: 'cloze', essayId: eid });
       };
     });
     box.querySelectorAll('[data-mock-open-hist]').forEach(function (b) {
@@ -1831,7 +2007,7 @@
     });
     box.querySelectorAll('[data-fc-go-essay]').forEach(function (b) {
       b.onclick = function () {
-        ES.navigate({ tab: 'practice', practiceSub: 'essay' });
+        ES.navigate({ tab: 'recite', reciteMode: 'cloze' });
       };
     });
     var flip = box.querySelector('#btn-fc-flip');

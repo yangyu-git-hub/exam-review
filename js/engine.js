@@ -1488,9 +1488,9 @@
           var totalHrs = Math.floor(diffMs / 3600000);
           var remMins = Math.floor((diffMs % 3600000) / 60000);
           var urgentCls = totalHrs <= 48 ? 'badge-danger' : 'badge-warn';
-          remainHtml = '<span class="badge ' + urgentCls + ' mono">⏳ 距开考仅剩 ' + totalHrs + 'h ' + remMins + 'm</span>';
+          remainHtml = '<span class="badge ' + urgentCls + ' mono" id="exam-countdown-badge" data-exam-iso="' + esc(ef.examTimeISO) + '">⏳ 距开考仅剩 ' + totalHrs + 'h ' + remMins + 'm</span>';
         } else if (diffMs > -4 * 3600000) {
-          remainHtml = '<span class="badge badge-ok">🔥 考试进行中 · 稳住必胜</span>';
+          remainHtml = '<span class="badge badge-ok" id="exam-countdown-badge" data-exam-iso="' + esc(ef.examTimeISO) + '">🔥 考试进行中 · 稳住必胜</span>';
         } else if (ef.examLabel) {
           remainHtml = '<span class="badge badge-warn">' + esc(ef.examLabel) + '</span>';
         }
@@ -1536,12 +1536,22 @@
         '</div>';
       });
 
+      var smTotal = 0, smDone = 0;
+      if (ef.syllabusMatrix) {
+        ef.syllabusMatrix.forEach(function (grp) {
+          (grp.items || []).forEach(function (it) {
+            smTotal += 1;
+            if (it.essayId && state.masteredEssays[course.id][it.essayId]) smDone += 1;
+          });
+        });
+      }
+
       html += '</div>' +
         '<div class="btn-row" style="margin-top:12px;">' +
           '<button type="button" class="btn btn-primary btn-sm" data-jump-tab="recite" data-recite-go-mode="dictate" data-recite-filter="contradiction">✍️ 白纸全默写「矛盾」4 母题</button>' +
           '<button type="button" class="btn btn-soft btn-sm" data-jump-tab="recite" data-recite-go-mode="cloze" data-recite-filter="ch12">🧩 交互挖空刷一二章 14 题</button>' +
           '<button type="button" class="btn btn-outline btn-sm" data-jump-tab="practice" data-jump-target="quiz" data-quiz-go-filter="focus_ch12">⚡ 刷一二章 40 分单选</button>' +
-          (ef.syllabusMatrix ? '<button type="button" class="btn btn-outline btn-sm" id="btn-toggle-syllabus-matrix">' + (showSyllabusMatrix ? '🙈 收起官方考纲 1:1 核对表' : '📋 展开官方考纲 38 考点 1:1 核对表（40 卡）') + '</button>' : '') +
+          (ef.syllabusMatrix ? '<button type="button" class="btn btn-outline btn-sm" id="btn-toggle-syllabus-matrix">' + (showSyllabusMatrix ? '🙈 收起官方考纲 1:1 核对表（已背 ' + smDone + '/' + smTotal + '）' : '📋 展开官方考纲 38 考点 1:1 核对表（已背 ' + smDone + '/' + smTotal + '）') + '</button>' : '') +
         '</div>';
 
       if (ef.syllabusMatrix && showSyllabusMatrix) {
@@ -3697,6 +3707,9 @@
     var lab = (c && activeLabId && c.labs)
       ? c.labs.find(function (l) { return l.id === activeLabId; })
       : null;
+    var reciteInfo = (activeTab === 'recite' && window.ExamSprint.recite && typeof window.ExamSprint.recite.getContextInfo === 'function')
+      ? window.ExamSprint.recite.getContextInfo(c)
+      : null;
     return {
       courseId: c ? c.id : '',
       courseName: c ? c.name : '',
@@ -3707,9 +3720,27 @@
       lessonTitle: lesson ? lesson.title : '',
       lessonSummary: lesson ? lesson.summary : '',
       labId: lab ? lab.id : '',
-      labTitle: lab ? (lab.shortTitle || lab.title || '') : ''
+      labTitle: lab ? (lab.shortTitle || lab.title || '') : '',
+      reciteModeLabel: reciteInfo ? reciteInfo.modeLabel : '',
+      reciteEssayTitle: reciteInfo ? reciteInfo.essayTitle : ''
     };
   };
+
+  setInterval(function () {
+    var cd = document.getElementById('exam-countdown-badge');
+    if (!cd) return;
+    var iso = cd.getAttribute('data-exam-iso');
+    if (!iso) return;
+    var diffMs = new Date(iso).getTime() - Date.now();
+    if (diffMs > 0) {
+      var totalHrs = Math.floor(diffMs / 3600000);
+      var remMins = Math.floor((diffMs % 3600000) / 60000);
+      cd.textContent = '⏳ 距开考仅剩 ' + totalHrs + 'h ' + remMins + 'm';
+    } else if (diffMs > -4 * 3600000) {
+      cd.className = 'badge badge-ok';
+      cd.textContent = '🔥 考试进行中 · 稳住必胜';
+    }
+  }, 30000);
 
   window.addEventListener('DOMContentLoaded', function () {
     applyTheme();

@@ -144,20 +144,25 @@
     // 提取前导锚点（如 "① 概念：" / "1. 应用层：" / "【原因】" 或前 5 个字）
     var anchor = '';
     var bodyRest = clean;
+    var sheetRest = clean;
     var mColon = clean.match(/^([①②③④⑤⑥⑦⑧⑨⑩0-9.、•\s]*[^：:。；;]{2,16}[：:])(.*)$/);
     var mBracket = clean.match(/^(【[^】]+】)(.*)$/);
     if (mColon) {
       anchor = mColon[1].trim();
       bodyRest = (mColon[2] || '').trim();
+      sheetRest = bodyRest;
     } else if (mBracket) {
       anchor = mBracket[1].trim();
       bodyRest = (mBracket[2] || '').trim();
+      sheetRest = bodyRest;
     } else {
       var leadMatch = clean.match(/^([①②③④⑤⑥⑦⑧⑨⑩]|\d+[.、])/);
       var prefix = leadMatch ? leadMatch[0] + ' ' : '';
       var stripped = leadMatch ? clean.slice(leadMatch[0].length).trim() : clean;
-      anchor = prefix + stripped.slice(0, Math.min(5, stripped.length)) + '…';
+      var headLen = Math.min(5, stripped.length);
+      anchor = prefix + stripped.slice(0, headLen) + '…';
       bodyRest = stripped;
+      sheetRest = stripped.slice(headLen);
     }
     var firstChars = parsed.blanks.map(function (b) {
       var c = b.replace(/^[“"（(【\s]+/, '');
@@ -169,6 +174,7 @@
       html: segHtml,
       clean: clean,
       anchor: anchor,
+      restText: sheetRest,
       charLen: bodyRest.length || clean.length,
       blankCount: parsed.blanks.length,
       firstCharHints: firstChars.slice(0, 4)
@@ -855,9 +861,12 @@
       var partialCnt = sess.results.filter(function (r) { return r === 'partial'; }).length;
       var pctScore = Math.round(((exactCnt + partialCnt * 0.6) / Math.max(1, sess.blankCount)) * 100);
       var allRight = exactCnt === sess.blankCount;
+      var hitDetail = partialCnt > 0
+        ? ('精准命中 ' + exactCnt + ' · 近义 ' + partialCnt + ' / 共 ' + sess.blankCount + ' 空（得分率 ' + pctScore + '%）')
+        : ('命中 ' + exactCnt + ' / ' + sess.blankCount + ' 空（得分率 ' + pctScore + '%）');
       html += '<div class="callout ' + (allRight ? 'exam' : (pctScore >= 70 ? 'analogy' : 'trap')) + '" style="margin-top:12px;">' +
         '<div class="callout-title">' +
-          (allRight ? '🎉 满分全对！' + sess.blankCount + ' 个核心采分词一字不差！' : '📊 命中 ' + exactCnt + ' / ' + sess.blankCount + ' 空（得分率 ' + pctScore + '%）') +
+          (allRight ? '🎉 满分全对！' + sess.blankCount + ' 个核心采分词一字不差！' : '📊 ' + hitDetail) +
         '</div>' +
         (es.scoringTip ? '<div style="font-size:13px;margin-top:4px;">💡 <strong>阅卷给分提示：</strong>' + esc(es.scoringTip) + '</div>' : '') +
         '<div class="btn-row" style="margin-top:8px;">' +
@@ -1087,11 +1096,11 @@
       var bodyContent = '';
       if (sheetDensity < 3) {
         if (sheetDensity === 2) {
-          // 75% 重度盲背：按分点仅保留锚点，后半句整段涂黑可点开
+          // 75% 重度盲背：按分点仅保留锚点，后半句整段涂黑可点开（严格转义防 < / > 破坏 DOM）
           var steps = splitIntoSkeletonSteps(es.answer);
           bodyContent = steps.map(function (stStep) {
             return '<div style="margin:4px 0;"><strong>' + esc(stStep.anchor) + '</strong> ' +
-              '<span class="cloze masked recite-heavy-mask" data-sheet-toggle-mask="1">' + stripCleanText(stStep.html).slice(stStep.anchor.replace(/…$/, '').length) + '</span></div>';
+              '<span class="cloze masked recite-heavy-mask" data-sheet-toggle-mask="1">' + formatInlineKeyword(course, stStep.restText) + '</span></div>';
           }).join('');
         } else {
           bodyContent = parsed.tokens.map(function (tk) {
@@ -1149,6 +1158,7 @@
     var filtered = getFilteredEssays(course);
     var activeEs = resolveActiveEssay(course, filtered);
     syncDictateTimer(course, activeEs);
+    if (ES.ai && typeof ES.ai.syncContext === 'function') ES.ai.syncContext();
 
     // 滚动激活题号胶囊到可视范围
     var actPill = outer.querySelector('.recite-q-pill.active');
@@ -1203,7 +1213,8 @@
     }
     sess.checked = true;
     var exactCnt = sess.results.filter(function (r) { return r === 'exact'; }).length;
-    var pct = Math.round((exactCnt / Math.max(1, sess.blankCount)) * 100);
+    var partialCnt = sess.results.filter(function (r) { return r === 'partial'; }).length;
+    var pct = Math.round(((exactCnt + partialCnt * 0.6) / Math.max(1, sess.blankCount)) * 100);
     recordReciteOutcome(course, es, pct, null, pct < 70);
     refreshStudioDom();
   }
@@ -1592,7 +1603,9 @@
         if (cntEl) {
           var cLen = t.value.replace(/\s+/g, '').length;
           var rLen = stripCleanText(activeEs.answer).replace(/\s+/g, '').length;
-          cntEl.textContent = '已写 ' + cLen + ' 字（标答约 ' + rLen + ' 字）';
+          var uKws = [];
+          parseEssayTokens(activeEs.answer).blanks.forEach(function (b) { if (uKws.indexOf(b) < 0) uKws.push(b); });
+          cntEl.textContent = '已写 ' + cLen + ' 字（标答约 ' + rLen + ' 字 · 含 ' + uKws.length + ' 个核心采分词）';
         }
         return;
       }
@@ -1758,12 +1771,29 @@
     var filtered = getFilteredEssays(course);
     var activeEs = resolveActiveEssay(course, filtered);
     syncDictateTimer(course, activeEs);
+    if (ES.ai && typeof ES.ai.syncContext === 'function') ES.ai.syncContext();
+  }
+
+  function getContextInfo(course) {
+    var c = course || getCurrentCourse();
+    if (!c) return { mode: studioMode, filter: scopeFilter, essayId: '', essayTitle: '' };
+    var filtered = getFilteredEssays(c);
+    var activeEs = studioMode === 'sheet' ? null : resolveActiveEssay(c, filtered);
+    var modeMap = { cloze: '交互挖空', skeleton: '骨架唤醒', dictate: '白纸全默写', sheet: '分级清单' };
+    return {
+      mode: studioMode,
+      modeLabel: modeMap[studioMode] || '背题舱',
+      filter: scopeFilter,
+      essayId: activeEs ? activeEs.id : '',
+      essayTitle: activeEs ? activeEs.title : ''
+    };
   }
 
   ES.recite = {
     render: renderStudioView,
     configure: configureStudio,
     onAfterRender: mountAfterRender,
+    getContextInfo: getContextInfo,
     stopTts: stopTts
   };
 

@@ -284,6 +284,10 @@
     var parts = [ctx.courseName];
     if (ctx.tab === 'lessons' && ctx.lessonTitle) parts.push(ctx.lessonTitle);
     else if (ctx.tab === 'labs' && ctx.labTitle) parts.push('实操 · ' + ctx.labTitle);
+    else if (ctx.tab === 'recite') {
+      parts.push('背题舱' + (ctx.reciteModeLabel ? ' · ' + ctx.reciteModeLabel : ''));
+      if (ctx.reciteEssayTitle) parts.push(ctx.reciteEssayTitle.slice(0, 18) + (ctx.reciteEssayTitle.length > 18 ? '…' : ''));
+    }
     else if (ctx.tab === 'practice') parts.push('刷题/简答');
     else if (ctx.tab === 'glossary') parts.push('术语词典');
     return parts.join(' · ');
@@ -523,7 +527,10 @@
       '4. 公式和代码清晰排版，使用简洁 Markdown；如果出练习题并附带答案解析，务必把答案和解析放在 <details><summary>👉 点击查看答案与解析</summary>...</details> 里折叠起来。';
     if (includeCtx && ctx.courseName) {
       base += '\n\n当前学生正在复习的科目：《' + ctx.courseName + '》';
-      if (ctx.lessonTitle) base += '，当前章节：' + ctx.lessonTitle;
+      if (ctx.tab === 'recite') {
+        base += '，当前位于「沉浸式简答背题舱' + (ctx.reciteModeLabel ? ' · ' + ctx.reciteModeLabel : '') + '」';
+        if (ctx.reciteEssayTitle) base += '，正在背诵的题目是：「' + ctx.reciteEssayTitle + '」';
+      } else if (ctx.lessonTitle) base += '，当前章节：' + ctx.lessonTitle;
       else if (ctx.labTitle) base += '，当前实操模块：' + ctx.labTitle;
     }
     return base;
