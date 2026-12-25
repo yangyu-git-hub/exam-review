@@ -1659,7 +1659,10 @@
 
       html += '</div>' +
         '<div class="btn-row" style="margin-top:12px;">' +
-          '<button type="button" class="btn btn-primary btn-sm" data-jump-tab="recite" data-recite-go-mode="dictate" data-recite-filter="contradiction">✍️ 白纸全默写「矛盾」4 母题</button>' +
+          (course.sprintDeck && course.sprintDeck.items && course.sprintDeck.items.length
+            ? '<button type="button" class="btn btn-primary btn-sm" data-jump-tab="recite" data-recite-go-mode="cloze" data-recite-filter="sprint">⚡ 2小时极简冲刺（只背 ' + course.sprintDeck.items.length + ' 张短卡）</button>'
+            : '') +
+          '<button type="button" class="btn ' + (course.sprintDeck ? 'btn-soft' : 'btn-primary') + ' btn-sm" data-jump-tab="recite" data-recite-go-mode="dictate" data-recite-filter="contradiction">✍️ 白纸全默写「矛盾」4 母题</button>' +
           '<button type="button" class="btn btn-soft btn-sm" data-jump-tab="recite" data-recite-go-mode="cloze" data-recite-filter="ch12">🧩 交互挖空刷一二章 14 题</button>' +
           '<button type="button" class="btn btn-outline btn-sm" data-jump-tab="practice" data-jump-target="quiz" data-quiz-go-filter="focus_ch12">⚡ 刷一二章 40 分单选</button>' +
           (ef.syllabusMatrix ? '<button type="button" class="btn btn-outline btn-sm" id="btn-toggle-syllabus-matrix">' + (showSyllabusMatrix ? '🙈 收起官方考纲 1:1 核对表（已背 ' + smDone + '/' + smTotal + '）' : '📋 展开官方考纲 38 考点 1:1 核对表（已背 ' + smDone + '/' + smTotal + '）') + '</button>' : '') +
@@ -2295,7 +2298,7 @@
     var starMap = (state.starredEssays && state.starredEssays[course.id]) || {};
     var rStats = (state.reciteStats && state.reciteStats[course.id]) || {};
     var mastMap = state.masteredEssays[course.id] || {};
-    var essays = course.essays || [];
+    var essays = (course.essays || []).concat((course.sprintDeck && course.sprintDeck.items) || []);
     var savedEssays = essays.filter(function (es) {
       return !!(starMap[es.id] || (rStats[es.id] && rStats[es.id].weak));
     });
@@ -2365,7 +2368,8 @@
       : ((state.mockHistory && state.mockHistory[course.id]) ? state.mockHistory[course.id].length : 0);
     var starMap = (state.starredEssays && state.starredEssays[course.id]) || {};
     var rStats = (state.reciteStats && state.reciteStats[course.id]) || {};
-    var savedCnt = (course.essays || []).filter(function (es) {
+    var allRecite = (course.essays || []).concat((course.sprintDeck && course.sprintDeck.items) || []);
+    var savedCnt = allRecite.filter(function (es) {
       return !!(starMap[es.id] || (rStats[es.id] && rStats[es.id].weak));
     }).length;
 

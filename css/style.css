@@ -6422,3 +6422,74 @@ body.kb-open .main-content {
   background: var(--color-accent);
   transition: width .25s var(--ease);
 }
+
+/* =========================================================================
+   v37: 背题舱「⚡ 2小时极简冲刺」专属视觉条
+   ========================================================================= */
+.pill-tab.is-sprint {
+  border-color: rgba(185, 58, 50, 0.36);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-weight: 700;
+}
+.pill-tab.is-sprint.active {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: #fff;
+}
+.recite-sprint-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--color-rule);
+}
+.recite-sprint-subpills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.recite-sprint-tpl {
+  margin-top: 10px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(185, 58, 50, 0.28);
+  background: var(--color-danger-soft);
+  color: var(--color-ink);
+  font-size: 13px;
+  line-height: 1.68;
+}
+[data-theme="dark"] .pill-tab.is-sprint {
+  border-color: rgba(240, 123, 115, 0.42);
+  color: #fca5a5;
+}
+[data-theme="dark"] .pill-tab.is-sprint.active {
+  background: #c84b43;
+  border-color: #c84b43;
+  color: #fff;
+}
+[data-theme="dark"] .recite-sprint-tpl {
+  border-color: rgba(240, 123, 115, 0.34);
+  background: rgba(240, 123, 115, 0.12);
+}
+
+/* 一小点一行清爽分点排版 */
+.recite-pt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.recite-pt-row {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border-left: 3px solid var(--color-accent);
+  background: var(--color-paper);
+  line-height: 1.75;
+}
+[data-theme="dark"] .recite-pt-row {
+  background: var(--color-paper-2);
+}

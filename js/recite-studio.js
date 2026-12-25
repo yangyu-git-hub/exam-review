@@ -16,10 +16,34 @@
   // 会话态配置
   var studioMode = 'cloze';       // cloze | skeleton | dictate | sheet
   var clozeStyle = 'chips';       // chips (词卡点选) | typing (手打填空) | peek (遮罩点按)
-  var scopeFilter = 'all';        // all | contradiction | core | todo | starred | done | lesson:<id>
+  var scopeFilter = 'all';        // sprint | all | contradiction | core | todo | starred | done | lesson:<id>
+  var sprintSub = 'all';          // all | ch1b | intro_ch1a | ch2 | ch3
+  var userPickedScope = false;    // 用户手动切过范围后不再强制切回 sprint
+  var showSprintTemplate = false; // 是否展开 34 分分析题 4 步套话
   var sheetDensity = 1;           // 0=全文展开, 1=采分词挖空, 2=75%重度盲背, 3=仅看题干
   var searchQuery = '';
   var curEssayId = null;
+
+  function getSprintItems(course) {
+    return (course && course.sprintDeck && Array.isArray(course.sprintDeck.items))
+      ? course.sprintDeck.items
+      : [];
+  }
+
+  function getAllReciteItems(course) {
+    return ((course && course.essays) || []).concat(getSprintItems(course));
+  }
+
+  function syncDefaultScopeForCourse(course) {
+    var sprintItems = getSprintItems(course);
+    if (sprintItems.length) {
+      if (!userPickedScope && scopeFilter === 'all') {
+        scopeFilter = 'sprint';
+      }
+    } else if (scopeFilter === 'sprint') {
+      scopeFilter = 'all';
+    }
+  }
 
   // 各模式单题交互会话缓存 { '<courseId>:<essayId>': { ... } }
   var clozeSessions = {};
@@ -87,6 +111,16 @@
     if (!seg) return '';
     if (typeof ES.renderRichText === 'function') return ES.renderRichText(seg);
     return seg;
+  }
+
+  // 把带 <br> 的分点答案渲染成「一小点一行」的清爽条列，告别密集长段落
+  function formatPointLinesHtml(rawHtml) {
+    if (!/<br\s*\/?>/i.test(rawHtml)) return rawHtml;
+    var lines = String(rawHtml).split(/<br\s*\/?>/i).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (lines.length < 2) return rawHtml;
+    return '<div class="recite-pt-list">' +
+      lines.map(function (ln) { return '<div class="recite-pt-row">' + ln + '</div>'; }).join('') +
+    '</div>';
   }
 
   // 解析简答答案中的 [[采分词]] 与普通文本片段
@@ -286,9 +320,11 @@
     };
   }
 
-  // 检查课程是否包含特定优先级元数据（如马原的矛盾核心与老师重点）
+  // 检查课程是否包含特定优先级元数据（如马原的 2小时极简冲刺、矛盾核心与老师重点）
   function getCourseScopeOptions(course) {
+    syncDefaultScopeForCourse(course);
     var essays = (course && course.essays) || [];
+    var sprintItems = getSprintItems(course);
     var st = ensureReciteBuckets(course.id);
     var mast = st.masteredEssays[course.id];
     var star = st.starredEssays[course.id];
@@ -296,9 +332,12 @@
     var hasContra = essays.some(function (e) { return e.priority === 'contradiction'; });
     var hasCore = essays.some(function (e) { return e.priority === 'contradiction' || e.priority === 'core' || e.priority === 'high'; });
 
-    var opts = [
-      { id: 'all', label: '全部 (' + essays.length + ')' }
-    ];
+    var opts = [];
+    if (sprintItems.length) {
+      var spDone = sprintItems.filter(function (e) { return !!mast[e.id]; }).length;
+      opts.push({ id: 'sprint', label: '⚡ 2小时极简冲刺 (' + spDone + '/' + sprintItems.length + ')', isSprint: true });
+    }
+    opts.push({ id: 'all', label: (sprintItems.length ? '全部完整母题 (' : '全部 (') + essays.length + ')' });
     if (hasContra) {
       var cCnt = essays.filter(function (e) { return e.priority === 'contradiction'; }).length;
       opts.push({ id: 'contradiction', label: '🔥 矛盾靶心 (' + cCnt + ')' });
@@ -319,7 +358,7 @@
       opts.push({ id: scopeFilter, label: '📖 ' + shortL + ' (' + lCnt + ')' });
     }
     var todoCnt = essays.filter(function (e) { return !mast[e.id]; }).length;
-    var starCnt = essays.filter(function (e) { return !!star[e.id]; }).length;
+    var starCnt = getAllReciteItems(course).filter(function (e) { return !!star[e.id]; }).length;
     var doneCnt = essays.length - todoCnt;
     opts.push({ id: 'todo', label: '待背熟 (' + todoCnt + ')' });
     if (starCnt > 0 || scopeFilter === 'starred') {
@@ -330,11 +369,25 @@
   }
 
   function getFilteredEssays(course) {
+    syncDefaultScopeForCourse(course);
     var essays = (course && course.essays) || [];
+    var sprintItems = getSprintItems(course);
     var st = ensureReciteBuckets(course.id);
     var mast = st.masteredEssays[course.id];
     var star = st.starredEssays[course.id];
     var q = searchQuery.trim().toLowerCase();
+
+    // 专属「⚡ 2小时极简冲刺」卡组（14 张最短按点默写卡）
+    if (scopeFilter === 'sprint' && sprintItems.length) {
+      return sprintItems.filter(function (e) {
+        if (sprintSub !== 'all' && e.sprintGroup !== sprintSub) return false;
+        if (q) {
+          var h = (e.title + ' ' + (e.chapter || '') + ' ' + (e.mnemonic || '') + ' ' + stripCleanText(e.answer)).toLowerCase();
+          if (h.indexOf(q) < 0) return false;
+        }
+        return true;
+      });
+    }
 
     // 若当前 filter 在本科目不存在（如从马原切到计网），自动回退到 all
     if ((scopeFilter === 'contradiction' || scopeFilter === 'core' || scopeFilter === 'ch12') &&
@@ -348,7 +401,8 @@
       }
     }
 
-    return essays.filter(function (e) {
+    var baseList = scopeFilter === 'starred' ? getAllReciteItems(course) : essays;
+    return baseList.filter(function (e) {
       if (scopeFilter === 'contradiction' && e.priority !== 'contradiction') return false;
       if (scopeFilter === 'core' && e.priority !== 'contradiction' && e.priority !== 'core' && e.priority !== 'high') return false;
       if (scopeFilter === 'ch12' && e.priority !== 'contradiction' && e.priority !== 'core') return false;
@@ -462,7 +516,8 @@
     });
 
     var otherPool = [];
-    (course.essays || []).forEach(function (other) {
+    var distractorSrc = (scopeFilter === 'sprint' && getSprintItems(course).length) ? getSprintItems(course) : (course.essays || []);
+    distractorSrc.forEach(function (other) {
       if (other.id === es.id) return;
       parseEssayTokens(other.answer).blanks.forEach(function (b) {
         if (b.length <= 14 && parsed.blanks.indexOf(b) < 0 && otherPool.indexOf(b) < 0) {
@@ -604,9 +659,12 @@
     var star = st.starredEssays[course.id];
     var rStats = st.reciteStats[course.id];
 
-    var doneTotal = essays.filter(function (e) { return !!mast[e.id]; }).length;
-    var pct = Math.round((doneTotal / essays.length) * 100);
     var scopeOpts = getCourseScopeOptions(course);
+    var sprintItems = getSprintItems(course);
+    var isSprintMode = scopeFilter === 'sprint' && sprintItems.length > 0;
+    var progressPool = isSprintMode ? sprintItems : essays;
+    var doneTotal = progressPool.filter(function (e) { return !!mast[e.id]; }).length;
+    var pct = Math.round((doneTotal / Math.max(1, progressPool.length)) * 100);
     var filtered = getFilteredEssays(course);
     var activeEs = resolveActiveEssay(course, filtered);
 
@@ -617,10 +675,12 @@
       '<div class="recite-top-bar">' +
         '<div>' +
           '<div class="recite-title-row">' +
-            '<h2 class="recite-main-title">沉浸式简答背题舱</h2>' +
-            '<span class="badge ' + (doneTotal === essays.length ? 'badge-ok' : '') + '">已背熟 ' + doneTotal + ' / ' + essays.length + ' (' + pct + '%)</span>' +
+            '<h2 class="recite-main-title">' + (isSprintMode ? '⚡ 2小时极简冲刺背题舱' : '沉浸式简答背题舱') + '</h2>' +
+            '<span class="badge ' + (doneTotal === progressPool.length ? 'badge-ok' : (isSprintMode ? 'badge-danger' : '')) + '">已背熟 ' + doneTotal + ' / ' + progressPool.length + ' (' + pct + '%)</span>' +
           '</div>' +
-          '<p class="muted recite-sub-desc">先用「交互挖空」锁死采分词 → 再用「骨架唤醒」顺逻辑 → 最后「白纸全默写」考场级通关！</p>' +
+          '<p class="muted recite-sub-desc">' + (isSprintMode
+            ? esc(course.sprintDeck.subtitle)
+            : '先用「交互挖空」锁死采分词 → 再用「骨架唤醒」顺逻辑 → 最后「白纸全默写」考场级通关！') + '</p>' +
         '</div>' +
         '<button type="button" class="btn btn-soft btn-sm" id="btn-recite-smart-pick" title="按老师重点与薄弱度智能抽题">🎲 智能抽背</button>' +
       '</div>' +
@@ -646,10 +706,25 @@
       '<div class="recite-scope-row">' +
         '<div class="pill-tabs" style="margin-bottom:0;padding-bottom:2px;">' +
           scopeOpts.map(function (op) {
-            return '<button type="button" class="pill-tab ' + (scopeFilter === op.id ? 'active' : '') + '" data-recite-scope="' + esc(op.id) + '">' + esc(op.label) + '</button>';
+            return '<button type="button" class="pill-tab ' + (op.isSprint ? 'is-sprint ' : '') + (scopeFilter === op.id ? 'active' : '') + '" data-recite-scope="' + esc(op.id) + '">' + esc(op.label) + '</button>';
           }).join('') +
         '</div>' +
       '</div>' +
+      (isSprintMode ? (
+        '<div class="recite-sprint-bar">' +
+          '<div class="recite-sprint-subpills">' +
+            (course.sprintDeck.groups || []).map(function (g) {
+              return '<button type="button" class="recite-sub-pill ' + (sprintSub === g.id ? 'active' : '') + '" data-sprint-sub="' + esc(g.id) + '">' + esc(g.label) + '</button>';
+            }).join('') +
+          '</div>' +
+          (course.sprintDeck.templateHtml
+            ? '<button type="button" class="mini-btn" id="btn-sprint-tpl">' + (showSprintTemplate ? '🙈 收起34分套话' : '🎯 34分分析题4步套话') + '</button>'
+            : '') +
+        '</div>' +
+        (showSprintTemplate && course.sprintDeck.templateHtml
+          ? '<div class="recite-sprint-tpl">' + course.sprintDeck.templateHtml + '</div>'
+          : '')
+      ) : '') +
     '</div>';
 
     if (!filtered.length) {
@@ -657,7 +732,7 @@
         '<div style="font-size:32px;margin-bottom:6px;">🎉</div>' +
         '<h3 style="margin:0 0 6px;">当前筛选范围内已没有待背题目！</h3>' +
         '<p class="muted" style="margin:0 0 14px;">可以切换到「全部」或开启「白纸全默写」进行考前终极抽查。</p>' +
-        '<button type="button" class="btn btn-primary btn-sm" data-recite-scope="all">查看全部简答题</button>' +
+        '<button type="button" class="btn btn-primary btn-sm" data-recite-scope="' + (sprintItems.length ? 'sprint' : 'all') + '">' + (sprintItems.length ? '回到 2小时冲刺全部 14 题' : '查看全部简答题') + '</button>' +
       '</div></div>';
       return html;
     }
@@ -666,7 +741,7 @@
     if (studioMode === 'sheet') {
       html += renderSheetMode(course, filtered, mast, star, rStats);
     } else if (activeEs) {
-      html += renderQuestionStrip(course, essays, filtered, activeEs, mast, star, rStats);
+      html += renderQuestionStrip(course, progressPool, filtered, activeEs, mast, star, rStats);
       if (studioMode === 'cloze') {
         html += renderClozeMode(course, activeEs, filtered, mast, star, rStats);
       } else if (studioMode === 'skeleton') {
@@ -814,7 +889,7 @@
       '</span>';
     }).join('');
 
-    html += '<div class="recite-passage">' + bodyHtml + '</div>';
+    html += '<div class="recite-passage">' + formatPointLinesHtml(bodyHtml) + '</div>';
 
     // 子模式专属操作区
     if (clozeStyle === 'chips') {
@@ -1094,7 +1169,7 @@
           '<strong>📖 标准答案采分对照（绿=已写出 · 红=漏背需重点记）</strong>' +
           '<button type="button" class="btn btn-soft btn-sm" id="btn-dictate-ai-grade"' + (ds.aiLoading ? ' disabled' : '') + '>' + (ds.aiLoading ? '⏳ AI 逐点阅卷中…' : '🧑‍🏫 请 AI 老师按得分点精批并入档') + '</button>' +
         '</div>' +
-        '<div class="essay-answer-text" style="margin-top:8px;">' + diffAnsHtml + '</div>' +
+        '<div class="essay-answer-text" style="margin-top:8px;">' + formatPointLinesHtml(diffAnsHtml) + '</div>' +
         (es.scoringTip ? '<div class="essay-scoring-tip">💡 给分点：' + esc(es.scoringTip) + '</div>' : '') +
       '</div>';
 
@@ -1136,10 +1211,10 @@
               '<span class="cloze masked recite-heavy-mask" data-sheet-toggle-mask="1">' + formatInlineKeyword(course, stStep.restText) + '</span></div>';
           }).join('');
         } else {
-          bodyContent = parsed.tokens.map(function (tk) {
+          bodyContent = formatPointLinesHtml(parsed.tokens.map(function (tk) {
             if (tk.type === 'html') return formatRichSegment(course, tk.html);
             return '<span class="cloze' + (sheetDensity === 1 ? ' masked' : '') + '" data-sheet-toggle-mask="1">' + formatInlineKeyword(course, tk.text) + '</span>';
-          }).join('');
+          }).join(''));
         }
       }
 
@@ -1329,7 +1404,24 @@
       if (scBtn) {
         stopTts();
         scopeFilter = scBtn.getAttribute('data-recite-scope');
+        userPickedScope = true;
+        if (scopeFilter === 'sprint') sprintSub = 'all';
         curEssayId = null;
+        refreshStudioDom();
+        return;
+      }
+
+      // 冲刺舱子阶段筛选 & 34分套话开关
+      var spSubBtn = t.closest('[data-sprint-sub]');
+      if (spSubBtn) {
+        stopTts();
+        sprintSub = spSubBtn.getAttribute('data-sprint-sub') || 'all';
+        curEssayId = null;
+        refreshStudioDom(null, { centerPill: true });
+        return;
+      }
+      if (t.closest('#btn-sprint-tpl')) {
+        showSprintTemplate = !showSprintTemplate;
         refreshStudioDom();
         return;
       }
@@ -1373,7 +1465,7 @@
       var ttsBtn = t.closest('[data-recite-tts]');
       if (ttsBtn) {
         var tid = ttsBtn.getAttribute('data-recite-tts');
-        var tEs = (course.essays || []).find(function (x) { return x.id === tid; });
+        var tEs = getAllReciteItems(course).find(function (x) { return x.id === tid; });
         if (tEs) toggleTts(tEs);
         return;
       }
@@ -1382,7 +1474,7 @@
       var aiBtn = t.closest('[data-recite-ai]');
       if (aiBtn) {
         var aid = aiBtn.getAttribute('data-recite-ai');
-        var aEs = (course.essays || []).find(function (x) { return x.id === aid; });
+        var aEs = getAllReciteItems(course).find(function (x) { return x.id === aid; });
         if (aEs && ES.ai && typeof ES.ai.askText === 'function') {
           var prompt = '我正在突击背诵《' + course.name + '》这道核心大题：\n' +
             '【题目】' + aEs.title + '\n' +
@@ -1882,15 +1974,25 @@
     }
     if (opts.filter) {
       scopeFilter = opts.filter;
+      userPickedScope = true;
+      if (scopeFilter === 'sprint') sprintSub = 'all';
       curEssayId = null;
     }
     if (opts.essayId) {
       curEssayId = opts.essayId;
-      // 若目标题目被当前筛选/搜索隐藏（如从精讲或核对表直跳），自动回退到「全部」确保精准定位
+      // 若目标题目在冲刺卡组里，自动切入冲刺卡组；否则若被当前筛选隐藏则回退到「全部」
       var cNow = getCurrentCourse();
-      if (cNow && !getFilteredEssays(cNow).some(function (e) { return e.id === opts.essayId; })) {
-        scopeFilter = 'all';
-        searchQuery = '';
+      if (cNow) {
+        if (getSprintItems(cNow).some(function (e) { return e.id === opts.essayId; })) {
+          scopeFilter = 'sprint';
+          sprintSub = 'all';
+          searchQuery = '';
+          userPickedScope = true;
+        } else if (!getFilteredEssays(cNow).some(function (e) { return e.id === opts.essayId; })) {
+          scopeFilter = 'all';
+          searchQuery = '';
+          userPickedScope = true;
+        }
       }
     }
   }
