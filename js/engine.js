@@ -19,7 +19,7 @@
   var quizAutoNext = false;
   var quizAutoTimer = null;
   var showSyllabusMatrix = false;
-  var DEFAULT_EXAM_DONE = { 'net-2026': true };
+  var DEFAULT_EXAM_DONE = { 'net-2026': true, 'marx-2026': true };
   var termHistory = [];
   var drillSessions = {}; // { 'courseId:lessonId': { cursor, drafts: {} } }
 
@@ -113,10 +113,18 @@
   function getCourse() {
     var list = window.ExamSprint.courses || [];
     if (!list.length) return null;
+    if (!state.pgFocusAfterMarx && state.courseId === 'marx-2026' && getCourseStatus('marx-2026').examDone) {
+      var pgTarget = list.find(function (c) { return c.id === 'pg-2026' && !getCourseStatus(c).examDone; });
+      if (pgTarget) {
+        state.courseId = pgTarget.id;
+        state.pgFocusAfterMarx = true;
+        saveState();
+      }
+    }
     var found = list.find(function (c) { return c.id === state.courseId; });
     if (!found) {
-      var marxPending = list.find(function (c) { return c.id === 'marx-2026' && !getCourseStatus(c).examDone; });
-      found = marxPending || list.find(function (c) { return !getCourseStatus(c).examDone; }) || list[0];
+      var pgPending = list.find(function (c) { return c.id === 'pg-2026' && !getCourseStatus(c).examDone; });
+      found = pgPending || list.find(function (c) { return !getCourseStatus(c).examDone; }) || list[0];
       state.courseId = found.id;
       saveState();
     }
@@ -1588,10 +1596,11 @@
 
     // 考前 10 分钟手机一屏救命速看直达卡（放最显眼位置，进考场秒点）
     if (course.last10Min && !cStatus.examDone) {
+      var l10 = course.last10Min;
       html += '<button type="button" class="last10-entry-banner" data-jump-tab="recite" data-recite-go-mode="last10">' +
         '<span class="last10-entry-left">' +
-          '<span class="last10-entry-title">🚨 考前 10 分钟救命速看（手机一屏全览）</span>' +
-          '<span class="last10-entry-sub">矛盾三剑客(34分) · 简答6句 · 判断6大坑 · 大题3步套话</span>' +
+          '<span class="last10-entry-title">' + esc(l10.bannerTitle || '🚨 考前 10 分钟救命速看（手机一屏全览）') + '</span>' +
+          '<span class="last10-entry-sub">' + esc(l10.bannerSub || '矛盾三剑客(34分) · 简答6句 · 判断6大坑 · 大题3步套话') + '</span>' +
         '</span>' +
         '<span class="last10-entry-go">秒看 →</span>' +
       '</button>';
@@ -1668,15 +1677,32 @@
         });
       }
 
-      html += '</div>' +
-        '<div class="btn-row" style="margin-top:12px;">' +
+      var focusActionsHtml = '';
+      if (Array.isArray(ef.actions) && ef.actions.length) {
+        focusActionsHtml = ef.actions.map(function (act) {
+          var attrs = '';
+          if (act.tab) attrs += ' data-jump-tab="' + esc(act.tab) + '"';
+          if (act.target) attrs += ' data-jump-target="' + esc(act.target) + '"';
+          if (act.reciteMode) attrs += ' data-recite-go-mode="' + esc(act.reciteMode) + '"';
+          if (act.reciteFilter) attrs += ' data-recite-filter="' + esc(act.reciteFilter) + '"';
+          if (act.quizFilter) attrs += ' data-quiz-go-filter="' + esc(act.quizFilter) + '"';
+          return '<button type="button" class="btn ' + esc(act.cls || 'btn-soft') + ' btn-sm"' + attrs + '>' + esc(act.label) + '</button>';
+        }).join('');
+      } else {
+        focusActionsHtml =
           (course.sprintDeck && course.sprintDeck.items && course.sprintDeck.items.length
             ? '<button type="button" class="btn btn-primary btn-sm" data-jump-tab="recite" data-recite-go-mode="cloze" data-recite-filter="sprint">⚡ 2小时极简冲刺（只背 ' + course.sprintDeck.items.length + ' 张短卡）</button>'
             : '') +
           '<button type="button" class="btn ' + (course.sprintDeck ? 'btn-soft' : 'btn-primary') + ' btn-sm" data-jump-tab="recite" data-recite-go-mode="dictate" data-recite-filter="contradiction">✍️ 白纸全默写「矛盾」4 母题</button>' +
           '<button type="button" class="btn btn-soft btn-sm" data-jump-tab="recite" data-recite-go-mode="cloze" data-recite-filter="ch12">🧩 交互挖空刷一二章 14 题</button>' +
-          '<button type="button" class="btn btn-outline btn-sm" data-jump-tab="practice" data-jump-target="quiz" data-quiz-go-filter="focus_ch12">⚡ 刷一二章 40 分单选</button>' +
-          (ef.syllabusMatrix ? '<button type="button" class="btn btn-outline btn-sm" id="btn-toggle-syllabus-matrix">' + (showSyllabusMatrix ? '🙈 收起官方考纲 1:1 核对表（已背 ' + smDone + '/' + smTotal + '）' : '📋 展开官方考纲 38 考点 1:1 核对表（已背 ' + smDone + '/' + smTotal + '）') + '</button>' : '') +
+          '<button type="button" class="btn btn-outline btn-sm" data-jump-tab="practice" data-jump-target="quiz" data-quiz-go-filter="focus_ch12">⚡ 刷一二章 40 分单选</button>';
+      }
+      var smTitle = ef.syllabusTitle || ('官方考纲 ' + smTotal + ' 考点 1:1 核对表');
+
+      html += '</div>' +
+        '<div class="btn-row" style="margin-top:12px;">' +
+          focusActionsHtml +
+          (ef.syllabusMatrix ? '<button type="button" class="btn btn-outline btn-sm" id="btn-toggle-syllabus-matrix">' + (showSyllabusMatrix ? '🙈 收起' + esc(smTitle) + '（已背 ' + smDone + '/' + smTotal + '）' : '📋 展开' + esc(smTitle) + '（已背 ' + smDone + '/' + smTotal + '）') + '</button>' : '') +
         '</div>';
 
       if (ef.syllabusMatrix && showSyllabusMatrix) {

@@ -35,11 +35,22 @@
     return ((course && course.essays) || []).concat(getSprintItems(course));
   }
 
+  var lastCourseIdForScope = '';
   function syncDefaultScopeForCourse(course) {
+    var cid = (course && course.id) || '';
+    if (cid !== lastCourseIdForScope) {
+      lastCourseIdForScope = cid;
+      userPickedScope = false;
+      sprintSub = 'all';
+    }
     var sprintItems = getSprintItems(course);
     if (sprintItems.length) {
       if (!userPickedScope && scopeFilter === 'all') {
         scopeFilter = 'sprint';
+      }
+      var grps = (course && course.sprintDeck && course.sprintDeck.groups) || [];
+      if (sprintSub !== 'all' && !grps.some(function (g) { return g.id === sprintSub; })) {
+        sprintSub = 'all';
       }
     } else if (scopeFilter === 'sprint') {
       scopeFilter = 'all';
@@ -333,23 +344,25 @@
     var hasContra = essays.some(function (e) { return e.priority === 'contradiction'; });
     var hasCore = essays.some(function (e) { return e.priority === 'contradiction' || e.priority === 'core' || e.priority === 'high'; });
 
+    var scopeLabels = (course && course.reciteScopeLabels) || {};
     var opts = [];
     if (sprintItems.length) {
       var spDone = sprintItems.filter(function (e) { return !!mast[e.id]; }).length;
-      opts.push({ id: 'sprint', label: '⚡ 2小时极简冲刺 (' + spDone + '/' + sprintItems.length + ')', isSprint: true });
+      var spLbl = (course.sprintDeck && course.sprintDeck.tabLabel) || '⚡ 2小时极简冲刺';
+      opts.push({ id: 'sprint', label: spLbl + ' (' + spDone + '/' + sprintItems.length + ')', isSprint: true });
     }
-    opts.push({ id: 'all', label: (sprintItems.length ? '全部完整母题 (' : '全部 (') + essays.length + ')' });
+    opts.push({ id: 'all', label: (sprintItems.length ? (scopeLabels.all || '全部完整母题') + ' (' : '全部 (') + essays.length + ')' });
     if (hasContra) {
       var cCnt = essays.filter(function (e) { return e.priority === 'contradiction'; }).length;
-      opts.push({ id: 'contradiction', label: '🔥 矛盾靶心 (' + cCnt + ')' });
+      opts.push({ id: 'contradiction', label: (scopeLabels.contradiction || '🔥 矛盾靶心') + ' (' + cCnt + ')' });
     }
     var ch12Cnt = essays.filter(function (e) { return e.priority === 'contradiction' || e.priority === 'core'; }).length;
-    if (hasContra && ch12Cnt > 0 && essays.some(function (e) { return e.priority === 'high'; })) {
-      opts.push({ id: 'ch12', label: '📘 一二章 (' + ch12Cnt + ')' });
+    if (!scopeLabels.hideCh12 && hasContra && ch12Cnt > 0 && essays.some(function (e) { return e.priority === 'high'; })) {
+      opts.push({ id: 'ch12', label: (scopeLabels.ch12 || '📘 一二章') + ' (' + ch12Cnt + ')' });
     }
-    if (hasCore) {
+    if (hasCore && !scopeLabels.hideCore) {
       var kCnt = essays.filter(function (e) { return e.priority === 'contradiction' || e.priority === 'core' || e.priority === 'high'; }).length;
-      opts.push({ id: 'core', label: '🎯 老师重点 (' + kCnt + ')' });
+      opts.push({ id: 'core', label: (scopeLabels.core || '🎯 老师重点') + ' (' + kCnt + ')' });
     }
     if (scopeFilter.indexOf('lesson:') === 0) {
       var lid = scopeFilter.slice(7);
@@ -633,6 +646,10 @@
 
   // ================= 视图构建 =================
   function renderPriorityBadge(es) {
+    if (es.priorityLabel) {
+      var bCls = es.priority === 'contradiction' ? 'badge-danger' : (es.priority === 'core' ? 'badge-warn' : 'badge-ok');
+      return '<span class="badge ' + bCls + ' recite-prio-badge">' + esc(es.priorityLabel) + (es.points ? ' · ' + esc(es.points) : '') + '</span>';
+    }
     if (es.priority === 'contradiction') {
       return '<span class="badge badge-danger recite-prio-badge">🔥 34分矛盾靶心' + (es.points ? ' · ' + esc(es.points) : '') + '</span>';
     }
@@ -681,12 +698,14 @@
     }
 
     // 1. 顶部驾驶舱：模式分段切换 + 范围筛选 + 掌握进度
+    var l10Cfg = course.last10Min || {};
+    var spCfg = course.sprintDeck || {};
     html += '<div class="card recite-header-card">' +
       (hasLast10 ? (
         '<button type="button" class="last10-entry-banner is-compact" data-recite-mode="last10">' +
           '<span class="last10-entry-left">' +
-            '<span class="last10-entry-title">🚨 考前 10 分钟救命速看（手机一屏全览）</span>' +
-            '<span class="last10-entry-sub">矛盾三剑客 · 简答6句 · 判断6大坑 · 大题套话</span>' +
+            '<span class="last10-entry-title">' + esc(l10Cfg.bannerTitle || '🚨 考前 10 分钟救命速看（手机一屏全览）') + '</span>' +
+            '<span class="last10-entry-sub">' + esc(l10Cfg.bannerSub || '矛盾三剑客 · 简答6句 · 判断6大坑 · 大题套话') + '</span>' +
           '</span>' +
           '<span class="last10-entry-go">秒看 →</span>' +
         '</button>'
@@ -694,11 +713,11 @@
       '<div class="recite-top-bar">' +
         '<div>' +
           '<div class="recite-title-row">' +
-            '<h2 class="recite-main-title">' + (isSprintMode ? '⚡ 2小时极简冲刺背题舱' : '沉浸式简答背题舱') + '</h2>' +
+            '<h2 class="recite-main-title">' + esc(isSprintMode ? (spCfg.shortTitle || '⚡ 2小时极简冲刺背题舱') : '沉浸式简答背题舱') + '</h2>' +
             '<span class="badge ' + (doneTotal === progressPool.length ? 'badge-ok' : (isSprintMode ? 'badge-danger' : '')) + '">已背熟 ' + doneTotal + ' / ' + progressPool.length + ' (' + pct + '%)</span>' +
           '</div>' +
           '<p class="muted recite-sub-desc">' + (isSprintMode
-            ? esc(course.sprintDeck.subtitle)
+            ? esc(spCfg.subtitle || '')
             : '先用「交互挖空」锁死采分词 → 再用「骨架唤醒」顺逻辑 → 最后「白纸全默写」考场级通关！') + '</p>' +
         '</div>' +
         '<button type="button" class="btn btn-soft btn-sm" id="btn-recite-smart-pick" title="按老师重点与薄弱度智能抽题">🎲 智能抽背</button>' +
@@ -736,12 +755,12 @@
               return '<button type="button" class="recite-sub-pill ' + (sprintSub === g.id ? 'active' : '') + '" data-sprint-sub="' + esc(g.id) + '">' + esc(g.label) + '</button>';
             }).join('') +
           '</div>' +
-          (course.sprintDeck.templateHtml
-            ? '<button type="button" class="mini-btn" id="btn-sprint-tpl">' + (showSprintTemplate ? '🙈 收起34分套话' : '🎯 34分分析题4步套话') + '</button>'
+          (spCfg.templateHtml
+            ? '<button type="button" class="mini-btn" id="btn-sprint-tpl">' + esc(showSprintTemplate ? (spCfg.templateHideLabel || '🙈 收起34分套话') : (spCfg.templateBtnLabel || '🎯 34分分析题4步套话')) + '</button>'
             : '') +
         '</div>' +
-        (showSprintTemplate && course.sprintDeck.templateHtml
-          ? '<div class="recite-sprint-tpl">' + course.sprintDeck.templateHtml + '</div>'
+        (showSprintTemplate && spCfg.templateHtml
+          ? '<div class="recite-sprint-tpl">' + spCfg.templateHtml + '</div>'
           : '')
       ) : '') +
     '</div>';
@@ -751,7 +770,7 @@
         '<div style="font-size:32px;margin-bottom:6px;">🎉</div>' +
         '<h3 style="margin:0 0 6px;">当前筛选范围内已没有待背题目！</h3>' +
         '<p class="muted" style="margin:0 0 14px;">可以切换到「全部」或开启「白纸全默写」进行考前终极抽查。</p>' +
-        '<button type="button" class="btn btn-primary btn-sm" data-recite-scope="' + (sprintItems.length ? 'sprint' : 'all') + '">' + (sprintItems.length ? '回到 2小时冲刺全部 14 题' : '查看全部简答题') + '</button>' +
+        '<button type="button" class="btn btn-primary btn-sm" data-recite-scope="' + (sprintItems.length ? 'sprint' : 'all') + '">' + (sprintItems.length ? ('回到极简冲刺全部 ' + sprintItems.length + ' 题') : '查看全部简答题') + '</button>' +
       '</div></div>';
       return html;
     }
@@ -1232,7 +1251,7 @@
             return '<div class="last10-item">' +
               '<div class="last10-item-meta">' +
                 '<strong class="last10-item-tag">' + esc(it.tag || '') + '</strong>' +
-                (it.hint ? '<span class="last10-item-hint">材料词：' + esc(it.hint) + '</span>' : '') +
+                (it.hint ? '<span class="last10-item-hint">' + esc(cfg.hintPrefix !== undefined ? cfg.hintPrefix : '材料词：') + esc(it.hint) + '</span>' : '') +
               '</div>' +
               '<div class="last10-item-text">' + txtHtml + '</div>' +
             '</div>';

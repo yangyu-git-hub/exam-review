@@ -6657,3 +6657,158 @@ body.kb-open .main-content {
   color: transparent;
   background: #64748b;
 }
+
+/* ==========================================================================
+   PostgreSQL 零基础实训室增强样式（快捷词条栏 · 原始表抽屉 · 7套积木 · ER实训）
+   ========================================================================== */
+.pg-kw-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 5px 2px 7px;
+  margin-bottom: 4px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.pg-kw-tip {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.pg-kw-chip {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--color-rule-2);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 11.8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 100ms ease;
+}
+.pg-kw-chip:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+.pg-kw-chip:active {
+  transform: scale(0.96);
+}
+
+.pg-raw-drawer {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--color-rule-2);
+  animation: refractFadeIn 180ms var(--ease);
+}
+.pg-raw-drawer-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-accent);
+  margin-bottom: 8px;
+}
+.pg-raw-tbl-item + .pg-raw-tbl-item {
+  margin-top: 10px;
+}
+.pg-raw-tbl-name {
+  font-size: 12.2px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.pg-sol-explain {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed rgba(15, 118, 153, 0.28);
+  font-size: 12.8px;
+  line-height: 1.65;
+  color: var(--color-ink);
+}
+
+.pg-pat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pg-pat-card {
+  padding: 13px 14px;
+  border-radius: var(--radius-inner);
+  border: 1px solid var(--color-rule-2);
+  background: var(--color-paper);
+  transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+.pg-pat-card.is-hl {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent-soft);
+}
+.pg-pat-title {
+  margin: 6px 0 4px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.pg-pat-signal {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-ink);
+  margin-bottom: 4px;
+}
+.pg-pat-trap {
+  font-size: 12.8px;
+  line-height: 1.6;
+  color: var(--color-danger);
+  margin: 4px 0 8px;
+}
+.pg-pat-probs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--color-rule-2);
+}
+.pg-pat-prob-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-rule-2);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 12.2px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 140ms var(--ease);
+}
+.pg-pat-prob-chip:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  transform: translateY(-1px);
+}
+.pg-pat-prob-chip.solved {
+  border-color: rgba(29, 122, 95, 0.38);
+  background: var(--color-green-soft);
+  color: var(--color-green);
+}
+
+.pg-er-builder {
+  padding: 4px 0 0;
+}
+.pg-er-step {
+  padding: 11px 12px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-inner);
+  border: 1px solid var(--color-rule-2);
+  background: var(--color-paper);
+}
+.pg-er-step-q {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--color-ink);
+}
+.quiz-opt.selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
