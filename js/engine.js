@@ -1586,6 +1586,17 @@
       '</div>' +
     '</div>';
 
+    // 考前 10 分钟手机一屏救命速看直达卡（放最显眼位置，进考场秒点）
+    if (course.last10Min && !cStatus.examDone) {
+      html += '<button type="button" class="last10-entry-banner" data-jump-tab="recite" data-recite-go-mode="last10">' +
+        '<span class="last10-entry-left">' +
+          '<span class="last10-entry-title">🚨 考前 10 分钟救命速看（手机一屏全览）</span>' +
+          '<span class="last10-entry-sub">矛盾三剑客(34分) · 简答6句 · 判断6大坑 · 大题3步套话</span>' +
+        '</span>' +
+        '<span class="last10-entry-go">秒看 →</span>' +
+      '</button>';
+    }
+
     // 学习热力图 + 连胜打卡 + 薄弱模块雷达 + 快捷模考/闪卡
     html += '<div id="home-power-dashboard"></div>';
 
@@ -2759,7 +2770,7 @@
         if (activeTab === 'recite' && window.ExamSprint.recite) {
           var rCfg = {};
           if (jump.hasAttribute('data-recite-go-mode')) rCfg.mode = jump.getAttribute('data-recite-go-mode');
-          else if (target && ['cloze', 'skeleton', 'dictate', 'sheet'].indexOf(target) >= 0) rCfg.mode = target;
+          else if (target && ['cloze', 'skeleton', 'dictate', 'sheet', 'last10'].indexOf(target) >= 0) rCfg.mode = target;
           if (jump.hasAttribute('data-recite-filter')) rCfg.filter = jump.getAttribute('data-recite-filter');
           if (jump.hasAttribute('data-recite-essay')) rCfg.essayId = jump.getAttribute('data-recite-essay');
           window.ExamSprint.recite.configure(rCfg);

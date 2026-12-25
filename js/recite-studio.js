@@ -14,12 +14,13 @@
   var ES = window.ExamSprint = window.ExamSprint || {};
 
   // 会话态配置
-  var studioMode = 'cloze';       // cloze | skeleton | dictate | sheet
+  var studioMode = 'cloze';       // cloze | skeleton | dictate | sheet | last10
   var clozeStyle = 'chips';       // chips (词卡点选) | typing (手打填空) | peek (遮罩点按)
   var scopeFilter = 'all';        // sprint | all | contradiction | core | todo | starred | done | lesson:<id>
   var sprintSub = 'all';          // all | ch1b | intro_ch1a | ch2 | ch3
   var userPickedScope = false;    // 用户手动切过范围后不再强制切回 sprint
   var showSprintTemplate = false; // 是否展开 34 分分析题 4 步套话
+  var last10Masked = false;       // 考前10分钟速看页：是否遮盖加粗关键词自查
   var sheetDensity = 1;           // 0=全文展开, 1=采分词挖空, 2=75%重度盲背, 3=仅看题干
   var searchQuery = '';
   var curEssayId = null;
@@ -660,6 +661,8 @@
     var rStats = st.reciteStats[course.id];
 
     var scopeOpts = getCourseScopeOptions(course);
+    var hasLast10 = !!(course.last10Min && Array.isArray(course.last10Min.sections) && course.last10Min.sections.length);
+    if (!hasLast10 && studioMode === 'last10') studioMode = 'cloze';
     var sprintItems = getSprintItems(course);
     var isSprintMode = scopeFilter === 'sprint' && sprintItems.length > 0;
     var progressPool = isSprintMode ? sprintItems : essays;
@@ -670,8 +673,24 @@
 
     var html = '<div id="recite-studio-root">';
 
+    // 考前 10 分钟手机一屏救命速看专页（零干扰、大字号、点词自查）
+    if (studioMode === 'last10' && hasLast10) {
+      html += renderLast10Mode(course);
+      html += '</div>';
+      return html;
+    }
+
     // 1. 顶部驾驶舱：模式分段切换 + 范围筛选 + 掌握进度
     html += '<div class="card recite-header-card">' +
+      (hasLast10 ? (
+        '<button type="button" class="last10-entry-banner is-compact" data-recite-mode="last10">' +
+          '<span class="last10-entry-left">' +
+            '<span class="last10-entry-title">🚨 考前 10 分钟救命速看（手机一屏全览）</span>' +
+            '<span class="last10-entry-sub">矛盾三剑客 · 简答6句 · 判断6大坑 · 大题套话</span>' +
+          '</span>' +
+          '<span class="last10-entry-go">秒看 →</span>' +
+        '</button>'
+      ) : '') +
       '<div class="recite-top-bar">' +
         '<div>' +
           '<div class="recite-title-row">' +
@@ -1180,6 +1199,50 @@
     return html;
   }
 
+  // ==================== 模式 5：🚨 考前 10 分钟手机一屏救命速看 ====================
+  function renderLast10Mode(course) {
+    var cfg = course.last10Min;
+    var html = '<div class="card last10-head-card">' +
+      '<div class="last10-head-top">' +
+        '<div>' +
+          '<h2 class="recite-main-title" style="margin:0;">' + esc(cfg.title || '🚨 考前 10 分钟速看') + '</h2>' +
+          '<p class="muted" style="margin:4px 0 0;font-size:13px;">' + esc(cfg.subtitle || '') + '</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="btn-row" style="margin-top:10px;">' +
+        '<button type="button" class="btn ' + (last10Masked ? 'btn-primary' : 'btn-soft') + ' btn-sm" id="btn-last10-mask">' + (last10Masked ? '👀 显示全部加粗词' : '🙈 遮盖加粗词自查') + '</button>' +
+        '<button type="button" class="btn btn-outline btn-sm" data-recite-mode="cloze">← 回背题舱练习</button>' +
+      '</div>' +
+    '</div>';
+
+    (cfg.sections || []).forEach(function (sec) {
+      var bCls = sec.tone === 'danger' ? 'badge-danger' : (sec.tone === 'ok' ? 'badge-ok' : (sec.tone === 'warn' ? 'badge-warn' : 'badge-accent'));
+      html += '<section class="card last10-sec-card tone-' + esc(sec.tone || 'accent') + '">' +
+        '<div class="last10-sec-head">' +
+          '<span class="badge ' + bCls + '">' + esc(sec.badge || '') + '</span>' +
+          '<h3 class="last10-sec-title">' + esc(sec.title || '') + '</h3>' +
+        '</div>' +
+        '<div class="last10-item-list">' +
+          (sec.items || []).map(function (it) {
+            var parsed = parseEssayTokens(it.text || '');
+            var txtHtml = parsed.tokens.map(function (tk) {
+              if (tk.type === 'html') return esc(tk.html);
+              return '<span class="l10-kw' + (last10Masked ? ' masked' : '') + '" data-l10-kw="1">' + esc(tk.text) + '</span>';
+            }).join('');
+            return '<div class="last10-item">' +
+              '<div class="last10-item-meta">' +
+                '<strong class="last10-item-tag">' + esc(it.tag || '') + '</strong>' +
+                (it.hint ? '<span class="last10-item-hint">材料词：' + esc(it.hint) + '</span>' : '') +
+              '</div>' +
+              '<div class="last10-item-text">' + txtHtml + '</div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</section>';
+    });
+    return html;
+  }
+
   // ==================== 模式 4：📑 分级全览清单 ====================
   function renderSheetMode(course, filtered, mast, star, rStats) {
     var html = '<div class="card essay-toolbar-card">' +
@@ -1389,6 +1452,18 @@
 
       // 术语气泡不拦截（交由全局 engine 处理）
       if (t.closest('[data-term]')) return;
+
+      // 考前 10 分钟速看页交互（一键遮盖/点词揭晓）
+      if (t.closest('#btn-last10-mask')) {
+        last10Masked = !last10Masked;
+        refreshStudioDom();
+        return;
+      }
+      var l10Kw = t.closest('[data-l10-kw]');
+      if (l10Kw) {
+        l10Kw.classList.toggle('masked');
+        return;
+      }
 
       // 切换四大模式
       var modeBtn = t.closest('[data-recite-mode]');
@@ -1966,7 +2041,7 @@
   function configureStudio(opts) {
     opts = opts || {};
     stopTts();
-    if (opts.mode && ['cloze', 'skeleton', 'dictate', 'sheet'].indexOf(opts.mode) >= 0) {
+    if (opts.mode && ['cloze', 'skeleton', 'dictate', 'sheet', 'last10'].indexOf(opts.mode) >= 0) {
       studioMode = opts.mode;
     }
     if (opts.clozeStyle && ['chips', 'typing', 'peek'].indexOf(opts.clozeStyle) >= 0) {
@@ -2015,7 +2090,7 @@
     if (!c) return { mode: studioMode, filter: scopeFilter, essayId: '', essayTitle: '' };
     var filtered = getFilteredEssays(c);
     var activeEs = studioMode === 'sheet' ? null : resolveActiveEssay(c, filtered);
-    var modeMap = { cloze: '交互挖空', skeleton: '骨架唤醒', dictate: '白纸全默写', sheet: '分级清单' };
+    var modeMap = { cloze: '交互挖空', skeleton: '骨架唤醒', dictate: '白纸全默写', sheet: '分级清单', last10: '考前10分钟速看' };
     return {
       mode: studioMode,
       modeLabel: modeMap[studioMode] || '背题舱',
