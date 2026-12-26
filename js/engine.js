@@ -1667,12 +1667,27 @@
         '</div>';
       });
 
+      function isSyllabusItemDone(it) {
+        if (it.sqlId) {
+          var rec = state.labSolved[course.id] && state.labSolved[course.id].sql30;
+          return !!(rec && rec.keys && rec.keys['p' + it.sqlId]);
+        }
+        if (it.lessonId) return !!state.doneLessons[course.id][it.lessonId];
+        if (it.labId) return getLabProgress(course.id, it.labId).allDone;
+        if (it.quizTag) {
+          var tQs = (course.quizzes || []).filter(function (q) { return q.tag === it.quizTag; });
+          var aMap = state.quizAnswers[course.id] || {};
+          return tQs.length > 0 && tQs.every(function (q) { return aMap[q.id] && aMap[q.id].correct; });
+        }
+        return !!(it.essayId && state.masteredEssays[course.id][it.essayId]);
+      }
+
       var smTotal = 0, smDone = 0;
       if (ef.syllabusMatrix) {
         ef.syllabusMatrix.forEach(function (grp) {
           (grp.items || []).forEach(function (it) {
             smTotal += 1;
-            if (it.essayId && state.masteredEssays[course.id][it.essayId]) smDone += 1;
+            if (isSyllabusItemDone(it)) smDone += 1;
           });
         });
       }
@@ -1699,10 +1714,14 @@
       }
       var smTitle = ef.syllabusTitle || ('官方考纲 ' + smTotal + ' 考点 1:1 核对表');
 
+      var smDoneWord = (ef.syllabusMatrix || []).some(function (g) {
+        return (g.items || []).some(function (it) { return it.sqlId || it.lessonId || it.labId || it.quizTag; });
+      }) ? '已过' : '已背';
+
       html += '</div>' +
         '<div class="btn-row" style="margin-top:12px;">' +
           focusActionsHtml +
-          (ef.syllabusMatrix ? '<button type="button" class="btn btn-outline btn-sm" id="btn-toggle-syllabus-matrix">' + (showSyllabusMatrix ? '🙈 收起' + esc(smTitle) + '（已背 ' + smDone + '/' + smTotal + '）' : '📋 展开' + esc(smTitle) + '（已背 ' + smDone + '/' + smTotal + '）') + '</button>' : '') +
+          (ef.syllabusMatrix ? '<button type="button" class="btn btn-outline btn-sm" id="btn-toggle-syllabus-matrix">' + (showSyllabusMatrix ? '🙈 收起' + esc(smTitle) + '（' + smDoneWord + ' ' + smDone + '/' + smTotal + '）' : '📋 展开' + esc(smTitle) + '（' + smDoneWord + ' ' + smDone + '/' + smTotal + '）') + '</button>' : '') +
         '</div>';
 
       if (ef.syllabusMatrix && showSyllabusMatrix) {
@@ -1712,12 +1731,30 @@
             '<div class="sm-group-title">' + esc(grp.chapter) + '</div>' +
             '<div class="sm-items">';
           (grp.items || []).forEach(function (it) {
-            var isDone = !!(it.essayId && state.masteredEssays[course.id][it.essayId]);
+            var isDone = isSyllabusItemDone(it);
             var tagCls = it.contra ? 'is-contra' : (it.hot ? 'is-hot' : '');
-            html += '<button type="button" class="sm-item ' + tagCls + (isDone ? ' done' : '') + '" data-jump-tab="recite" data-recite-go-mode="cloze" data-recite-filter="all" data-recite-essay="' + esc(it.essayId || '') + '">' +
+            var navAttrs = '';
+            var goLabel = isDone ? '已掌握' : '去背 →';
+            if (it.sqlId) {
+              navAttrs = 'data-jump-tab="labs" data-jump-target="sql30" data-pg-sql-id="' + esc(it.sqlId) + '"';
+              goLabel = isDone ? '已通关' : '练 SQL →';
+            } else if (it.lessonId) {
+              navAttrs = 'data-jump-tab="lessons" data-jump-target="' + esc(it.lessonId) + '"';
+              goLabel = isDone ? '已学完' : '看精讲 →';
+            } else if (it.labId) {
+              navAttrs = 'data-jump-tab="labs" data-jump-target="' + esc(it.labId) + '"';
+              goLabel = isDone ? '已通关' : '去实训 →';
+            } else if (it.quizTag) {
+              navAttrs = 'data-jump-tab="practice" data-jump-target="quiz" data-quiz-go-filter="' + esc(it.quizTag) + '"';
+              goLabel = isDone ? '已全对' : '刷选择 →';
+            } else {
+              navAttrs = 'data-jump-tab="recite" data-recite-go-mode="cloze" data-recite-filter="all" data-recite-essay="' + esc(it.essayId || '') + '"';
+              goLabel = isDone ? '已背熟' : '去背 →';
+            }
+            html += '<button type="button" class="sm-item ' + tagCls + (isDone ? ' done' : '') + '" ' + navAttrs + '>' +
               '<span class="sm-check">' + (isDone ? '✓' : esc(it.code)) + '</span>' +
               '<span class="sm-name">' + esc(it.name) + '</span>' +
-              '<span class="sm-go">' + (isDone ? '已背熟' : '去背 →') + '</span>' +
+              '<span class="sm-go">' + goLabel + '</span>' +
             '</button>';
           });
           html += '</div></div>';
@@ -1749,11 +1786,6 @@
         html += '<div class="callout ' + esc(tp.style || 'analogy') + '" style="margin:' + (idx === 0 ? '6px 0;' : '8px 0 0;') + '"><div class="callout-title">' + esc(tp.title) + '</div><div>' + renderRichText(tp.text) + '</div></div>';
       });
       html += '</div>';
-    } else {
-      html += '<div class="card">' +
-        '<div class="section-title"><span>重点提醒</span></div>' +
-        '<div class="callout exam" style="margin:6px 0 0;"><div class="callout-title">🔥 42 分计算题最稳、提分最快</div><div>时延、IPv4 子网划分、RIP 填表、TCP 慢开始都是<strong>固定套路题</strong>，去底部「计算」反复练 20 分钟，42 分能稳拿 35+。</div></div>' +
-      '</div>';
     }
 
     // 4天速通路线图
@@ -2056,6 +2088,12 @@
     return tags;
   }
 
+  function matchesQuizPriority(pg, q) {
+    if (!pg || !q) return false;
+    if (Array.isArray(pg.ids) && pg.ids.length) return pg.ids.indexOf(q.id) >= 0;
+    return Array.isArray(pg.tags) && pg.tags.indexOf(q.tag) >= 0;
+  }
+
   function getQuizList(course, onlyWrong) {
     var all = course.quizzes || [];
     if (onlyWrong) {
@@ -2063,7 +2101,7 @@
     }
     var pg = course.quizPriorityGroup;
     if (pg && quizFilter === pg.id) {
-      return all.filter(function (q) { return (pg.tags || []).indexOf(q.tag) >= 0; });
+      return all.filter(function (q) { return matchesQuizPriority(pg, q); });
     }
     var moduleTags = getQuizModuleTags(course);
     if (quizFilter !== 'all' && moduleTags.indexOf(quizFilter) < 0) {
@@ -2151,7 +2189,7 @@
         var tList = t === 'all'
           ? all
           : (pg && t === pg.id
-            ? all.filter(function (q) { return (pg.tags || []).indexOf(q.tag) >= 0; })
+            ? all.filter(function (q) { return matchesQuizPriority(pg, q); })
             : all.filter(function (q) { return q.tag === t; }));
         var tDone = tList.length > 0 && tList.every(function (q) { return ansMap[q.id] && ansMap[q.id].correct; });
         var label = t === 'all'
@@ -2793,6 +2831,9 @@
           recordLastLesson(course, activeLessonId);
         }
         if (activeTab === 'labs' && target) activeLabId = target;
+        if (activeTab === 'labs' && jump.hasAttribute('data-pg-sql-id') && window.ExamSprint.pgLab && window.ExamSprint.pgLab.selectProblem) {
+          window.ExamSprint.pgLab.selectProblem(parseInt(jump.getAttribute('data-pg-sql-id'), 10));
+        }
         if (activeTab === 'recite' && window.ExamSprint.recite) {
           var rCfg = {};
           if (jump.hasAttribute('data-recite-go-mode')) rCfg.mode = jump.getAttribute('data-recite-go-mode');
@@ -3852,6 +3893,9 @@
       if (course && activeLessonId) recordLastLesson(course, activeLessonId);
     }
     if (opts.labId !== undefined) activeLabId = opts.labId;
+    if (opts.pgSqlId !== undefined && window.ExamSprint.pgLab && window.ExamSprint.pgLab.selectProblem) {
+      window.ExamSprint.pgLab.selectProblem(opts.pgSqlId);
+    }
     if (targetPracticeSub !== undefined) activePracticeSub = targetPracticeSub;
     if (targetMeSub !== undefined) activeMeSub = targetMeSub;
     if (opts.quizFilter !== undefined) quizFilter = opts.quizFilter;
@@ -3864,7 +3908,14 @@
       });
     }
     if (activeTab === 'practice' && activePracticeSub === 'quiz' && course) {
-      jumpToFirstUnansweredQuiz(course);
+      if (opts.quizId) {
+        quizFilter = 'all';
+        var qList = getQuizList(course, false);
+        var qIdx = qList.findIndex(function (q) { return q.id === opts.quizId; });
+        quizCursor = qIdx >= 0 ? qIdx : 0;
+      } else {
+        jumpToFirstUnansweredQuiz(course);
+      }
     }
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });

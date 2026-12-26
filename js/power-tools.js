@@ -226,8 +226,20 @@
       .replace(/[\s“”"‘’'、，,。；;：:！!？?（）()【】\[\]《》<>·\-—_]/g, '');
   }
 
-  function matchLocalKeyword(kwRaw, normUser) {
+  function normSqlGradeStr(str) {
+    return String(str || '').toLowerCase().replace(/\s+/g, '');
+  }
+
+  function matchLocalKeyword(kwRaw, normUser, rawUser) {
     if (!normUser) return 'miss';
+    var rawKw = String(kwRaw || '').trim();
+    // 纯 ASCII SQL 表达式/函数调用/运算符（如 >= 2、COUNT(o.order_id)、c.cust_id）：保留符号精确比对，不剥括号
+    if (rawUser && rawKw && !/[\u4e00-\u9fa5]/.test(rawKw) && /[>=<*+._()]/.test(rawKw)) {
+      var sqlUser = normSqlGradeStr(rawUser);
+      var sqlAlts = rawKw.split(/[\/｜|]/).map(normSqlGradeStr).filter(Boolean);
+      if (sqlAlts.some(function (s) { return s.length >= 2 && sqlUser.indexOf(s) >= 0; })) return 'exact';
+      return 'miss';
+    }
     var full = normLocalGradeStr(kwRaw);
     if (!full) return 'exact';
     if (normUser.indexOf(full) >= 0) return 'exact';
@@ -296,7 +308,7 @@
       rubricSpec.forEach(function (rs) {
         var rExact = [], rPart = [], rMiss = [];
         (rs.kws || []).forEach(function (kw) {
-          var st = matchLocalKeyword(kw, normU);
+          var st = matchLocalKeyword(kw, normU, userRaw);
           if (st === 'exact') { rExact.push(kw); if (exact.indexOf(kw) < 0) exact.push(kw); }
           else if (st === 'partial') { rPart.push(kw); if (partial.indexOf(kw) < 0) partial.push(kw); }
           else { rMiss.push(kw); if (miss.indexOf(kw) < 0) miss.push(kw); }
@@ -1220,9 +1232,10 @@
     if (hasAna && availShort >= 2) {
       var sPts = cp.shortPoints || 8;
       var aPts = cp.analysisQuestions[0].points || 34;
+      var aLbl = cp.analysisLabel || '材料分析';
       out.push({
         title: '✍️ 主观大题专项卷（' + (sPts * 2 + aPts) + '分）',
-        sub: '2 简答 + 1 材料分析 · 30 分钟',
+        sub: '2 简答 + 1 ' + aLbl + ' · 30 分钟',
         desc: '跳过选择题直考主观大题，内置 AI 按得分点人工级精批',
         mcq: 0, mins: 30, calc: 0, short: 2, analysis: 1
       });
@@ -1351,7 +1364,7 @@
       if (combo.mcq) comboParts.push(combo.mcq + ' 选择');
       if (combo.calc) comboParts.push(combo.calc + ' 计算');
       if (combo.short) comboParts.push(combo.short + ' 简答');
-      if (combo.analysis) comboParts.push(combo.analysis + ' 材料分析');
+      if (combo.analysis) comboParts.push(combo.analysis + ' ' + ((course.comboPaper && course.comboPaper.analysisLabel) || '材料分析'));
     }
     var comboHtml = combo
       ? '<button type="button" class="mock-preset-card mock-combo-card" data-mock-title="100分综合仿真卷" data-mock-start="' + combo.mcq + ',' + combo.minutes + '" data-mock-written="' + combo.calc + ',' + combo.short + ',' + (combo.analysis || 0) + '">' +
@@ -2767,10 +2780,175 @@
   }
 
   // =========================================================================
-  // 6. 模拟考专属键盘快捷键
+  // 6. 极速全站搜索（Cmd/Ctrl+K 或顶栏 🔍：直达 SQL 30 题 / 精讲 / 简答 / 选择 / 词典）
+  // =========================================================================
+  var qsOpen = false;
+  var qsCursor = 0;
+  var qsResults = [];
+
+  function buildQuickSearchIndex(course) {
+    var list = [];
+    if (!course) return list;
+    if (course.id === 'pg-2026' && ES.pgLab && typeof ES.pgLab.getSearchItems === 'function') {
+      ES.pgLab.getSearchItems().forEach(function (it) {
+        list.push({
+          kind: 'SQL编程',
+          badgeCls: 'badge-danger',
+          title: it.title,
+          sub: it.sub,
+          hay: it.hay.toLowerCase(),
+          nav: { tab: 'labs', labId: 'sql30', pgSqlId: it.id }
+        });
+      });
+    }
+    (course.lessons || []).forEach(function (l) {
+      list.push({
+        kind: '精讲',
+        badgeCls: '',
+        title: l.title,
+        sub: l.summary || '',
+        hay: (l.title + ' ' + (l.summary || '') + ' ' + (l.scoreHint || '')).toLowerCase(),
+        nav: { tab: 'lessons', lessonId: l.id }
+      });
+    });
+    (course.essays || []).forEach(function (e) {
+      list.push({
+        kind: '简答',
+        badgeCls: 'badge-ok',
+        title: e.title,
+        sub: e.mnemonic || e.chapter || '',
+        hay: (e.title + ' ' + (e.mnemonic || '') + ' ' + stripMarkup(e.answer)).toLowerCase(),
+        nav: { tab: 'recite', reciteMode: 'cloze', reciteFilter: 'all', essayId: e.id }
+      });
+    });
+    (course.glossary || []).forEach(function (g) {
+      list.push({
+        kind: '术语',
+        badgeCls: 'badge-warn',
+        title: g.term + (g.en ? ' (' + g.en + ')' : ''),
+        sub: g.plain || '',
+        hay: (g.term + ' ' + (g.aliases || []).join(' ') + ' ' + (g.en || '') + ' ' + (g.plain || '')).toLowerCase(),
+        nav: { openTerm: g.term }
+      });
+    });
+    (course.quizzes || []).forEach(function (q) {
+      var qTxt = stripMarkup(q.question);
+      list.push({
+        kind: '选择',
+        badgeCls: '',
+        title: qTxt.slice(0, 48) + (qTxt.length > 48 ? '…' : ''),
+        sub: q.tag || '',
+        hay: (qTxt + ' ' + (q.tag || '') + ' ' + (q.options || []).join(' ')).toLowerCase(),
+        nav: { tab: 'practice', practiceSub: 'quiz', quizId: q.id }
+      });
+    });
+    return list;
+  }
+
+  function renderQuickSearchList(query) {
+    var box = document.getElementById('qs-results');
+    if (!box) return;
+    var ctx = ES.getContext ? ES.getContext() : {};
+    var course = (ES.courses || []).find(function (c) { return c.id === ctx.courseId; });
+    var index = buildQuickSearchIndex(course);
+    var q = String(query || '').trim().toLowerCase();
+    qsResults = !q
+      ? index.slice(0, 10)
+      : index.filter(function (it) { return it.hay.indexOf(q) >= 0; }).slice(0, 14);
+    if (qsCursor >= qsResults.length) qsCursor = 0;
+    if (!qsResults.length) {
+      box.innerHTML = '<div class="muted" style="text-align:center;padding:24px 12px;font-size:13.5px;">未找到与「' + esc(query) + '」匹配的内容</div>';
+      return;
+    }
+    box.innerHTML = qsResults.map(function (it, idx) {
+      return '<button type="button" class="qs-row' + (idx === qsCursor ? ' active' : '') + '" data-qs-idx="' + idx + '">' +
+        '<span class="badge ' + esc(it.badgeCls) + ' qs-kind">' + esc(it.kind) + '</span>' +
+        '<span class="qs-main">' +
+          '<span class="qs-title">' + esc(it.title) + '</span>' +
+          (it.sub ? '<span class="qs-sub">' + esc(it.sub) + '</span>' : '') +
+        '</span>' +
+        '<span class="qs-go">↵</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function closeQuickSearch() {
+    qsOpen = false;
+    var modal = document.getElementById('quick-search-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function openQuickSearch() {
+    var modal = document.getElementById('quick-search-modal');
+    var inp = document.getElementById('qs-input');
+    if (!modal || !inp) return;
+    qsOpen = true;
+    qsCursor = 0;
+    modal.classList.remove('hidden');
+    inp.value = '';
+    renderQuickSearchList('');
+    setTimeout(function () { inp.focus(); }, 20);
+  }
+
+  function bindQuickSearch() {
+    var openBtn = document.getElementById('btn-quick-search');
+    if (openBtn) openBtn.addEventListener('click', openQuickSearch);
+    var modal = document.getElementById('quick-search-modal');
+    var inp = document.getElementById('qs-input');
+    var closeBtn = document.getElementById('btn-qs-close');
+    var box = document.getElementById('qs-results');
+    if (!modal || !inp || !box) return;
+    if (closeBtn) closeBtn.addEventListener('click', closeQuickSearch);
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) closeQuickSearch();
+    });
+    inp.addEventListener('input', function () {
+      qsCursor = 0;
+      renderQuickSearchList(inp.value);
+    });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeQuickSearch(); return; }
+      if (e.key === 'ArrowDown' && qsResults.length) {
+        e.preventDefault();
+        qsCursor = (qsCursor + 1) % qsResults.length;
+        renderQuickSearchList(inp.value);
+        return;
+      }
+      if (e.key === 'ArrowUp' && qsResults.length) {
+        e.preventDefault();
+        qsCursor = (qsCursor - 1 + qsResults.length) % qsResults.length;
+        renderQuickSearchList(inp.value);
+        return;
+      }
+      if (e.key === 'Enter' && qsResults[qsCursor]) {
+        e.preventDefault();
+        var nav = qsResults[qsCursor].nav;
+        closeQuickSearch();
+        if (ES.navigate) ES.navigate(nav);
+      }
+    });
+    box.addEventListener('click', function (e) {
+      var row = e.target.closest('[data-qs-idx]');
+      if (!row) return;
+      var item = qsResults[parseInt(row.getAttribute('data-qs-idx'), 10)];
+      if (!item) return;
+      closeQuickSearch();
+      if (ES.navigate) ES.navigate(item.nav);
+    });
+  }
+
+  // =========================================================================
+  // 7. 模拟考与全局快捷键（含 Cmd/Ctrl+K 极速搜索）
   // =========================================================================
   function bindPowerKeyboard() {
     document.addEventListener('keydown', function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (qsOpen) closeQuickSearch();
+        else openQuickSearch();
+        return;
+      }
+      if (qsOpen) return;
       if (e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
       if (document.querySelector('#term-modal:not(.hidden), #course-modal:not(.hidden), #svg-modal:not(.hidden)')) return;
       var el = e.target;
@@ -2856,6 +3034,7 @@
   });
 
   window.addEventListener('DOMContentLoaded', function () {
+    bindQuickSearch();
     bindPowerKeyboard();
   });
 })();

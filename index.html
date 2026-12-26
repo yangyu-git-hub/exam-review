@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300;400;500&family=Funnel+Sans:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23faf9f6'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%230f7699' stroke-width='6'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="css/style.css?v=43" />
+  <link rel="stylesheet" href="css/style.css?v=44" />
 </head>
 <body>
   <a href="#main-content" class="skip-link">跳到正文内容</a>
@@ -35,6 +35,9 @@
         </button>
       </div>
       <div class="topbar-right">
+        <button id="btn-quick-search" class="icon-btn" title="全局极速搜索 (⌘K / Ctrl+K)" aria-label="全局搜索">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
+        </button>
         <button id="btn-ai-toggle" class="ai-toggle-pill" title="展开/收起右侧 AI 助教" aria-label="AI 助教" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
           <span class="ai-toggle-label">AI 助教</span>
@@ -130,31 +133,44 @@
     </div>
   </div>
 
+  <!-- 全局极速搜索弹窗（Cmd/Ctrl+K 或顶栏 🔍） -->
+  <div id="quick-search-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="全局极速搜索">
+    <div class="qs-dialog">
+      <div class="qs-input-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
+        <input id="qs-input" type="search" autocomplete="off" placeholder="搜 SQL 题号/关键词（如 ON CONFLICT、思明区、第22题）、简答、术语…" aria-label="搜索课程内容" />
+        <button id="btn-qs-close" type="button" class="close-btn" aria-label="关闭搜索">✕</button>
+      </div>
+      <div id="qs-results" class="qs-results"></div>
+      <div class="qs-foot"><span>↑↓ 选择</span><span>Enter 直达</span><span>Esc 关闭</span></div>
+    </div>
+  </div>
+
   <!-- Toast 轻提示 -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <!-- 课程数据包与引擎脚本（零外部依赖） -->
-  <script src="courses/registry.js?v=43"></script>
-  <script src="courses/net-2026.js?v=43"></script>
-  <script src="courses/net-2026-bank.js?v=43"></script>
-  <script src="courses/py-2026.js?v=43"></script>
-  <script src="courses/py-2026-bank.js?v=43"></script>
-  <script src="courses/pg-2026.js?v=43"></script>
-  <script src="courses/pg-2026-bank.js?v=43"></script>
-  <script src="courses/math-2026.js?v=43"></script>
-  <script src="courses/math-2026-bank.js?v=43"></script>
-  <script src="courses/marx-2026.js?v=43"></script>
-  <script src="courses/marx-2026-bank.js?v=43"></script>
-  <script src="courses/lesson-drills.js?v=43"></script>
-  <script src="js/labs-net.js?v=43"></script>
-  <script src="js/labs-py.js?v=43"></script>
-  <script src="js/labs-pg.js?v=43"></script>
-  <script src="js/labs-math.js?v=43"></script>
-  <script src="js/labs-marx.js?v=43"></script>
-  <script src="js/engine.js?v=43"></script>
-  <script src="js/recite-studio.js?v=43"></script>
-  <script src="js/power-tools.js?v=43"></script>
-  <script src="js/ai-tutor.js?v=43"></script>
+  <script src="courses/registry.js?v=44"></script>
+  <script src="courses/net-2026.js?v=44"></script>
+  <script src="courses/net-2026-bank.js?v=44"></script>
+  <script src="courses/py-2026.js?v=44"></script>
+  <script src="courses/py-2026-bank.js?v=44"></script>
+  <script src="courses/pg-2026.js?v=44"></script>
+  <script src="courses/pg-2026-bank.js?v=44"></script>
+  <script src="courses/math-2026.js?v=44"></script>
+  <script src="courses/math-2026-bank.js?v=44"></script>
+  <script src="courses/marx-2026.js?v=44"></script>
+  <script src="courses/marx-2026-bank.js?v=44"></script>
+  <script src="courses/lesson-drills.js?v=44"></script>
+  <script src="js/labs-net.js?v=44"></script>
+  <script src="js/labs-py.js?v=44"></script>
+  <script src="js/labs-pg.js?v=44"></script>
+  <script src="js/labs-math.js?v=44"></script>
+  <script src="js/labs-marx.js?v=44"></script>
+  <script src="js/engine.js?v=44"></script>
+  <script src="js/recite-studio.js?v=44"></script>
+  <script src="js/power-tools.js?v=44"></script>
+  <script src="js/ai-tutor.js?v=44"></script>
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       window.addEventListener('load', function () {

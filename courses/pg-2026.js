@@ -249,6 +249,46 @@
       <text x="531" y="92" text-anchor="middle" font-size="10.8" font-family="monospace" font-weight="800" fill="var(--text, #122130)">SELECT/INSERT/UPDATE/DELETE</text>
       <text x="531" y="113" text-anchor="middle" font-size="10.5" fill="var(--text-muted, #6c655d)">真正读写具体数据表</text>
       <text x="531" y="129" text-anchor="middle" font-size="10" font-weight="700" fill="var(--svg-green, #1d7a5f)">🚪 类比：拿钥匙开自家房门</text>
+    </svg>`,
+
+    erHospitalSingle: `<svg viewBox="0 0 560 156" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif">
+      <rect x="4" y="4" width="552" height="148" rx="13" fill="var(--surface, #fdfcf9)" stroke="var(--border, #dcd5c8)" stroke-width="1.5"/>
+      <text x="280" y="26" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--svg-green, #1d7a5f)">🏥 B卷 · 医院门诊系统 ER 图（简答 #5 原图）</text>
+      <rect x="26" y="46" width="142" height="58" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="var(--svg-blue, #0f7699)" stroke-width="1.8"/>
+      <text x="97" y="70" text-anchor="middle" font-size="13" font-weight="800" fill="var(--svg-blue, #0f7699)">医生 (doctor)</text>
+      <text x="97" y="90" text-anchor="middle" font-size="10.5" fill="var(--text-muted, #6c655d)">医生号, 姓名, 科室</text>
+      <line x1="168" y1="75" x2="226" y2="75" stroke="var(--svg-green, #1d7a5f)" stroke-width="2"/>
+      <text x="197" y="66" text-anchor="middle" font-size="12" font-weight="800" fill="var(--svg-red, #b8332a)">M</text>
+      <polygon points="280,46 334,75 280,104 226,75" fill="var(--surface-green, #dfeee4)" stroke="var(--svg-green, #1d7a5f)" stroke-width="1.8"/>
+      <text x="280" y="79" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-green, #1d7a5f)">接诊</text>
+      <line x1="280" y1="104" x2="280" y2="120" stroke="var(--svg-green, #1d7a5f)" stroke-width="1.5"/>
+      <rect x="174" y="120" width="212" height="24" rx="12" fill="var(--surface-green, #dfeee4)" stroke="var(--svg-green, #1d7a5f)"/>
+      <text x="280" y="136" text-anchor="middle" font-size="11" font-weight="800" fill="var(--svg-green, #1d7a5f)">联系属性：就诊日期、诊断结果</text>
+      <line x1="334" y1="75" x2="392" y2="75" stroke="var(--svg-green, #1d7a5f)" stroke-width="2"/>
+      <text x="363" y="66" text-anchor="middle" font-size="12" font-weight="800" fill="var(--svg-red, #b8332a)">N</text>
+      <rect x="392" y="46" width="142" height="58" rx="10" fill="var(--surface-blue, #edf1f4)" stroke="var(--svg-blue, #0f7699)" stroke-width="1.8"/>
+      <text x="463" y="70" text-anchor="middle" font-size="13" font-weight="800" fill="var(--svg-blue, #0f7699)">病人 (patient)</text>
+      <text x="463" y="90" text-anchor="middle" font-size="10.5" fill="var(--text-muted, #6c655d)">病人号, 姓名, 电话</text>
+    </svg>`,
+
+    erLibrarySingle: `<svg viewBox="0 0 560 156" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif">
+      <rect x="4" y="4" width="552" height="148" rx="13" fill="var(--surface, #fdfcf9)" stroke="var(--border, #dcd5c8)" stroke-width="1.5"/>
+      <text x="280" y="26" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--svg-amber, #b35012)">🏛️ C卷 · 图书馆借阅系统 ER 图（简答 #10 原图）</text>
+      <rect x="26" y="46" width="142" height="58" rx="10" fill="var(--surface-warm, #f7e4d4)" stroke="var(--svg-amber, #b35012)" stroke-width="1.8"/>
+      <text x="97" y="70" text-anchor="middle" font-size="13" font-weight="800" fill="var(--svg-amber, #b35012)">读者 (reader)</text>
+      <text x="97" y="90" text-anchor="middle" font-size="10.5" fill="var(--text-muted, #6c655d)">读者号, 姓名, 类型</text>
+      <line x1="168" y1="75" x2="226" y2="75" stroke="var(--svg-amber, #b35012)" stroke-width="2"/>
+      <text x="197" y="66" text-anchor="middle" font-size="12" font-weight="800" fill="var(--svg-red, #b8332a)">M</text>
+      <polygon points="280,46 334,75 280,104 226,75" fill="var(--surface-warm, #f7e4d4)" stroke="var(--svg-amber, #b35012)" stroke-width="1.8"/>
+      <text x="280" y="79" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--svg-amber, #b35012)">借阅</text>
+      <line x1="280" y1="104" x2="280" y2="120" stroke="var(--svg-amber, #b35012)" stroke-width="1.5"/>
+      <rect x="174" y="120" width="212" height="24" rx="12" fill="var(--surface-warm, #f7e4d4)" stroke="var(--svg-amber, #b35012)"/>
+      <text x="280" y="136" text-anchor="middle" font-size="11" font-weight="800" fill="var(--svg-amber, #b35012)">联系属性：借书日期、还书日期</text>
+      <line x1="334" y1="75" x2="392" y2="75" stroke="var(--svg-amber, #b35012)" stroke-width="2"/>
+      <text x="363" y="66" text-anchor="middle" font-size="12" font-weight="800" fill="var(--svg-red, #b8332a)">N</text>
+      <rect x="392" y="46" width="142" height="58" rx="10" fill="var(--surface-warm, #f7e4d4)" stroke="var(--svg-amber, #b35012)" stroke-width="1.8"/>
+      <text x="463" y="70" text-anchor="middle" font-size="13" font-weight="800" fill="var(--svg-amber, #b35012)">图书 (lib_book)</text>
+      <text x="463" y="90" text-anchor="middle" font-size="10.5" fill="var(--text-muted, #6c655d)">书号, 书名, 作者</text>
     </svg>`
   };
 
@@ -267,10 +307,21 @@
       hideCore: true
     },
 
+    erDiagrams: {
+      er_bookstore: SVG.erBookstore,
+      er_hospital: SVG.erHospitalSingle,
+      er_library: SVG.erLibrarySingle
+    },
+
     quizPriorityGroup: {
       id: 'focus_traps',
-      label: '🔥 高频易错必刷 (22题)',
-      tags: ['1.基础与执行顺序', '2.连接与分组', '4.函数过程触发器']
+      label: '🔥 高频易错必刷',
+      ids: [
+        'pgq01', 'pgq02', 'pgq03', 'pgq05', 'pgq06', 'pgq07',
+        'pgq10', 'pgq11', 'pgq12', 'pgq14', 'pgq16', 'pgq18',
+        'pgq19', 'pgq20', 'pgq21', 'pgq24', 'pgq28', 'pgq29',
+        'pgq30', 'pgq31', 'pgq37', 'pgq39', 'pgq40', 'pgq44'
+      ]
     },
 
     examFocus: {
@@ -315,7 +366,7 @@
         { label: '🧱 7套SQL万能积木', cls: 'btn-soft', tab: 'labs', target: 'sqlPatterns' },
         { label: '🎯 100分全真模拟考', cls: 'btn-outline', tab: 'practice', target: 'mock' }
       ],
-      syllabusTitle: '试卷全题库 18 大必考考点 1:1 核对表',
+      syllabusTitle: '试卷全题库 19 大必考考点 1:1 核对表',
       syllabusMatrix: [
         {
           chapter: '🗺️ 一、3 道必考 ER 图转关系模式（简答 #1 / #5 / #10 · 套两条铁律白捡分）',
@@ -330,16 +381,16 @@
           items: [
             { code: '表1', name: 'PRIMARY KEY 主键 vs UNIQUE 唯一约束三大区别', essayId: 'pge03', hot: true },
             { code: '表2', name: '外键删除策略：ON DELETE CASCADE vs RESTRICT vs SET NULL', essayId: 'pge11', hot: true },
-            { code: '表3', name: '金额用 NUMERIC、自增 SERIAL(序列+默认) vs IDENTITY(SQL标准)', essayId: 'pge03' },
-            { code: '表4', name: '复合主键 (order_id, isbn)、CHECK 条件约束、外键引用完整性', essayId: 'pge01' }
+            { code: '表3', name: '金额用 NUMERIC、自增 SERIAL vs IDENTITY、外键引用完整性', quizTag: '5.事务隔离与类型' },
+            { code: '表4', name: '网上书店 4 表字段速记、复合主键 (order_id, isbn) 与 CHECK 约束', lessonId: 'pg1' }
           ]
         },
         {
           chapter: '🔎 三、SQL 查询核心、JOIN 含 0 统计与视图（选择 18 题 + SQL 26 题 + 简答 #12）',
           items: [
-            { code: '查1', name: '7 步执行顺序（WHERE 禁列别名/聚合，HAVING 筛分组，LIMIT 最后）', essayId: 'pge12', hot: true },
-            { code: '查2', name: 'NULL 判空(IS NULL) + LEFT JOIN 含 0 统计(COUNT右列 + COALESCE)', essayId: 'pge01', hot: true },
-            { code: '查3', name: 'PG 特色语法：RETURNING（禁配 SELECT）与 ON CONFLICT 冲突更新', essayId: 'pge12', hot: true },
+            { code: '查1', name: '7 步执行顺序（WHERE 禁列别名/聚合，HAVING 筛分组，LIMIT 最后）', lessonId: 'pg2', hot: true },
+            { code: '查2', name: 'LEFT JOIN 含 0 统计实操（COUNT(右主键) + COALESCE 变 0）', sqlId: 2, hot: true },
+            { code: '查3', name: 'PG 特色写操作：ON CONFLICT (order_id, isbn) 冲突加 1 与 RETURNING', sqlId: 7, hot: true },
             { code: '查4', name: '普通视图 VIEW vs 物化视图 MATERIALIZED VIEW（REFRESH 手动刷）', essayId: 'pge12', hot: true }
           ]
         },
@@ -347,9 +398,9 @@
           chapter: '⚙️ 四、函数、存储过程与触发器（选择 7 题 + SQL #20/#21/#22 + 简答 #6/#7/#8）',
           items: [
             { code: '程1', name: 'FUNCTION（必返回/SELECT调）vs PROCEDURE（无返回/CALL调/可COMMIT）', essayId: 'pge08', hot: true },
-            { code: '程2', name: 'LANGUAGE sql 内联优化 vs LANGUAGE plpgsql 函数编写模板', essayId: 'pge08', hot: true },
+            { code: '程2', name: 'plpgsql 函数编写实操：get_book_sales / get_cust_total', sqlId: 20, hot: true },
             { code: '程3', name: 'BEFORE 触发器：RETURN NEW（放行）vs RETURN NULL（拦截取消）', essayId: 'pge06', hot: true },
-            { code: '程4', name: 'INSERT / DELETE 触发器中的 NEW 与 OLD（INSERT 时 OLD 为 NULL）', essayId: 'pge07', hot: true }
+            { code: '程4', name: 'INSERT 触发器 NEW/OLD 含义（OLD=NULL）与审计触发器两步写法', sqlId: 22, hot: true }
           ]
         },
         {
@@ -357,7 +408,8 @@
           items: [
             { code: '事1', name: '三级权限层级：登录库 CONNECT → 访问模式 USAGE → 操作表 SELECT', essayId: 'pge02', hot: true },
             { code: '事2', name: '事务 ACID 四大特性（原子性/一致性/隔离性/持久性）与 COMMIT/ROLLBACK', essayId: 'pge04', hot: true },
-            { code: '事3', name: 'READ COMMITTED（默认·两次读不同）vs REPEATABLE READ（两次一致·避三读）', essayId: 'pge09', hot: true }
+            { code: '事3', name: 'READ COMMITTED（默认·两次读不同）vs REPEATABLE READ（两次一致·避三读）', essayId: 'pge09', hot: true },
+            { code: '事4', name: '为外键 orders.cust_id 创建索引 idx_orders_cust 及注释理由', sqlId: 30, hot: true }
           ]
         }
       ]
@@ -370,6 +422,7 @@
       calc: 0,
       short: 3,
       shortPoints: 10,
+      analysisLabel: 'SQL编程综合',
       minutes: 60,
       analysisQuestions: [
         {
@@ -400,11 +453,8 @@
     },
 
     uiLabels: {
-      labIcon: '🗄️',
       labTab: 'SQL室',
       quizSub: '📝 45道选择',
-      essaySub: '🗣️ 12道简答',
-      essayTitle: '🗣️ PostgreSQL 必背 12 道简答题（3 道 ER 图套公式 + 9 道对比题）',
       nextToLabsBtn: '去 SQL 室真机跑通 30 道编程题 →'
     },
 
@@ -506,7 +556,7 @@
             title: '🎯 本讲复习分级（搞懂顺序和 NULL，12 道选择题闭眼选！）',
             text: '<strong>🔥 死记硬背核心</strong>：<strong>7 步逻辑执行顺序</strong>（推出 WHERE 不能用别名、不能写聚合）+ <strong>GROUP BY 非聚合列报错铁律</strong> + <strong>NULL 判空与 COUNT(*) vs COUNT(列)</strong>。<br><strong>👀 混眼熟拿分</strong>：关系代数 3 个符号（投影 <code>π</code> 选列、选择 <code>σ</code> 选行、笛卡尔积 <code>m × n</code>）与 <code>DISTINCT author, price</code> 组合去重。'
           },
-          { type: 'heading', text: '1. 零基础 SQL 10 词人话速查表（写查询就像填中文句子）｜💡 零基础秒懂' },
+          { type: 'heading', text: '1. 零基础 SQL 10 词人话速查表（写查询就像填中文句子）｜👀 零基础入门必会' },
           {
             type: 'table',
             headers: ['书写顺序', '关键词', '大白话意思', '书店真题例句（直接照抄）'],
@@ -921,6 +971,7 @@
       items: [
         {
           id: 'pgsp01',
+          syncEssayId: 'pge01',
           sprintGroup: 'er3',
           priority: 'contradiction',
           priorityLabel: '🗺️ ER图 #1',
@@ -934,6 +985,7 @@
         },
         {
           id: 'pgsp05',
+          syncEssayId: 'pge05',
           sprintGroup: 'er3',
           priority: 'contradiction',
           priorityLabel: '🗺️ ER图 #5',
@@ -947,6 +999,7 @@
         },
         {
           id: 'pgsp10',
+          syncEssayId: 'pge10',
           sprintGroup: 'er3',
           priority: 'contradiction',
           priorityLabel: '🗺️ ER图 #10',
@@ -960,6 +1013,7 @@
         },
         {
           id: 'pgsp06',
+          syncEssayId: 'pge06',
           sprintGroup: 'prog4',
           priority: 'core',
           priorityLabel: '⚙️ 触发器 #6',
@@ -973,6 +1027,7 @@
         },
         {
           id: 'pgsp07',
+          syncEssayId: 'pge07',
           sprintGroup: 'prog4',
           priority: 'core',
           priorityLabel: '⚙️ 触发器 #7',
@@ -986,6 +1041,7 @@
         },
         {
           id: 'pgsp08',
+          syncEssayId: 'pge08',
           sprintGroup: 'prog4',
           priority: 'core',
           priorityLabel: '⚙️ 函数vs过程 #8',
@@ -999,6 +1055,7 @@
         },
         {
           id: 'pgsp12',
+          syncEssayId: 'pge12',
           sprintGroup: 'prog4',
           priority: 'core',
           priorityLabel: '🪟 视图 #12',
@@ -1012,6 +1069,7 @@
         },
         {
           id: 'pgsp02',
+          syncEssayId: 'pge02',
           sprintGroup: 'tx5',
           priority: 'core',
           priorityLabel: '🔐 权限 #2',
@@ -1025,6 +1083,7 @@
         },
         {
           id: 'pgsp03',
+          syncEssayId: 'pge03',
           sprintGroup: 'tx5',
           priority: 'core',
           priorityLabel: '🧱 约束 #3',
@@ -1038,6 +1097,7 @@
         },
         {
           id: 'pgsp04',
+          syncEssayId: 'pge04',
           sprintGroup: 'tx5',
           priority: 'core',
           priorityLabel: '💎 事务 #4',
@@ -1051,6 +1111,7 @@
         },
         {
           id: 'pgsp09',
+          syncEssayId: 'pge09',
           sprintGroup: 'tx5',
           priority: 'core',
           priorityLabel: '📸 隔离 #9',
@@ -1064,6 +1125,7 @@
         },
         {
           id: 'pgsp11',
+          syncEssayId: 'pge11',
           sprintGroup: 'tx5',
           priority: 'core',
           priorityLabel: '🔗 外键 #11',

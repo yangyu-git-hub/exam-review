@@ -623,6 +623,21 @@
     }, 1000);
   }
 
+  // 双向同步：短卡（含 syncEssayId）与对应完整简答共享已背熟状态，确保首页与核对表进度一致
+  function setEssayMastery(course, essayId, flag) {
+    if (!course || !essayId) return;
+    var st = ensureReciteBuckets(course.id);
+    var mast = st.masteredEssays[course.id];
+    mast[essayId] = !!flag;
+    getSprintItems(course).forEach(function (sp) {
+      if (sp.id === essayId && sp.syncEssayId) {
+        mast[sp.syncEssayId] = !!flag;
+      } else if (sp.syncEssayId === essayId) {
+        mast[sp.id] = !!flag;
+      }
+    });
+  }
+
   function recordReciteOutcome(course, es, scorePct, markMastered, isWeak) {
     var st = ensureReciteBuckets(course.id);
     var rec = st.reciteStats[course.id][es.id] || { bestScore: 0, attempts: 0, lastMode: studioMode, weak: false };
@@ -635,10 +650,10 @@
     st.reciteStats[course.id][es.id] = rec;
 
     if (markMastered === true) {
-      st.masteredEssays[course.id][es.id] = true;
+      setEssayMastery(course, es.id, true);
       rec.weak = false;
     } else if (markMastered === false) {
-      st.masteredEssays[course.id][es.id] = false;
+      setEssayMastery(course, es.id, false);
     }
     if (typeof ES.logActivity === 'function') ES.logActivity(2);
     else saveState();
@@ -1605,8 +1620,9 @@
       if (togDone) {
         var did = togDone.getAttribute('data-recite-toggle-done');
         var stD = ensureReciteBuckets(course.id);
-        stD.masteredEssays[course.id][did] = !stD.masteredEssays[course.id][did];
-        if (stD.masteredEssays[course.id][did] && ES.logActivity) ES.logActivity(2);
+        var nextDone = !stD.masteredEssays[course.id][did];
+        setEssayMastery(course, did, nextDone);
+        if (nextDone && ES.logActivity) ES.logActivity(2);
         else saveState();
         refreshStudioDom();
         return;
