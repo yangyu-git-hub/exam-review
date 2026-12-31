@@ -866,45 +866,50 @@
       });
     }
 
-    // Pass 2：不定积分与定积分（高挑原生 ∫ + 上下限 <msubsup>）
+    // Pass 2：不定积分与定积分（高挑原生 ∫ + 上下限 <msubsup>，兼容 _{...}/_(...) 与 ^{...}/^(...)/^atom 及 Unicode 上下标）
     if (s.indexOf('∫') >= 0) {
+      var readIntUpper = function (str, pos) {
+        if (str.slice(pos, pos + 2) === '^{' || str.slice(pos, pos + 2) === '^(') {
+          var oC = str[pos + 1], cC = oC === '{' ? '}' : ')';
+          var endU = findBalancedClose(str, pos + 1, oC, cC);
+          if (endU > pos + 1) {
+            return { ml: compileMathSubExpr(str.slice(pos + 2, endU), true, tokens), next: endU + 1 };
+          }
+        } else if (str[pos] === '^') {
+          var atU = str.slice(pos + 1).match(/^([+\-−]?(?:∞|π|e|[a-zA-Zα-ωΑ-Ω]|[0-9]+))/);
+          if (atU) {
+            return { ml: compileMathSubExpr(atU[1], true, tokens), next: pos + 1 + atU[1].length };
+          }
+        } else {
+          var supM = str.slice(pos).match(/^([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ]+∞|[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ]+|∞)/);
+          if (supM) {
+            return { ml: compileMathSubExpr(decodeMathSup(supM[1]), true, tokens), next: pos + supM[1].length };
+          }
+        }
+        return null;
+      };
       var outInt = '';
       var iInt = 0;
       while (iInt < s.length) {
         if (s[iInt] !== '∫') { outInt += s[iInt++]; continue; }
         var p = iInt + 1;
         var loML = '', upML = '';
-        if (s.slice(p, p + 2) === '_{') {
-          var endLo = findBalancedClose(s, p + 1, '{', '}');
-          if (endLo > 0) {
+        if (s.slice(p, p + 2) === '_{' || s.slice(p, p + 2) === '_(') {
+          var oL = s[p + 1], cL = oL === '{' ? '}' : ')';
+          var endLo = findBalancedClose(s, p + 1, oL, cL);
+          if (endLo > p + 1) {
             loML = compileMathSubExpr(s.slice(p + 2, endLo), true, tokens);
             p = endLo + 1;
-            if (s.slice(p, p + 2) === '^{') {
-              var endUp = findBalancedClose(s, p + 1, '{', '}');
-              if (endUp > 0) {
-                upML = compileMathSubExpr(s.slice(p + 2, endUp), true, tokens);
-                p = endUp + 1;
-              }
-            }
+            var upRes1 = readIntUpper(s, p);
+            if (upRes1) { upML = upRes1.ml; p = upRes1.next; }
           }
         } else {
           var subM = s.slice(p).match(UNI_SUB_RE);
           if (subM) {
             loML = compileMathSubExpr(decodeMathSub(subM[0]), true, tokens);
             p += subM[0].length;
-            if (s.slice(p, p + 2) === '^(') {
-              var endU2 = findBalancedClose(s, p + 1, '(', ')');
-              if (endU2 > 0) {
-                upML = compileMathSubExpr(s.slice(p + 2, endU2), true, tokens);
-                p = endU2 + 1;
-              }
-            } else {
-              var supM = s.slice(p).match(/^([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ]+∞|[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ]+|∞)/);
-              if (supM) {
-                upML = compileMathSubExpr(decodeMathSup(supM[1]), true, tokens);
-                p += supM[1].length;
-              }
-            }
+            var upRes2 = readIntUpper(s, p);
+            if (upRes2) { upML = upRes2.ml; p = upRes2.next; }
           }
         }
         var intML = (loML || upML)
@@ -950,7 +955,7 @@
       s = outLim;
     }
 
-    // Pass 4：牛顿-莱布尼茨括号上下限 [expr]₀² / [uv]ₐᵇ
+    // Pass 4：牛顿-莱布尼茨括号上下限 [expr]₀² / [uv]ₐᵇ / [expr]_(a)^(b) / [expr]_{a}^{b} / [expr]₀^π
     if (s.indexOf(']') >= 0) {
       var outBrk = '';
       var iBrk = 0;
@@ -958,19 +963,49 @@
         if (s[iBrk] === '[') {
           var endBrk = findBalancedClose(s, iBrk, '[', ']');
           if (endBrk > iBrk) {
-            var afterBrk = s.slice(endBrk + 1);
-            var bSub = afterBrk.match(UNI_SUB_RE);
-            if (bSub) {
-              var afterBSub = afterBrk.slice(bSub[0].length);
-              var bSup = afterBSub.match(UNI_SUP_RE);
-              if (bSup) {
-                var innerBrkML = compileMathSubExpr(s.slice(iBrk + 1, endBrk), false, tokens);
-                var loBML = compileMathSubExpr(decodeMathSub(bSub[0]), true, tokens);
-                var upBML = compileMathSubExpr(decodeMathSup(bSup[0]), true, tokens);
-                outBrk += holdVal('<msubsup><mrow><mo>[</mo>' + innerBrkML + '<mo>]</mo></mrow>' + loBML + upBML + '</msubsup>');
-                iBrk = endBrk + 1 + bSub[0].length + bSup[0].length;
-                continue;
+            var posB = endBrk + 1;
+            var loBML = '', upBML = '';
+            if (s.slice(posB, posB + 2) === '_(' || s.slice(posB, posB + 2) === '_{') {
+              var oBL = s[posB + 1], cBL = oBL === '{' ? '}' : ')';
+              var endBLo = findBalancedClose(s, posB + 1, oBL, cBL);
+              if (endBLo > posB + 1) {
+                loBML = compileMathSubExpr(s.slice(posB + 2, endBLo), true, tokens);
+                posB = endBLo + 1;
               }
+            } else {
+              var bSub = s.slice(posB).match(UNI_SUB_RE);
+              if (bSub) {
+                loBML = compileMathSubExpr(decodeMathSub(bSub[0]), true, tokens);
+                posB += bSub[0].length;
+              }
+            }
+            if (loBML) {
+              if (s.slice(posB, posB + 2) === '^(' || s.slice(posB, posB + 2) === '^{') {
+                var oBU = s[posB + 1], cBU = oBU === '{' ? '}' : ')';
+                var endBUp = findBalancedClose(s, posB + 1, oBU, cBU);
+                if (endBUp > posB + 1) {
+                  upBML = compileMathSubExpr(s.slice(posB + 2, endBUp), true, tokens);
+                  posB = endBUp + 1;
+                }
+              } else if (s[posB] === '^') {
+                var atBU = s.slice(posB + 1).match(/^([+\-−]?(?:∞|π|e|[a-zA-Zα-ωΑ-Ω]|[0-9]+))/);
+                if (atBU) {
+                  upBML = compileMathSubExpr(atBU[1], true, tokens);
+                  posB += 1 + atBU[1].length;
+                }
+              } else {
+                var bSup = s.slice(posB).match(UNI_SUP_RE);
+                if (bSup) {
+                  upBML = compileMathSubExpr(decodeMathSup(bSup[0]), true, tokens);
+                  posB += bSup[0].length;
+                }
+              }
+            }
+            if (loBML && upBML) {
+              var innerBrkML = compileMathSubExpr(s.slice(iBrk + 1, endBrk), false, tokens);
+              outBrk += holdVal('<msubsup><mrow><mo>[</mo>' + innerBrkML + '<mo>]</mo></mrow>' + loBML + upBML + '</msubsup>');
+              iBrk = posB;
+              continue;
             }
           }
         }
@@ -1651,6 +1686,7 @@
           if (z.ctaNav.labId) navAttr += ' data-jump-target="' + esc(z.ctaNav.labId) + '"';
           if (z.ctaNav.reciteFilter) navAttr += ' data-recite-filter="' + esc(z.ctaNav.reciteFilter) + '"';
           if (z.ctaNav.reciteMode) navAttr += ' data-recite-go-mode="' + esc(z.ctaNav.reciteMode) + '"';
+          if (z.ctaNav.quizFilter) navAttr += ' data-quiz-go-filter="' + esc(z.ctaNav.quizFilter) + '"';
         }
 
         html += '<div class="exam-zone-row">' +
@@ -2498,6 +2534,7 @@
       }
     });
 
+    document.body.classList.toggle('is-math-course', course.id === 'math-2026');
     var main = document.getElementById('main-content');
     if (activeTab === 'home') main.innerHTML = renderHome(course);
     else if (activeTab === 'lessons') main.innerHTML = '<div class="view-stage">' + renderLessons(course) + '</div>';
@@ -2845,6 +2882,7 @@
         if (activeTab === 'practice') {
           if (target) activePracticeSub = target;
           if (jump.hasAttribute('data-quiz-go-filter')) {
+            if (!target) activePracticeSub = 'quiz';
             quizFilter = jump.getAttribute('data-quiz-go-filter');
           }
           if (activePracticeSub === 'quiz') jumpToFirstUnansweredQuiz(course);
@@ -3895,6 +3933,9 @@
     if (opts.labId !== undefined) activeLabId = opts.labId;
     if (opts.pgSqlId !== undefined && window.ExamSprint.pgLab && window.ExamSprint.pgLab.selectProblem) {
       window.ExamSprint.pgLab.selectProblem(opts.pgSqlId);
+    }
+    if (opts.mathCalcId !== undefined && window.ExamSprint.mathLab && window.ExamSprint.mathLab.selectCalc) {
+      window.ExamSprint.mathLab.selectCalc(opts.mathCalcId);
     }
     if (targetPracticeSub !== undefined) activePracticeSub = targetPracticeSub;
     if (targetMeSub !== undefined) activeMeSub = targetMeSub;

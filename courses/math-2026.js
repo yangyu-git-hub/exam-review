@@ -341,15 +341,15 @@
     name: '高等数学（微积分+线代）',
     shortName: '高等数学',
     badge: '微积分+线代 · 期末突击',
-    subtitle: '2026 期末零基础速通 · 8讲图解 + 4大速算训练营 + 54道原题母题（融合78页笔记精华）',
+    subtitle: '2026 期末零基础速通 · 8讲图解 + 4套期末参考卷(20大题) + 90道选择题 + 4大速算训练营',
 
     uiLabels: {
       labTab: '速算',
-      quizSub: '📝 真题母题 (54题)',
+      quizSub: '📝 真题与参考卷 (90题)',
       essaySub: '📐 10大必背公式模板',
       essayTitle: '📐 高数 & 线代 10 大必背公式模板（挖空背熟稳过线）',
-      lessonsIntro: '严格对齐 18 份教学 PPT、微积分 4 章练习 PDF、2026 线代练习册与期末模拟卷。每讲含高清矢量图解与大白话口诀，蓝词随时可点！',
-      nextToLabsBtn: '去练 4 大速算训练营 →'
+      lessonsIntro: '严格对齐 18 份教学 PPT、微积分 4 章练习 PDF、2026 线代练习册与 4 套期末参考卷。每讲含高清矢量图解与大白话口诀，蓝词随时可点！',
+      nextToLabsBtn: '去刷 4 套参考卷与速算营 →'
     },
 
     scoreBreakdown: [
@@ -379,7 +379,68 @@
       { day: 'Day 4', tag: '线代下+总冲刺', title: '行最简形通杀极大无关组与方程组通解（第 7–8 讲）', desc: '搞懂 R(A) vs R(Ā) 判解 + 刷完 48 道真题母题与错题清零', tab: 'practice', target: 'quiz', lessons: ['m7', 'm8'] }
     ],
 
+    quizPriorityGroup: {
+      id: 'ref_papers',
+      label: '🔥 4套参考卷选填',
+      tags: ['参考卷A·微积分+线代', '参考卷B·定积分专项', '参考卷C·微积分总复习']
+    },
+
+    examFocus: {
+      examLabel: '4 套参考卷 + 8 讲全覆盖',
+      headline: '高数 & 线代冲刺作战舱 · 4 套参考卷 20 大题 + 90 选填 + 10 模板',
+      summary: '出门手机复习优先抓最高性价比得分点：先用「考前 10 分钟速览」过等价无穷小与线代红线，再直刷 4 套参考卷 20 道大题（可随时点右下角 ✍️ 呼出手指草稿板演算）+ 36 道参考卷选填！',
+      zones: [
+        {
+          id: 'math_papers20',
+          badge: '大题拿分核心',
+          title: '4 套期末参考卷 20 道完整计算大题（分步折叠直刷）',
+          desc: '参考卷A综合(8题) · 参考卷B定积分专项(4题) · 参考卷C微积分总复习(4题) · 参考卷D线代压轴(4题)',
+          lessons: ['m1', 'm4', 'm6', 'm8'],
+          essayIds: ['me1', 'me5', 'me7', 'me10'],
+          ctaLabel: '直刷 20 道大题 →',
+          ctaNav: { tab: 'labs', labId: 'exam_papers' }
+        },
+        {
+          id: 'math_ref_mcq',
+          badge: '选填必拿区',
+          title: '36 道参考卷高频选填 + 54 道教材真题母题（共 90 题）',
+          desc: '覆盖极限等价替换、导数拐点、凑微分/分部定积分、分块阵、行列式与方程组判解',
+          lessons: ['m1', 'm2', 'm3', 'm4', 'm5', 'm7'],
+          essayIds: ['me2', 'me3', 'me4', 'me6', 'me8', 'me9'],
+          ctaLabel: '刷参考卷选填 →',
+          ctaNav: { tab: 'practice', quizFilter: 'ref_papers' }
+        },
+        {
+          id: 'math_templates10',
+          badge: '公式保底区',
+          title: '10 大必背公式与解题模板（挖空抽背 + 考前 10 分钟）',
+          desc: '等价无穷小表 · 反对幂指三 · |kA|=kⁿ|A| · A*=|A|A⁻¹ · 行最简形通杀极大无关组与通解',
+          lessons: ['m2', 'm3', 'm5', 'm6', 'm7', 'm8'],
+          essayIds: ['me1', 'me2', 'me3', 'me4', 'me5', 'me6', 'me7', 'me8', 'me9', 'me10'],
+          ctaLabel: '去挖空背模板 →',
+          ctaNav: { tab: 'recite', reciteMode: 'cloze' }
+        }
+      ],
+      actions: [
+        { label: '📄 4套参考卷 20 大题', cls: 'btn-primary', tab: 'labs', target: 'exam_papers' },
+        { label: '🔥 只刷 36 道参考卷选填', cls: 'btn-soft', tab: 'practice', quizFilter: 'ref_papers' },
+        { label: '🎯 100分综合模拟考', cls: 'btn-soft', tab: 'practice', target: 'mock' },
+        { label: '🧮 极限/行列式速算营', cls: 'btn-outline', tab: 'labs', target: 'limit_calc' }
+      ]
+    },
+
+    comboPaper: {
+      mcq: 12,
+      mcqFocusTags: ['参考卷A·微积分+线代', '参考卷B·定积分专项', '参考卷C·微积分总复习'],
+      mcqFocusRatio: 0.7,
+      calc: 3,
+      short: 2,
+      shortPoints: 8,
+      minutes: 75
+    },
+
     labs: [
+      { id: 'exam_papers', shortTitle: '📄 4套参考卷(20大题)' },
       { id: 'limit_calc', shortTitle: '🎯 极限与洛必达' },
       { id: 'deriv_int', shortTitle: '📐 导数与积分' },
       { id: 'det_matrix', shortTitle: '🔢 行列式与矩阵' },
@@ -816,8 +877,61 @@
       }
     ],
 
-    // 词典与 48 道真题母题库由 courses/math-2026-bank.js 注入
+    // 词典、90 道真题与参考卷选择题、20 道参考套卷计算大题由 courses/math-2026-bank.js 注入
     glossary: [],
-    quizzes: []
+    quizzes: [],
+    calcQuestions: [],
+
+    // ================= 考前 10 分钟速览卡（支持挖空自测） =================
+    last10Min: {
+      bannerTitle: '高数 & 线代考前 10 分钟速览',
+      bannerSub: '等价无穷小 · 导数与微分 · 积分与广义积分 · 线代 4 大核心结论',
+      hintPrefix: '考点信号：',
+      title: '高等数学考前 10 分钟极速冲刺',
+      subtitle: '轻点「遮盖自测」逐个抽背最易丢分公式与红线，考前扫两遍稳拿基础分！',
+      sections: [
+        {
+          badge: '微积分 · 极限与连续',
+          tone: 'warn',
+          title: '一、等价无穷小与两大重要极限（乘除敢换，加减严禁乱换！）',
+          items: [
+            { tag: '一阶等价 (□→0)', text: 'sin□、tan□、arcsin□、arctan□、ln(1+□)、e^□ - 1 都等价于 [[□]]。' },
+            { tag: '二三阶高频', text: '1 - cos□ ~ [[(1/2)□²]]；(1+□)^α - 1 ~ [[α□]]；a^□ - 1 ~ [[□·ln a]]；□ - ln(1+□) ~ [[(1/2)□²]]。' },
+            { tag: '1^∞ 型秒杀', text: '第二重要极限万能口诀「底数减 1 乘指数」：lim (1+□)^△ = [[e^(lim □·△)]]。' },
+            { tag: '间断点分类', text: '左右极限都存在是第一类（相等=[[可去]]，不等=[[跳跃]]）；至少一侧不存在是第二类（[[无穷]] / 振荡）。' }
+          ]
+        },
+        {
+          badge: '微积分 · 导数与应用',
+          tone: 'accent',
+          title: '二、求导红线、参数二阶导与拐点格式',
+          items: [
+            { tag: '常数导数坑', text: 'e、ln 3、tan(π/8) 都是纯常数，求导全部等于 [[0]]！' },
+            { tag: '参数二阶导', text: 'dy/dx = y\'ₜ / x\'ₜ；二阶导千万别漏再除以 x\'ₜ：d²y/dx² = [[(dy/dx)\'ₜ / x\'ₜ]]。' },
+            { tag: '极值与拐点', text: 'f\'(x₀)=0 且 f\'\'(x₀)<0 取[[极大值]]，f\'\'(x₀)>0 取[[极小值]]；拐点必须写成[[坐标 (x₀, f(x₀))]]。' }
+          ]
+        },
+        {
+          badge: '微积分 · 积分与体积',
+          tone: 'ok',
+          title: '三、四大积分法与定积分防扣分铁律',
+          items: [
+            { tag: '分部积分选 u', text: '按五字优先级排前面的当 u：[[反 · 对 · 幂 · 指 · 三]]。' },
+            { tag: '定积分铁律', text: '[[换元必换限，配元不换限]]；对称区间 [-a, a] 遵守[[奇零偶倍]]；不定积分绝不漏 [[+ C]]！' },
+            { tag: '变限与广义', text: '变限积分求导 = [[代入上限×上限导 − 代入下限×下限导]]；无穷限 p[[>1]] 收敛，瑕积分 q[[<1]] 收敛。' }
+          ]
+        },
+        {
+          badge: '线代 · 行列式矩阵方程组',
+          tone: 'danger',
+          title: '四、线代期末模拟卷必拿核心公式',
+          items: [
+            { tag: '行列式与伴随', text: 'n 阶提系数 |kA| = [[kⁿ|A|]]；伴随矩阵 A* = [[|A|A⁻¹]]，|A*| = [[|A|^(n-1)]]。' },
+            { tag: '初等行变换', text: '求逆 (A|E)→(E|A⁻¹)、解 AB=A+2B 对 (A-2E|A)→(E|B) 全程[[只能作初等行变换]]。' },
+            { tag: '方程组通解', text: '齐次基础解系个数 s = [[n - r]]；非齐次通解 X = [[特解 η* + 齐次通解]]（末尾别忘写 [[k ∈ R]]）。' }
+          ]
+        }
+      ]
+    }
   });
 })();

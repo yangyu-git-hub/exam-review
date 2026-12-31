@@ -1254,18 +1254,18 @@
       html += '<section class="card last10-sec-card tone-' + esc(sec.tone || 'accent') + '">' +
         '<div class="last10-sec-head">' +
           '<span class="badge ' + bCls + '">' + esc(sec.badge || '') + '</span>' +
-          '<h3 class="last10-sec-title">' + esc(sec.title || '') + '</h3>' +
+          '<h3 class="last10-sec-title">' + formatInlineKeyword(course, sec.title || '') + '</h3>' +
         '</div>' +
         '<div class="last10-item-list">' +
           (sec.items || []).map(function (it) {
             var parsed = parseEssayTokens(it.text || '');
             var txtHtml = parsed.tokens.map(function (tk) {
-              if (tk.type === 'html') return esc(tk.html);
-              return '<span class="l10-kw' + (last10Masked ? ' masked' : '') + '" data-l10-kw="1">' + esc(tk.text) + '</span>';
+              if (tk.type === 'html') return formatRichSegment(course, tk.html);
+              return '<span class="l10-kw' + (last10Masked ? ' masked' : '') + '" data-l10-kw="1">' + formatInlineKeyword(course, tk.text) + '</span>';
             }).join('');
             return '<div class="last10-item">' +
               '<div class="last10-item-meta">' +
-                '<strong class="last10-item-tag">' + esc(it.tag || '') + '</strong>' +
+                '<strong class="last10-item-tag">' + formatInlineKeyword(course, it.tag || '') + '</strong>' +
                 (it.hint ? '<span class="last10-item-hint">' + esc(cfg.hintPrefix !== undefined ? cfg.hintPrefix : '材料词：') + esc(it.hint) + '</span>' : '') +
               '</div>' +
               '<div class="last10-item-text">' + txtHtml + '</div>' +

@@ -32,6 +32,12 @@
     return !!(q && (q.kind === 'calc' || q.kind === 'short'));
   }
 
+  function renderMockText(str) {
+    var s = String(str == null ? '' : str).replace(/<(?![\/a-zA-Z!])/g, '&lt;');
+    var withBreaks = s.indexOf('\n') >= 0 ? s.replace(/\n/g, '<br>') : s;
+    return ES.renderRichText ? ES.renderRichText(withBreaks) : esc(s).replace(/\n/g, '<br>');
+  }
+
   function mockHtmlToText(str) {
     return String(str == null ? '' : str)
       .replace(/<br\s*\/?>/gi, '\n')
@@ -575,9 +581,11 @@
 
     // 综合卷：在选择题后追加计算题、简答题与材料分析题（总分精确凑满 100 分，支持离线本地秒批或一键发 AI 批改）
     if (writtenSpec && (writtenSpec.calc || writtenSpec.short || writtenSpec.analysis)) {
-      var calcPool = (course.calcQuestions || []).slice();
+      var calcPool = shuffleArr((course.calcQuestions || []).slice());
       var calcTake = Math.min(writtenSpec.calc || 0, calcPool.length);
-      var calcPick = calcPool.slice(0, calcTake).map(function (cq) { return Object.assign({}, cq); });
+      var calcPick = calcPool.slice(0, calcTake).map(function (cq) {
+        return Object.assign({ kind: 'calc' }, cq);
+      });
 
       var allEssays = (course.essays || []).slice();
       var shortTake = Math.min(writtenSpec.short || 0, allEssays.length);
@@ -1619,7 +1627,7 @@
                   vdBadge +
                   '<button type="button" class="mini-btn" data-mock-self-grade="' + esc(q.id) + '" data-mock-self-max="' + qMax + '" title="手动微调或自评本题分数">✎ ' + (g ? '调分' : '自评打分') + '</button>' +
                 '</div>' +
-                '<div style="font-weight:700;font-size:15.5px;line-height:1.5;">' + (ES.renderRichText ? ES.renderRichText(q.question) : esc(q.question)) + '</div>' +
+                '<div class="math-calc-rich" style="font-weight:700;font-size:15.5px;line-height:1.75;">' + renderMockText(q.question) + '</div>' +
               '</div>' +
               '<div class="score-q-ring">' +
                 (g
@@ -1639,8 +1647,8 @@
             ) : '') +
             '<div class="score-compare-grid">' +
               '<div class="callout analogy" style="margin:0;"><div class="callout-title">✍️ 我的作答</div><div style="white-space:pre-wrap;line-height:1.7;">' + (ansText ? esc(ansText) : '未作答') + '</div></div>' +
-              '<div class="callout exam" style="margin:0;"><div class="callout-title">📌 参考答案</div><div>' + (ES.renderRichText ? ES.renderRichText(q.referenceAnswer) : esc(q.referenceAnswer)) + '</div>' +
-                (q.scoringTip ? '<div class="muted" style="margin-top:6px;">评分提示：' + (ES.renderRichText ? ES.renderRichText(q.scoringTip) : esc(q.scoringTip)) + '</div>' : '') +
+              '<div class="callout exam" style="margin:0;"><div class="callout-title">📌 参考答案</div><div class="math-calc-rich">' + renderMockText(q.referenceAnswer) + '</div>' +
+                (q.scoringTip ? '<div class="muted" style="margin-top:6px;">评分提示：' + renderMockText(q.scoringTip) + '</div>' : '') +
               '</div>' +
             '</div>' +
           '</div>';
@@ -1722,7 +1730,7 @@
         '<span class="badge">' + esc(q.tag || '模拟考题') + (isWritten && q.points ? ' · ' + q.points + ' 分' : '') + '</span>' +
         '<span class="muted mono"><strong>' + (mockState.cursor + 1) + '</strong> / ' + qs.length + '</span>' +
       '</div>' +
-      '<div style="font-size:16px;font-weight:700;margin-bottom:10px;">' + (ES.renderRichText ? ES.renderRichText(q.question) : esc(q.question)) + '</div>' +
+      '<div class="math-calc-rich" style="font-size:16px;font-weight:700;margin-bottom:10px;line-height:1.75;">' + renderMockText(q.question) + '</div>' +
       (q.code ? '<div class="code-block" style="margin-bottom:12px;">' + esc(q.code) + '</div>' : '') +
       answerHtml +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;">' +
@@ -2801,6 +2809,32 @@
         });
       });
     }
+    (course.calcQuestions || []).forEach(function (cq) {
+      var qTxt = stripMarkup(cq.question);
+      var firstLine = String(cq.question || '').split('\n')[0] || qTxt;
+      firstLine = stripMarkup(firstLine);
+      list.push({
+        kind: course.id === 'math-2026' ? '参考大题' : '计算大题',
+        badgeCls: 'badge-danger',
+        title: firstLine.slice(0, 48) + (firstLine.length > 48 ? '…' : ''),
+        sub: (cq.tag || '计算题') + (cq.points ? ' · ' + cq.points + '分' : ''),
+        hay: (qTxt + ' ' + (cq.tag || '') + ' ' + stripMarkup(cq.referenceAnswer || '') + ' ' + stripMarkup(cq.scoringTip || '')).toLowerCase(),
+        nav: course.id === 'math-2026'
+          ? { tab: 'labs', labId: 'exam_papers', mathCalcId: cq.id }
+          : { tab: 'practice', practiceSub: 'mock' }
+      });
+    });
+    (course.cheatsheet || []).forEach(function (cs) {
+      var cTxt = stripMarkup(cs.html || '');
+      list.push({
+        kind: '速记小抄',
+        badgeCls: 'badge-accent',
+        title: cs.title || '考前速记小抄',
+        sub: cTxt.slice(0, 44) + (cTxt.length > 44 ? '…' : ''),
+        hay: ((cs.title || '') + ' ' + cTxt).toLowerCase(),
+        nav: { tab: 'me', meSub: 'reference', refMode: 'cheatsheet' }
+      });
+    });
     (course.lessons || []).forEach(function (l) {
       list.push({
         kind: '精讲',
@@ -2882,6 +2916,15 @@
     var modal = document.getElementById('quick-search-modal');
     var inp = document.getElementById('qs-input');
     if (!modal || !inp) return;
+    var ctx = ES.getContext ? ES.getContext() : {};
+    var placeholders = {
+      'math-2026': '搜等价无穷小、洛必达、伴随矩阵、参考卷A/B/C/D、公式…',
+      'pg-2026': '搜 SQL 题号/关键词（如 ON CONFLICT、思明区、第22题）、简答、术语…',
+      'py-2026': '搜 Python 语法、编程题、列表推导、文件读写、术语…',
+      'net-2026': '搜子网划分、TCP 拥塞控制、RIP、ARP、简答、术语…',
+      'marx-2026': '搜矛盾、实践、剩余价值、简答母题、术语…'
+    };
+    inp.placeholder = placeholders[ctx.courseId] || '搜章节、题目、公式、简答或专业术语…';
     qsOpen = true;
     qsCursor = 0;
     modal.classList.remove('hidden');
@@ -3033,8 +3076,210 @@
     }
   });
 
+  // =========================================================================
+  // 8. 手机端随手手指草稿板（出门无纸笔演算高数矩阵/积分/极限）
+  // =========================================================================
+  function initScratchpad() {
+    var fab = document.getElementById('btn-math-scratchpad');
+    var overlay = document.getElementById('scratchpad-overlay');
+    var canvas = document.getElementById('scratchpad-canvas');
+    if (!overlay || !canvas) return;
+    var ctx2d = canvas.getContext('2d');
+    var strokes = []; // { color, width, erase, pts: [[x, y], ...] }
+    var curStroke = null;
+    var drawing = false;
+    var activePointerId = null;
+    var activeTool = 'ink'; // ink | accent | danger | eraser
+    var isSolid = false;
+
+    function resolveInkColor(tool) {
+      var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      if (tool === 'accent') return dark ? '#67c6e5' : '#0f7699';
+      if (tool === 'danger') return dark ? '#f87171' : '#c0392b';
+      return dark ? '#eaf2f7' : '#122130';
+    }
+
+    function resizeAndRedraw() {
+      var rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      redrawAll();
+    }
+
+    function drawStroke(st) {
+      if (!st || !st.pts || !st.pts.length) return;
+      ctx2d.save();
+      ctx2d.lineCap = 'round';
+      ctx2d.lineJoin = 'round';
+      if (st.erase) {
+        ctx2d.globalCompositeOperation = 'destination-out';
+        ctx2d.strokeStyle = 'rgba(0,0,0,1)';
+        ctx2d.lineWidth = st.width || 22;
+      } else {
+        ctx2d.globalCompositeOperation = 'source-over';
+        ctx2d.strokeStyle = resolveInkColor(st.tool);
+        ctx2d.lineWidth = st.width || 2.8;
+      }
+      ctx2d.beginPath();
+      var pts = st.pts;
+      if (pts.length === 1) {
+        ctx2d.arc(pts[0][0], pts[0][1], (ctx2d.lineWidth || 2.8) / 2, 0, Math.PI * 2);
+        ctx2d.fillStyle = st.erase ? 'rgba(0,0,0,1)' : resolveInkColor(st.tool);
+        ctx2d.fill();
+      } else {
+        ctx2d.moveTo(pts[0][0], pts[0][1]);
+        for (var i = 1; i < pts.length - 1; i++) {
+          var mx = (pts[i][0] + pts[i + 1][0]) / 2;
+          var my = (pts[i][1] + pts[i + 1][1]) / 2;
+          ctx2d.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+        }
+        var last = pts[pts.length - 1];
+        ctx2d.lineTo(last[0], last[1]);
+        ctx2d.stroke();
+      }
+      ctx2d.restore();
+    }
+
+    function redrawAll() {
+      var rect = canvas.getBoundingClientRect();
+      ctx2d.clearRect(0, 0, rect.width || canvas.width, rect.height || canvas.height);
+      for (var i = 0; i < strokes.length; i++) drawStroke(strokes[i]);
+    }
+
+    function updateHint() {
+      var hint = document.getElementById('scratchpad-empty-hint');
+      if (hint) hint.classList.toggle('hidden', strokes.length > 0);
+      var undoBtn = document.getElementById('sp-undo');
+      if (undoBtn) undoBtn.disabled = strokes.length === 0;
+    }
+
+    function syncToolBtns() {
+      overlay.querySelectorAll('[data-sp-tool]').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-sp-tool') === activeTool);
+      });
+      var modeBtn = document.getElementById('sp-backdrop');
+      if (modeBtn) modeBtn.textContent = isSolid ? '🪟 半透明看题' : '📄 实底白纸';
+      overlay.classList.toggle('is-solid', isSolid);
+    }
+
+    function openPad() {
+      overlay.classList.remove('hidden');
+      document.body.classList.add('scratchpad-open');
+      syncToolBtns();
+      updateHint();
+      requestAnimationFrame(resizeAndRedraw);
+    }
+
+    function closePad() {
+      overlay.classList.add('hidden');
+      document.body.classList.remove('scratchpad-open');
+    }
+
+    function getPt(e) {
+      var rect = canvas.getBoundingClientRect();
+      return [e.clientX - rect.left, e.clientY - rect.top];
+    }
+
+    canvas.addEventListener('pointerdown', function (e) {
+      if (e.button && e.button !== 0) return;
+      e.preventDefault();
+      drawing = true;
+      activePointerId = e.pointerId;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      var pt = getPt(e);
+      curStroke = {
+        tool: activeTool,
+        erase: activeTool === 'eraser',
+        width: activeTool === 'eraser' ? 24 : 2.8,
+        pts: [pt]
+      };
+      strokes.push(curStroke);
+      if (strokes.length > 60) strokes.shift();
+      drawStroke(curStroke);
+      updateHint();
+    });
+
+    canvas.addEventListener('pointermove', function (e) {
+      if (!drawing || e.pointerId !== activePointerId || !curStroke) return;
+      e.preventDefault();
+      var pt = getPt(e);
+      var prev = curStroke.pts[curStroke.pts.length - 1];
+      var dx = pt[0] - prev[0], dy = pt[1] - prev[1];
+      if (dx * dx + dy * dy < 2.2) return;
+      curStroke.pts.push(pt);
+      redrawAll();
+    });
+
+    function endDraw(e) {
+      if (!drawing || (e && e.pointerId !== activePointerId)) return;
+      drawing = false;
+      curStroke = null;
+      activePointerId = null;
+    }
+    canvas.addEventListener('pointerup', endDraw);
+    canvas.addEventListener('pointercancel', endDraw);
+
+    overlay.addEventListener('click', function (e) {
+      var tBtn = e.target.closest('[data-sp-tool]');
+      if (tBtn) {
+        activeTool = tBtn.getAttribute('data-sp-tool');
+        syncToolBtns();
+        return;
+      }
+      if (e.target.closest('#sp-undo')) {
+        if (strokes.length) { strokes.pop(); redrawAll(); updateHint(); }
+        return;
+      }
+      if (e.target.closest('#sp-clear')) {
+        strokes = [];
+        redrawAll();
+        updateHint();
+        return;
+      }
+      if (e.target.closest('#sp-backdrop')) {
+        isSolid = !isSolid;
+        syncToolBtns();
+        return;
+      }
+      if (e.target.closest('#sp-close')) {
+        closePad();
+        return;
+      }
+    });
+
+    if (fab) {
+      fab.addEventListener('click', function () {
+        if (overlay.classList.contains('hidden')) openPad();
+        else closePad();
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('[data-open-scratchpad]')) {
+        openPad();
+      }
+    });
+
+    window.addEventListener('resize', function () {
+      if (!overlay.classList.contains('hidden')) resizeAndRedraw();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !overlay.classList.contains('hidden')) {
+        e.preventDefault();
+        closePad();
+      }
+    });
+
+    ES.scratchpad = { open: openPad, close: closePad, toggle: function () { overlay.classList.contains('hidden') ? openPad() : closePad(); } };
+  }
+
   window.addEventListener('DOMContentLoaded', function () {
     bindQuickSearch();
     bindPowerKeyboard();
+    initScratchpad();
   });
 })();

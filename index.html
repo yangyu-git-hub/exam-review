@@ -2,18 +2,16 @@
 <html lang="zh-Hans" data-theme-name="refract" data-motion="on">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#faf9f6" id="meta-theme-color" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>期末速通舱 · 零基础互动复习 App</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300;400;500&family=Funnel+Sans:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23faf9f6'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%230f7699' stroke-width='6'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="css/style.css?v=44" />
+  <link rel="stylesheet" href="css/style.css?v=45" />
 </head>
 <body>
   <a href="#main-content" class="skip-link">跳到正文内容</a>
@@ -138,7 +136,7 @@
     <div class="qs-dialog">
       <div class="qs-input-row">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
-        <input id="qs-input" type="search" autocomplete="off" placeholder="搜 SQL 题号/关键词（如 ON CONFLICT、思明区、第22题）、简答、术语…" aria-label="搜索课程内容" />
+        <input id="qs-input" type="search" autocomplete="off" placeholder="搜章节、题目、公式、简答或专业术语…" aria-label="搜索课程内容" />
         <button id="btn-qs-close" type="button" class="close-btn" aria-label="关闭搜索">✕</button>
       </div>
       <div id="qs-results" class="qs-results"></div>
@@ -146,31 +144,58 @@
     </div>
   </div>
 
+  <!-- 高数手机端悬浮草稿板按钮与全屏手指演算层 -->
+  <button type="button" id="btn-math-scratchpad" class="math-fab" aria-label="打开手指草稿板" title="随手草稿板（看题直接演算）">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    <span>草稿</span>
+  </button>
+
+  <div id="scratchpad-overlay" class="scratchpad-overlay hidden" role="dialog" aria-modal="true" aria-label="随手手指草稿板">
+    <div class="scratchpad-bar">
+      <div class="sp-tools">
+        <button type="button" class="sp-color-btn active" data-sp-tool="ink" aria-label="墨黑笔"><span class="sp-dot sp-dot-ink"></span></button>
+        <button type="button" class="sp-color-btn" data-sp-tool="accent" aria-label="青蓝笔"><span class="sp-dot sp-dot-accent"></span></button>
+        <button type="button" class="sp-color-btn" data-sp-tool="danger" aria-label="红笔批注"><span class="sp-dot sp-dot-danger"></span></button>
+        <button type="button" class="mini-btn sp-tool-btn" data-sp-tool="eraser" aria-label="橡皮擦">橡皮</button>
+      </div>
+      <div class="sp-actions">
+        <button type="button" class="mini-btn" id="sp-backdrop" title="切换半透明看题或实底白纸">📄 实底白纸</button>
+        <button type="button" class="mini-btn" id="sp-undo" disabled>↩ 撤销</button>
+        <button type="button" class="mini-btn" id="sp-clear">清空</button>
+        <button type="button" class="close-btn" id="sp-close" aria-label="关闭草稿板">✕</button>
+      </div>
+    </div>
+    <div class="scratchpad-stage">
+      <canvas id="scratchpad-canvas" class="scratchpad-canvas"></canvas>
+      <div id="scratchpad-empty-hint" class="scratchpad-empty-hint">✍️ 用手指直接在此演算矩阵消元 / 凑微分 / 换元上下限（关掉前会保留笔迹）</div>
+    </div>
+  </div>
+
   <!-- Toast 轻提示 -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <!-- 课程数据包与引擎脚本（零外部依赖） -->
-  <script src="courses/registry.js?v=44"></script>
-  <script src="courses/net-2026.js?v=44"></script>
-  <script src="courses/net-2026-bank.js?v=44"></script>
-  <script src="courses/py-2026.js?v=44"></script>
-  <script src="courses/py-2026-bank.js?v=44"></script>
-  <script src="courses/pg-2026.js?v=44"></script>
-  <script src="courses/pg-2026-bank.js?v=44"></script>
-  <script src="courses/math-2026.js?v=44"></script>
-  <script src="courses/math-2026-bank.js?v=44"></script>
-  <script src="courses/marx-2026.js?v=44"></script>
-  <script src="courses/marx-2026-bank.js?v=44"></script>
-  <script src="courses/lesson-drills.js?v=44"></script>
-  <script src="js/labs-net.js?v=44"></script>
-  <script src="js/labs-py.js?v=44"></script>
-  <script src="js/labs-pg.js?v=44"></script>
-  <script src="js/labs-math.js?v=44"></script>
-  <script src="js/labs-marx.js?v=44"></script>
-  <script src="js/engine.js?v=44"></script>
-  <script src="js/recite-studio.js?v=44"></script>
-  <script src="js/power-tools.js?v=44"></script>
-  <script src="js/ai-tutor.js?v=44"></script>
+  <script src="courses/registry.js?v=45"></script>
+  <script src="courses/net-2026.js?v=45"></script>
+  <script src="courses/net-2026-bank.js?v=45"></script>
+  <script src="courses/py-2026.js?v=45"></script>
+  <script src="courses/py-2026-bank.js?v=45"></script>
+  <script src="courses/pg-2026.js?v=45"></script>
+  <script src="courses/pg-2026-bank.js?v=45"></script>
+  <script src="courses/math-2026.js?v=45"></script>
+  <script src="courses/math-2026-bank.js?v=45"></script>
+  <script src="courses/marx-2026.js?v=45"></script>
+  <script src="courses/marx-2026-bank.js?v=45"></script>
+  <script src="courses/lesson-drills.js?v=45"></script>
+  <script src="js/labs-net.js?v=45"></script>
+  <script src="js/labs-py.js?v=45"></script>
+  <script src="js/labs-pg.js?v=45"></script>
+  <script src="js/labs-math.js?v=45"></script>
+  <script src="js/labs-marx.js?v=45"></script>
+  <script src="js/engine.js?v=45"></script>
+  <script src="js/recite-studio.js?v=45"></script>
+  <script src="js/power-tools.js?v=45"></script>
+  <script src="js/ai-tutor.js?v=45"></script>
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       window.addEventListener('load', function () {

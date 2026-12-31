@@ -1,12 +1,15 @@
 /**
- * 高等数学（微积分 + 线性代数）互动速算训练营（纯原生 JS，零外部依赖）
- * 1. limit_calc  : 极限与洛必达速算训练（随机无限出题 + 教材原题模式 + 分步解析）
- * 2. deriv_int   : 导数、积分与定积分闯关器（含考前速查折叠卡 + 真题验算）
- * 3. det_matrix  : 2/3 阶行列式与精确分数逆矩阵实时演示器 + 伴随/行列式性质速算训练
+ * 高等数学（微积分 + 线性代数）互动速算与 4 套参考卷大题训练营（纯原生 JS，零外部依赖）
+ * 0. exam_papers : 4 套期末参考卷 20 道完整计算大题手机直刷卡（套卷筛选 + 易错提示 + 分步详解 + 草稿板）
+ * 1. limit_calc  : 极限与洛必达速算训练（随机无限出题 + 教材原题模式 + 手机快捷符号键 + 分步解析）
+ * 2. deriv_int   : 导数、积分与定积分闯关器（含考前速查折叠卡 + 题号进度条）
+ * 3. det_matrix  : 2/3 阶行列式与精确分数逆矩阵实时演示器（支持手机负号即时算）+ 伴随/行列式性质速算训练
  * 4. rank_system : 矩阵秩、向量相关性与线性方程组判解/通解训练营（直击模拟卷 54 分大头）
  */
 (function () {
   'use strict';
+
+  var pendingCalcId = null;
 
   function esc(s) {
     return String(s == null ? '' : s)
@@ -21,6 +24,17 @@
     return (window.ExamSprint && window.ExamSprint.formatMath)
       ? window.ExamSprint.formatMath(safe)
       : safe;
+  }
+
+  function fmtMultiline(s) {
+    var lines = String(s == null ? '' : s).split('\n');
+    return lines.map(function (line) {
+      var isMatrixLine = /^\s*\[.*\]\s*$/.test(line) || /────+→/.test(line);
+      var html = fmt(line);
+      return isMatrixLine
+        ? '<div class="math-matrix-line">' + html + '</div>'
+        : '<div class="math-text-line">' + html + '</div>';
+    }).join('');
   }
 
   function gcd(a, b) {
@@ -39,9 +53,12 @@
     return den === 1 ? String(num) : (num + '/' + den);
   }
 
-  // 解析用户输入的有理数（支持分数如 -6/5、小数如 -1.2）
+  // 解析用户输入的有理数（支持分数如 -6/5、小数如 -1.2、全角负号/斜杠）
   function parseNum(raw) {
-    var s = String(raw || '').trim().replace(/\s+/g, '').replace(/−/g, '-');
+    var s = String(raw || '').trim()
+      .replace(/\s+/g, '')
+      .replace(/[−–—]/g, '-')
+      .replace(/／/g, '/');
     if (!s) return NaN;
     if (/^[+-]?\d+(\.\d+)?\/[+-]?\d+(\.\d+)?$/.test(s)) {
       var parts = s.split('/');
@@ -63,6 +80,213 @@
 
   function pick(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function insertIntoInput(inputEl, tok) {
+    if (!inputEl) return;
+    if (tok === 'CLR') {
+      inputEl.value = '';
+      inputEl.focus();
+      return;
+    }
+    if (tok === 'BS') {
+      inputEl.value = inputEl.value.slice(0, -1);
+      inputEl.focus();
+      return;
+    }
+    var start = typeof inputEl.selectionStart === 'number' ? inputEl.selectionStart : inputEl.value.length;
+    var end = typeof inputEl.selectionEnd === 'number' ? inputEl.selectionEnd : inputEl.value.length;
+    var cur = inputEl.value;
+    if (tok === '-' && start === 0 && cur.charAt(0) === '-') {
+      inputEl.value = cur.slice(1);
+    } else {
+      inputEl.value = cur.slice(0, start) + tok + cur.slice(end);
+      var nextPos = start + tok.length;
+      try { inputEl.setSelectionRange(nextPos, nextPos); } catch (e) {}
+    }
+    inputEl.focus();
+  }
+
+  function buildQuickMathKeys(targetId) {
+    var keys = [
+      { tok: '-', label: '− 负号' },
+      { tok: '/', label: '/ 分数线' },
+      { tok: '.', label: '. 小数点' },
+      { tok: '1/2', label: '1/2' },
+      { tok: '0', label: '0' },
+      { tok: 'BS', label: '⌫' },
+      { tok: 'CLR', label: '清空' }
+    ];
+    return '<div class="math-quick-keys" role="group" aria-label="快捷数学符号输入">' +
+      keys.map(function (k) {
+        return '<button type="button" class="math-pad-key" data-pad-target="' + targetId + '" data-pad-tok="' + esc(k.tok) + '">' + esc(k.label) + '</button>';
+      }).join('') +
+    '</div>';
+  }
+
+  // =========================================================================
+  // Lab 0：4 套期末参考卷 20 道完整计算大题手机直刷卡
+  // =========================================================================
+  function examPapersLab(container, ctx) {
+    var mathCourse = (window.ExamSprint.courses || []).find(function (c) { return c.id === 'math-2026'; });
+    var all = (mathCourse && mathCourse.calcQuestions) ? mathCourse.calcQuestions : [];
+    if (!all.length) {
+      container.innerHTML = '<div class="card"><p class="muted">暂无参考卷大题数据。</p></div>';
+      return;
+    }
+
+    var paperTags = [];
+    all.forEach(function (q) {
+      if (q.tag && paperTags.indexOf(q.tag) < 0) paperTags.push(q.tag);
+    });
+
+    var filterTag = 'all';
+    var cursor = 0;
+    var showTip = false;
+    var showSol = false;
+
+    if (pendingCalcId) {
+      var targetIdx = all.findIndex(function (q) { return q.id === pendingCalcId; });
+      if (targetIdx >= 0) {
+        filterTag = 'all';
+        cursor = targetIdx;
+      }
+      pendingCalcId = null;
+    }
+
+    function getFiltered() {
+      if (filterTag === 'all') return all;
+      if (filterTag === 'unsolved') {
+        return all.filter(function (q) { return !(ctx.isSolved && ctx.isSolved('exam_papers', q.id)); });
+      }
+      return all.filter(function (q) { return q.tag === filterTag; });
+    }
+
+    function countSolved() {
+      if (!ctx.isSolved) return 0;
+      return all.filter(function (q) { return ctx.isSolved('exam_papers', q.id); }).length;
+    }
+
+    function render() {
+      var list = getFiltered();
+      var solvedCnt = countSolved();
+      var unsolvedCnt = all.length - solvedCnt;
+
+      var filterHtml = '<div class="pill-tabs math-paper-filters" style="margin-top:0;margin-bottom:10px;">' +
+        '<button type="button" class="pill-tab ' + (filterTag === 'all' ? 'active' : '') + '" data-ep-filter="all">全部 (' + all.length + ')</button>' +
+        '<button type="button" class="pill-tab ' + (filterTag === 'unsolved' ? 'active' : '') + '" data-ep-filter="unsolved">未掌握 (' + unsolvedCnt + ')</button>' +
+        paperTags.map(function (tg) {
+          var cnt = all.filter(function (q) { return q.tag === tg; }).length;
+          var shortLabel = tg.replace(/·.*$/, '') + ' (' + cnt + ')';
+          return '<button type="button" class="pill-tab ' + (filterTag === tg ? 'active' : '') + '" data-ep-filter="' + esc(tg) + '" title="' + esc(tg) + '">' + esc(shortLabel) + '</button>';
+        }).join('') +
+      '</div>';
+
+      if (!list.length) {
+        container.innerHTML = '<div class="card">' +
+          '<div class="section-title"><span>📄 4 套参考卷大题精刷</span><span class="badge badge-ok">已掌握 ' + solvedCnt + ' / ' + all.length + '</span></div>' +
+          filterHtml +
+          '<div style="text-align:center;padding:22px 10px;">' +
+            '<div style="font-size:32px;">🎉</div>' +
+            '<h3 style="margin:8px 0 6px;">20 道参考卷大题全部掌握！</h3>' +
+            '<p class="muted" style="margin:0 0 12px;">点「全部」可以二刷复盘，或去模拟考检验综合手感。</p>' +
+            '<button type="button" class="btn btn-primary btn-sm" data-ep-filter="all">回看全部 20 题</button>' +
+          '</div></div>';
+        return;
+      }
+
+      if (cursor >= list.length) cursor = 0;
+      if (cursor < 0) cursor = list.length - 1;
+      var q = list[cursor];
+      var isDone = !!(ctx.isSolved && ctx.isSolved('exam_papers', q.id));
+
+      var dotsHtml = '<div class="math-dot-strip">' +
+        list.map(function (item, idx) {
+          var dDone = !!(ctx.isSolved && ctx.isSolved('exam_papers', item.id));
+          return '<button type="button" class="math-q-dot' + (idx === cursor ? ' current' : '') + (dDone ? ' solved' : '') + '" data-ep-jump="' + idx + '">' + (idx + 1) + '</button>';
+        }).join('') +
+      '</div>';
+
+      container.innerHTML =
+        '<div class="card">' +
+          '<div class="section-title"><span>📄 4 套参考卷 20 大题直刷</span><span class="badge badge-ok">已掌握 ' + solvedCnt + ' / ' + all.length + '</span></div>' +
+          '<p class="muted" style="margin:0 0 10px;font-size:13px;">手机无纸笔推荐刷法：<strong>先看题想思路 → 点提示防坑 → 展开对步骤</strong>，需要消元/换元随时点「✍️ 草稿板」手写演算！</p>' +
+          filterHtml +
+          dotsHtml +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 8px;">' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+              '<span class="badge badge-warn">' + esc(q.tag || '参考卷大题') + '</span>' +
+              (q.points ? '<span class="badge">' + q.points + ' 分</span>' : '') +
+              (isDone ? '<span class="badge badge-ok">✓ 已掌握</span>' : '') +
+            '</div>' +
+            '<span class="muted mono" style="font-size:12.5px;"><strong>' + (cursor + 1) + '</strong> / ' + list.length + '</span>' +
+          '</div>' +
+          '<div class="math-calc-block math-calc-stem">' + fmtMultiline(q.question) + '</div>' +
+          '<div class="btn-row" style="margin-top:12px;">' +
+            (q.scoringTip ? '<button type="button" class="btn ' + (showTip ? 'btn-soft' : 'btn-outline') + ' btn-sm" id="ep-toggle-tip">' + (showTip ? '收起易错提示' : '💡 看易错提示') + '</button>' : '') +
+            '<button type="button" class="btn ' + (showSol ? 'btn-soft' : 'btn-primary') + ' btn-sm" id="ep-toggle-sol">' + (showSol ? '🙈 遮盖标准详解' : '📌 展开标准分步详解') + '</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" data-open-scratchpad="1">✍️ 打开草稿板</button>' +
+          '</div>' +
+          (showTip && q.scoringTip ? '<div class="callout trap" style="margin-top:10px;"><div class="callout-title">⚠️ 考场防扣分提示</div><div>' + fmt(q.scoringTip) + '</div></div>' : '') +
+          (showSol ? '<div class="callout exam" style="margin-top:10px;"><div class="callout-title">📌 标准分步详解</div><div class="math-calc-block math-calc-ans">' + fmtMultiline(q.referenceAnswer) + '</div></div>' : '') +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--color-rule-2);">' +
+            '<button type="button" class="btn btn-outline btn-sm" id="ep-prev">← 上一题</button>' +
+            '<button type="button" class="btn ' + (isDone ? 'btn-soft' : 'btn-primary') + ' btn-sm" id="ep-mark-done">' + (isDone ? '✓ 已掌握（点此切下一题）' : '✓ 标记已掌握') + '</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="ep-next">下一题 →</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    container.addEventListener('click', function (e) {
+      var fBtn = e.target.closest('[data-ep-filter]');
+      if (fBtn) {
+        filterTag = fBtn.getAttribute('data-ep-filter');
+        cursor = 0; showTip = false; showSol = false;
+        render(); return;
+      }
+      var jBtn = e.target.closest('[data-ep-jump]');
+      if (jBtn) {
+        cursor = parseInt(jBtn.getAttribute('data-ep-jump'), 10) || 0;
+        showTip = false; showSol = false;
+        render(); return;
+      }
+      if (e.target.id === 'ep-toggle-tip') { showTip = !showTip; render(); return; }
+      if (e.target.id === 'ep-toggle-sol') { showSol = !showSol; render(); return; }
+      if (e.target.id === 'ep-prev') {
+        var listP = getFiltered();
+        if (listP.length) cursor = (cursor - 1 + listP.length) % listP.length;
+        showTip = false; showSol = false;
+        render(); return;
+      }
+      if (e.target.id === 'ep-next') {
+        var listN = getFiltered();
+        if (listN.length) cursor = (cursor + 1) % listN.length;
+        showTip = false; showSol = false;
+        render(); return;
+      }
+      if (e.target.id === 'ep-mark-done') {
+        var listD = getFiltered();
+        var curQ = listD[cursor];
+        if (!curQ) return;
+        var already = !!(ctx.isSolved && ctx.isSolved('exam_papers', curQ.id));
+        if (!already) {
+          if (ctx.markSolved) ctx.markSolved('exam_papers', curQ.id, all.length);
+          if (ctx.showToast) ctx.showToast('已标记掌握「' + (curQ.tag || '本题') + '」✓');
+        }
+        var nextList = getFiltered();
+        if (nextList.length) {
+          if (filterTag === 'unsolved') {
+            if (cursor >= nextList.length) cursor = 0;
+          } else {
+            cursor = (cursor + 1) % nextList.length;
+          }
+        }
+        showTip = false; showSol = false;
+        render(); return;
+      }
+    });
+
+    render();
   }
 
   // =========================================================================
@@ -219,6 +443,24 @@
 
     var cur = ORIG_LIST[0];
 
+    function checkLimitAnswer() {
+      var inp = document.getElementById('lm-input');
+      userVal = inp ? inp.value : '';
+      if (!userVal.trim()) { ctx.showToast('先输入你的计算结果再核对哦！'); return; }
+      var ok = numMatch(userVal, cur.answer);
+      score.total += 1;
+      if (ok) {
+        score.ok += 1;
+        if (mode === 'orig' && ctx.markSolved) ctx.markSolved('limit_calc', 'orig-' + origIdx, ORIG_LIST.length);
+      }
+      ctx.recordResult('limit_calc', ok);
+      feedback = ok
+        ? { ok: true, title: '✅ 算得又快又准！', msg: '标准答案：' + cur.answerText + '。继续下一题保持手感！' }
+        : { ok: false, title: '❌ 差一点点，标准答案是：' + cur.answerText, msg: '点下方解析核对一下哪一步符号或系数算错了！' };
+      showSteps = true;
+      render();
+    }
+
     function render() {
       container.innerHTML =
         '<div class="card">' +
@@ -226,22 +468,38 @@
           '<div class="btn-row" style="margin-top:0;margin-bottom:12px;">' +
             '<button type="button" class="btn btn-sm ' + (mode === 'orig' ? 'btn-primary' : 'btn-outline') + '" data-lm-mode="orig">📌 教材练习原题 (' + (origIdx + 1) + '/' + ORIG_LIST.length + ')</button>' +
             '<button type="button" class="btn btn-sm ' + (mode === 'rand' ? 'btn-primary' : 'btn-outline') + '" data-lm-mode="rand">🎲 随机生成新题</button>' +
+            '<button type="button" class="btn btn-sm btn-outline" data-open-scratchpad="1">✍️ 草稿板</button>' +
           '</div>' +
           '<span class="badge badge-warn">' + fmt(cur.tag) + '</span>' +
           '<div class="math-exam-stem">' + fmt(cur.prompt) + '</div>' +
           '<div class="muted" style="font-size:13px;margin-bottom:10px;">💡 思路提示：' + fmt(cur.hint) + '</div>' +
           '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
-            '<input type="text" id="lm-input" class="search-bar" style="flex:1;min-width:150px;margin:0;" placeholder="输入数字或分数，如 18、-6/5、0.5" value="' + esc(userVal) + '" />' +
+            '<input type="text" id="lm-input" class="search-bar" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" enterkeyhint="done" style="flex:1;min-width:150px;margin:0;" placeholder="输入数字或分数，如 18、-6/5、0.5" value="' + esc(userVal) + '" />' +
             '<button type="button" class="btn btn-primary btn-sm" id="lm-check">核对答案</button>' +
             '<button type="button" class="btn btn-outline btn-sm" id="lm-toggle-step">' + (showSteps ? '收起解析' : '看套路解析') + '</button>' +
             '<button type="button" class="btn btn-soft btn-sm" id="lm-next">下一题 →</button>' +
           '</div>' +
+          buildQuickMathKeys('lm-input') +
           (feedback ? '<div class="callout ' + (feedback.ok ? 'exam' : 'trap') + '" style="margin-top:12px;"><div class="callout-title">' + fmt(feedback.title) + '</div><div>' + fmt(feedback.msg) + '</div></div>' : '') +
           (showSteps ? '<div class="callout analogy" style="margin-top:12px;"><div class="callout-title">📝 零基础分步套路</div><div>' + cur.steps.map(fmt).join('<br>') + '</div></div>' : '') +
         '</div>';
     }
 
+    container.addEventListener('keydown', function (e) {
+      if (e.target && e.target.id === 'lm-input' && e.key === 'Enter') {
+        e.preventDefault();
+        checkLimitAnswer();
+      }
+    });
+
     container.addEventListener('click', function (e) {
+      var padBtn = e.target.closest('[data-pad-tok]');
+      if (padBtn) {
+        var inpP = document.getElementById(padBtn.getAttribute('data-pad-target'));
+        insertIntoInput(inpP, padBtn.getAttribute('data-pad-tok'));
+        if (inpP) userVal = inpP.value;
+        return;
+      }
       var mBtn = e.target.closest('[data-lm-mode]');
       if (mBtn) {
         mode = mBtn.getAttribute('data-lm-mode');
@@ -249,20 +507,7 @@
         userVal = ''; feedback = null; showSteps = false;
         render(); return;
       }
-      if (e.target.id === 'lm-check') {
-        var inp = document.getElementById('lm-input');
-        userVal = inp ? inp.value : '';
-        if (!userVal.trim()) { ctx.showToast('先输入你的计算结果再核对哦！'); return; }
-        var ok = numMatch(userVal, cur.answer);
-        score.total += 1;
-        if (ok) score.ok += 1;
-        ctx.recordResult('limit_calc', ok);
-        feedback = ok
-          ? { ok: true, title: '✅ 算得又快又准！', msg: '标准答案：' + cur.answerText + '。继续下一题保持手感！' }
-          : { ok: false, title: '❌ 差一点点，标准答案是：' + cur.answerText, msg: '点下方解析核对一下哪一步符号或系数算错了！' };
-        showSteps = true;
-        render(); return;
-      }
+      if (e.target.id === 'lm-check') { checkLimitAnswer(); return; }
       if (e.target.id === 'lm-toggle-step') {
         var inp2 = document.getElementById('lm-input');
         if (inp2) userVal = inp2.value;
@@ -358,11 +603,22 @@
     function render() {
       var t = TASKS[idx];
       var letters = ['A', 'B', 'C', 'D'];
+      var dotsHtml = '<div class="math-dot-strip">' +
+        TASKS.map(function (_, i) {
+          var solved = !!(ctx.isSolved && ctx.isSolved('deriv_int', 'di-' + i));
+          return '<button type="button" class="math-q-dot' + (i === idx ? ' current' : '') + (solved ? ' solved' : '') + '" data-di-jump="' + i + '">' + (i + 1) + '</button>';
+        }).join('') +
+      '</div>';
+
       var html = '<div class="card">' +
         '<div class="section-title"><span>📐 导数与积分真题闯关</span><span class="badge badge-ok">答对 ' + score.ok + ' / ' + score.total + '</span></div>' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">' +
+        dotsHtml +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 10px;flex-wrap:wrap;">' +
           '<span class="badge badge-warn">' + esc(t.tag) + '（' + (idx + 1) + '/' + TASKS.length + '）</span>' +
-          '<button type="button" class="mini-btn" id="di-cheat-btn">' + (showCheat ? '收起速查卡' : '⚡ 翻看求导/积分口诀') + '</button>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="mini-btn" id="di-cheat-btn">' + (showCheat ? '收起速查卡' : '⚡ 口诀速查') + '</button>' +
+            '<button type="button" class="mini-btn" data-open-scratchpad="1">✍️ 草稿板</button>' +
+          '</div>' +
         '</div>';
 
       if (showCheat) {
@@ -405,12 +661,17 @@
 
     container.addEventListener('click', function (e) {
       if (e.target.id === 'di-cheat-btn') { showCheat = !showCheat; render(); return; }
+      var jBtn = e.target.closest('[data-di-jump]');
+      if (jBtn) { idx = parseInt(jBtn.getAttribute('data-di-jump'), 10) || 0; picked = null; render(); return; }
       var opt = e.target.closest('[data-di-opt]');
       if (opt && picked === null) {
         picked = parseInt(opt.getAttribute('data-di-opt'), 10);
         var ok = picked === TASKS[idx].ans;
         score.total += 1;
-        if (ok) score.ok += 1;
+        if (ok) {
+          score.ok += 1;
+          if (ctx.markSolved) ctx.markSolved('deriv_int', 'di-' + idx, TASKS.length);
+        }
         ctx.recordResult('deriv_int', ok);
         render(); return;
       }
@@ -425,7 +686,6 @@
   // Lab 3：行列式与逆矩阵实时演示器 + 模拟卷性质公式速算
   // =========================================================================
   function detMatrixLab(container, ctx) {
-    // 默认填入模拟卷三大题 1 的 3 阶矩阵 A = [2,0,1; 1,-2,-1; -1,3,2]
     var mat = [
       [2, 0, 1],
       [1, -2, -1],
@@ -440,7 +700,6 @@
       { name: '模拟卷四.2 系数阵 C', m: [[1, 1, 1], [1, -1, 1], [-2, -1, 0]] }
     ];
 
-    // 下半区公式速算题
     var fScore = { ok: 0, total: 0 };
     var fUser = '';
     var fFeedback = null;
@@ -452,6 +711,7 @@
         var db = pick([-2, 2, 3, 4]);
         var ans = Math.pow(k, 3) * da * db;
         return {
+          key: 'kABT',
           tag: '模拟卷填空 2 同型 · |kABᵀ|',
           q: '设 A, B 为 3 阶方阵，|A| = ' + da + '，|B| = ' + db + '，求 |' + k + 'ABᵀ| = ?',
           ans: ans,
@@ -461,12 +721,12 @@
       } else if (kind === 2) {
         var dA = pick([2, 3, -2]);
         var m = pick([2, 3]);
-        // |(mA)^-1 + A*| = |(1/m + dA) A^-1| = (1/m + dA)^3 / dA
         var numC = 1 + m * dA;
         var denC = m;
         var numAns = Math.pow(numC, 3);
         var denAns = Math.pow(denC, 3) * dA;
         return {
+          key: 'adjInv',
           tag: '模拟卷三.2 同型 · |(mA)⁻¹ + A*|',
           q: '已知 3 阶方阵 |A| = ' + dA + '，A* 为伴随矩阵，求 |(' + m + 'A)⁻¹ + A*| = ?（填分数如 125/16）',
           ans: numAns / denAns,
@@ -474,12 +734,11 @@
           exp: '由 A* = |A|A⁻¹ = ' + dA + 'A⁻¹，合并得 |(' + fmtFrac(numC, denC) + ')A⁻¹| = (' + fmtFrac(numC, denC) + ')³ · (1/' + dA + ') = ' + fmtFrac(numAns, denAns) + '。'
         };
       } else {
-        // 3阶某行元素与余子式求 D（防坑题）
         var a1 = pick([-1, 1, 2]), a2 = pick([1, 2, -2]), a3 = pick([-1, 2, 3]);
         var m1 = pick([2, 3, -2]), m2 = pick([1, -3, 4]), m3 = pick([2, -1, 3]);
-        // 第 2 行：i=2, j=1,2,3 -> 符号 -, +, -
         var ans = -a1 * m1 + a2 * m2 - a3 * m3;
         return {
+          key: 'cofactor',
           tag: '练习册 P3 坑题 · 余子式转代数余子式',
           q: '3 阶行列式 D 第 2 行元素为 (' + a1 + ', ' + a2 + ', ' + a3 + ')，其对应【余子式】为 (' + m1 + ', ' + m2 + ', ' + m3 + ')，求 D = ?',
           ans: ans,
@@ -489,6 +748,7 @@
       }
     }
     var curQ = {
+      key: 'origAdj',
       tag: '模拟卷三.2 原题 · |(2A)⁻¹ + A*|',
       q: '已知 3 阶方阵 |A| = 2，A* 为伴随矩阵，求 |(2A)⁻¹ + A*| = ?（填分数如 125/16）',
       ans: 125 / 16,
@@ -504,7 +764,6 @@
       var c21 = -(b * i - c * h), c22 = (a * i - c * g), c23 = -(a * h - b * g);
       var c31 = (b * f - c * e), c32 = -(a * f - c * d), c33 = (a * e - b * d);
       var det = a * c11 + b * c12 + c * c13;
-      // 伴随矩阵是代数余子式矩阵的转置！
       var adj = [
         [c11, c21, c31],
         [c12, c22, c32],
@@ -513,7 +772,7 @@
       return { det: det, c11: c11, c12: c12, c13: c13, adj: adj };
     }
 
-    function render() {
+    function buildLiveResultHtml() {
       var res = calc3x3(mat);
       var invHtml = '';
       if (res.det !== 0) {
@@ -526,30 +785,50 @@
       } else {
         invHtml = '<div class="callout trap" style="margin:8px 0 0;"><div class="callout-title">❌ |A| = 0 → 矩阵不可逆（奇异 / 列向量线性相关）！</div><div>行列式为 0 说明 R(A) &lt; 3，无法求逆矩阵。</div></div>';
       }
+      return '<div class="callout-title">📐 按第 1 行展开实时过程</div>' +
+        '<div>|A| = (' + mat[0][0] + ')×(' + res.c11 + ') + (' + mat[0][1] + ')×(' + res.c12 + ') + (' + mat[0][2] + ')×(' + res.c13 + ') = <strong>' + res.det + '</strong></div>' +
+        invHtml;
+    }
 
-      var gridHtml = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:260px;margin:10px auto;">';
+    function checkFormulaAns() {
+      var inp = document.getElementById('dm-ans');
+      fUser = inp ? inp.value : '';
+      if (!fUser.trim()) { ctx.showToast('请输入你的答案！'); return; }
+      var ok = numMatch(fUser, curQ.ans);
+      fScore.total += 1;
+      if (ok) {
+        fScore.ok += 1;
+        if (ctx.markSolved) ctx.markSolved('det_matrix', curQ.key || 'f', 4);
+      }
+      ctx.recordResult('det_matrix', ok);
+      fFeedback = {
+        ok: ok,
+        title: ok ? '✅ 完全正确！答案就是 ' + curQ.ansText : '❌ 算错了，正确答案是 ' + curQ.ansText,
+        exp: curQ.exp
+      };
+      render();
+    }
+
+    function render() {
+      var gridHtml = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:270px;margin:10px auto;">';
       for (var r = 0; r < 3; r++) {
         for (var c = 0; c < 3; c++) {
-          gridHtml += '<input type="number" class="search-bar" data-mcell="' + r + ',' + c + '" style="margin:0;padding:8px 4px;text-align:center;font-weight:700;" value="' + mat[r][c] + '" />';
+          gridHtml += '<input type="text" inputmode="text" autocomplete="off" class="search-bar math-mat-cell" data-mcell="' + r + ',' + c + '" style="margin:0;padding:8px 4px;text-align:center;font-weight:700;border-radius:10px;" value="' + mat[r][c] + '" aria-label="矩阵第' + (r + 1) + '行第' + (c + 1) + '列" />';
         }
       }
       gridHtml += '</div>';
 
       container.innerHTML =
         '<div class="card">' +
-          '<div class="section-title"><span>🔢 3 阶行列式 &amp; 逆矩阵实时验算器</span><span class="badge">改数即时算</span></div>' +
-          '<div class="muted" style="font-size:12.5px;margin-bottom:8px;">当前矩阵：<strong>' + esc(presetName) + '</strong></div>' +
+          '<div class="section-title"><span>🔢 3 阶行列式 &amp; 逆矩阵实时验算器</span><span class="badge">边改边算</span></div>' +
+          '<div class="muted" style="font-size:12.5px;margin-bottom:8px;">当前矩阵：<strong id="dm-preset-name">' + esc(presetName) + '</strong>（支持直接填负数如 -2）</div>' +
           '<div class="btn-row" style="margin:0 0 8px;">' +
             PRESETS.map(function (p, i) {
               return '<button type="button" class="mini-btn" data-mpreset="' + i + '">' + esc(p.name) + '</button>';
             }).join('') +
           '</div>' +
           gridHtml +
-          '<div class="callout analogy" style="margin:10px 0 0;font-size:13px;">' +
-            '<div class="callout-title">📐 按第 1 行展开实时过程</div>' +
-            '<div>|A| = (' + mat[0][0] + ')×(' + res.c11 + ') + (' + mat[0][1] + ')×(' + res.c12 + ') + (' + mat[0][2] + ')×(' + res.c13 + ') = <strong>' + res.det + '</strong></div>' +
-            invHtml +
-          '</div>' +
+          '<div id="dm-live-result" class="callout analogy" style="margin:10px 0 0;font-size:13px;">' + buildLiveResultHtml() + '</div>' +
         '</div>' +
 
         '<div class="card">' +
@@ -557,10 +836,11 @@
           '<span class="badge badge-warn">' + fmt(curQ.tag) + '</span>' +
           '<div class="math-exam-stem">' + fmt(curQ.q) + '</div>' +
           '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
-            '<input type="text" id="dm-ans" class="search-bar" style="flex:1;min-width:140px;margin:0;" placeholder="输入数值或分数（如 125/16）" value="' + esc(fUser) + '" />' +
+            '<input type="text" id="dm-ans" class="search-bar" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" enterkeyhint="done" style="flex:1;min-width:140px;margin:0;" placeholder="输入数值或分数（如 125/16）" value="' + esc(fUser) + '" />' +
             '<button type="button" class="btn btn-primary btn-sm" id="dm-check">核对答案</button>' +
             '<button type="button" class="btn btn-soft btn-sm" id="dm-next">🎲 随机换一题</button>' +
           '</div>' +
+          buildQuickMathKeys('dm-ans') +
           (fFeedback ? '<div class="callout ' + (fFeedback.ok ? 'exam' : 'trap') + '" style="margin-top:10px;"><div class="callout-title">' + fmt(fFeedback.title) + '</div><div>' + fmt(fFeedback.exp) + '</div></div>' : '') +
         '</div>';
     }
@@ -569,18 +849,48 @@
       var cell = e.target.closest('[data-mcell]');
       if (cell) {
         var rc = cell.getAttribute('data-mcell').split(',');
-        var v = parseFloat(cell.value);
-        mat[parseInt(rc[0], 10)][parseInt(rc[1], 10)] = isNaN(v) ? 0 : v;
-        presetName = '自定义矩阵';
-        // 局部刷新计算结果避免输入框失焦：直接 re-render 仅在 change；input 时等待 blur 或简单防失焦
+        var raw = String(cell.value || '').trim().replace(/[−–—]/g, '-');
+        if (raw === '' || raw === '-' || raw === '+') return;
+        var v = parseFloat(raw);
+        if (!isNaN(v)) {
+          mat[parseInt(rc[0], 10)][parseInt(rc[1], 10)] = v;
+          presetName = '自定义矩阵';
+          var pn = document.getElementById('dm-preset-name');
+          if (pn) pn.textContent = presetName;
+          var liveBox = document.getElementById('dm-live-result');
+          if (liveBox) liveBox.innerHTML = buildLiveResultHtml();
+        }
       }
     });
 
     container.addEventListener('change', function (e) {
-      if (e.target.closest('[data-mcell]')) render();
+      var cell = e.target.closest('[data-mcell]');
+      if (cell) {
+        var rc = cell.getAttribute('data-mcell').split(',');
+        var v = parseFloat(String(cell.value || '').trim().replace(/[−–—]/g, '-'));
+        var clean = isNaN(v) ? 0 : v;
+        mat[parseInt(rc[0], 10)][parseInt(rc[1], 10)] = clean;
+        cell.value = String(clean);
+        var liveBox = document.getElementById('dm-live-result');
+        if (liveBox) liveBox.innerHTML = buildLiveResultHtml();
+      }
+    });
+
+    container.addEventListener('keydown', function (e) {
+      if (e.target && e.target.id === 'dm-ans' && e.key === 'Enter') {
+        e.preventDefault();
+        checkFormulaAns();
+      }
     });
 
     container.addEventListener('click', function (e) {
+      var padBtn = e.target.closest('[data-pad-tok]');
+      if (padBtn) {
+        var inpP = document.getElementById(padBtn.getAttribute('data-pad-target'));
+        insertIntoInput(inpP, padBtn.getAttribute('data-pad-tok'));
+        if (inpP) fUser = inpP.value;
+        return;
+      }
       var pb = e.target.closest('[data-mpreset]');
       if (pb) {
         var p = PRESETS[parseInt(pb.getAttribute('data-mpreset'), 10)];
@@ -588,21 +898,7 @@
         presetName = p.name;
         render(); return;
       }
-      if (e.target.id === 'dm-check') {
-        var inp = document.getElementById('dm-ans');
-        fUser = inp ? inp.value : '';
-        if (!fUser.trim()) { ctx.showToast('请输入你的答案！'); return; }
-        var ok = numMatch(fUser, curQ.ans);
-        fScore.total += 1;
-        if (ok) fScore.ok += 1;
-        ctx.recordResult('det_matrix', ok);
-        fFeedback = {
-          ok: ok,
-          title: ok ? '✅ 完全正确！答案就是 ' + curQ.ansText : '❌ 算错了，正确答案是 ' + curQ.ansText,
-          exp: curQ.exp
-        };
-        render(); return;
-      }
+      if (e.target.id === 'dm-check') { checkFormulaAns(); return; }
       if (e.target.id === 'dm-next') {
         curQ = genFormulaQ();
         fUser = ''; fFeedback = null;
@@ -705,9 +1001,20 @@
     function render() {
       var s = SCENARIOS[idx];
       var letters = ['A', 'B', 'C', 'D'];
+      var dotsHtml = '<div class="math-dot-strip">' +
+        SCENARIOS.map(function (_, i) {
+          var solved = !!(ctx.isSolved && ctx.isSolved('rank_system', 'rs-' + i));
+          return '<button type="button" class="math-q-dot' + (i === idx ? ' current' : '') + (solved ? ' solved' : '') + '" data-rs-jump="' + i + '">' + (i + 1) + '</button>';
+        }).join('') +
+      '</div>';
+
       var html = '<div class="card">' +
         '<div class="section-title"><span>🧩 秩与线性方程组判解训练</span><span class="badge badge-ok">答对 ' + score.ok + ' / ' + score.total + '</span></div>' +
-        '<span class="badge badge-warn">' + esc(s.tag) + '（' + (idx + 1) + '/' + SCENARIOS.length + '）</span>' +
+        dotsHtml +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;">' +
+          '<span class="badge badge-warn">' + esc(s.tag) + '（' + (idx + 1) + '/' + SCENARIOS.length + '）</span>' +
+          '<button type="button" class="mini-btn" data-open-scratchpad="1">✍️ 草稿板</button>' +
+        '</div>' +
         '<div class="code-block" style="margin:10px 0;font-size:13px;line-height:1.65;">' + esc(s.matrix) + '</div>' +
         '<div class="math-exam-stem">' + fmt(s.q) + '</div>';
 
@@ -739,12 +1046,17 @@
     }
 
     container.addEventListener('click', function (e) {
+      var jBtn = e.target.closest('[data-rs-jump]');
+      if (jBtn) { idx = parseInt(jBtn.getAttribute('data-rs-jump'), 10) || 0; picked = null; render(); return; }
       var opt = e.target.closest('[data-rs-opt]');
       if (opt && picked === null) {
         picked = parseInt(opt.getAttribute('data-rs-opt'), 10);
         var ok = picked === SCENARIOS[idx].ans;
         score.total += 1;
-        if (ok) score.ok += 1;
+        if (ok) {
+          score.ok += 1;
+          if (ctx.markSolved) ctx.markSolved('rank_system', 'rs-' + idx, SCENARIOS.length);
+        }
         ctx.recordResult('rank_system', ok);
         render(); return;
       }
@@ -755,7 +1067,12 @@
     render();
   }
 
+  window.ExamSprint.mathLab = {
+    selectCalc: function (id) { pendingCalcId = id; }
+  };
+
   window.ExamSprint.registerLabs('math-2026', {
+    exam_papers: examPapersLab,
     limit_calc: limitCalcLab,
     deriv_int: derivIntLab,
     det_matrix: detMatrixLab,

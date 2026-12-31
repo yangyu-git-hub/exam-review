@@ -190,6 +190,7 @@ h1, h2, h3, h4 {
 
 .app-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   max-width: 820px;
   margin: 0 auto;
   display: flex;
@@ -4589,8 +4590,17 @@ button:disabled {
   transform: none !important;
 }
 
-/* 触屏粗指针设备热区放大，杜绝误触 */
+/* 触屏粗指针设备热区放大 + 输入框统一 16px 防 iOS Safari 自动放大 */
 @media (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  .qs-input-row input,
+  .recite-inline-input,
+  .ai-input,
+  .ai-textarea {
+    font-size: 16px;
+  }
   .mini-btn,
   .hero-status-pill {
     min-height: 36px;
@@ -6521,9 +6531,11 @@ body.kb-open .main-content {
   border-radius: 13px;
   box-shadow: none;
 }
-.last10-entry-banner:hover {
-  border-color: var(--color-danger);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .last10-entry-banner:hover {
+    border-color: var(--color-danger);
+    transform: translateY(-1px);
+  }
 }
 .last10-entry-left {
   display: flex;
@@ -6900,10 +6912,15 @@ mark.hl-danger {
   cursor: pointer;
   transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
 }
-.qs-row:hover,
 .qs-row.active {
   background: var(--color-accent-soft);
   border-color: rgba(15, 118, 153, 0.22);
+}
+@media (hover: hover) and (pointer: fine) {
+  .qs-row:hover {
+    background: var(--color-accent-soft);
+    border-color: rgba(15, 118, 153, 0.22);
+  }
 }
 .qs-kind {
   flex: 0 0 auto;
@@ -7104,9 +7121,11 @@ mark.hl-danger {
   cursor: pointer;
   transition: border-color 140ms var(--ease), background-color 140ms var(--ease), opacity 140ms var(--ease);
 }
-.pg-puz-chip:hover:not(:disabled) {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .pg-puz-chip:hover:not(:disabled) {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
 }
 .pg-puz-chip.is-used {
   opacity: 0.34;
@@ -7152,8 +7171,10 @@ mark.hl-danger {
   cursor: pointer;
   transition: border-color 140ms var(--ease), background-color 140ms var(--ease), transform 100ms ease;
 }
-.pg-er-col-btn:hover {
-  border-color: var(--color-accent);
+@media (hover: hover) and (pointer: fine) {
+  .pg-er-col-btn:hover {
+    border-color: var(--color-accent);
+  }
 }
 .pg-er-col-btn:active {
   transform: scale(0.96);
@@ -7205,4 +7226,286 @@ mark.hl-danger {
   .pg-mode-seg { width: 100%; }
   .pg-mode-btn { flex: 1; text-align: center; padding: 6px 8px; font-size: 12px; }
   .pg-er-tbl-grid { grid-template-columns: 1fr; }
+}
+
+/* =========================================================================
+   v45: 高等数学手机端体验升级（4套参考卷大题直刷 · 快捷符号键 · 手指草稿板 · 深色SVG高对比）
+   ========================================================================= */
+.nav-item,
+.pill-tab,
+.mini-btn,
+.btn,
+.last10-entry-banner,
+.math-pad-key,
+.math-q-dot,
+.math-fab {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 深色模式高数/通用原理图内嵌硬编码文字自动切至高对比双模变量 */
+[data-theme="dark"] .diagram-box svg text[fill="#2d7a47"],
+[data-theme="dark"] .diagram-box svg tspan[fill="#2d7a47"],
+[data-theme="dark"] .svg-zoom-stage svg text[fill="#2d7a47"],
+[data-theme="dark"] .svg-zoom-stage svg tspan[fill="#2d7a47"] {
+  fill: var(--svg-green);
+}
+[data-theme="dark"] .diagram-box svg text[fill="#b35012"],
+[data-theme="dark"] .diagram-box svg tspan[fill="#b35012"],
+[data-theme="dark"] .svg-zoom-stage svg text[fill="#b35012"],
+[data-theme="dark"] .svg-zoom-stage svg tspan[fill="#b35012"] {
+  fill: var(--svg-amber);
+}
+[data-theme="dark"] .diagram-box svg text[fill="#46687a"],
+[data-theme="dark"] .diagram-box svg tspan[fill="#46687a"],
+[data-theme="dark"] .svg-zoom-stage svg text[fill="#46687a"],
+[data-theme="dark"] .svg-zoom-stage svg tspan[fill="#46687a"] {
+  fill: var(--svg-blue);
+}
+[data-theme="dark"] .diagram-box svg text[fill="#b8332a"],
+[data-theme="dark"] .diagram-box svg tspan[fill="#b8332a"],
+[data-theme="dark"] .svg-zoom-stage svg text[fill="#b8332a"],
+[data-theme="dark"] .svg-zoom-stage svg tspan[fill="#b8332a"] {
+  fill: var(--svg-red);
+}
+[data-theme="dark"] .diagram-box svg rect[fill="#262320"],
+[data-theme="dark"] .svg-zoom-stage svg rect[fill="#262320"] {
+  fill: var(--svg-banner-bg);
+}
+
+/* 4套参考卷 20 大题直刷卡 + 多行矩阵手机安全排版 */
+.math-dot-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.math-dot-strip::-webkit-scrollbar { display: none; }
+.math-q-dot {
+  flex: 0 0 auto;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--color-rule);
+  background: var(--color-paper);
+  color: var(--color-ink-2);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 90ms var(--ease), background-color 140ms var(--ease), border-color 140ms var(--ease);
+}
+.math-q-dot:active { transform: scale(0.95); }
+.math-q-dot.solved {
+  border-color: var(--color-green);
+  background: var(--color-green-soft);
+  color: var(--color-green);
+}
+.math-q-dot.current {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.math-calc-block,
+.math-calc-rich {
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+.math-calc-stem {
+  padding: 13px 14px;
+  border-radius: var(--radius-inner);
+  border: 1px solid var(--color-rule-2);
+  background: var(--color-paper);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 2.05;
+  color: var(--color-ink);
+}
+.math-calc-ans {
+  font-size: 14.5px;
+  line-height: 1.95;
+  color: var(--color-ink);
+}
+.math-text-line {
+  margin: 2px 0;
+}
+.math-matrix-line {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  white-space: pre;
+  overflow-x: auto;
+  padding: 1px 4px;
+}
+
+/* 速算营手机快捷符号条 */
+.math-quick-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+.math-pad-key {
+  min-height: 36px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--color-rule);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 90ms var(--ease), background-color 120ms var(--ease), border-color 120ms var(--ease);
+}
+.math-pad-key:active {
+  transform: scale(0.95);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+
+/* 高数悬浮手指草稿板 FAB（仅高数科目显示，右手拇指一键呼出） */
+.math-fab {
+  position: fixed;
+  right: max(14px, calc(50% - 410px + 14px));
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 14px);
+  z-index: 48;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 15px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(15, 118, 153, 0.32);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: var(--shadow-cast);
+  cursor: pointer;
+  transition: transform 110ms var(--ease), opacity 160ms var(--ease);
+}
+body.is-math-course .math-fab {
+  display: inline-flex;
+}
+body.kb-open .math-fab,
+body.ai-open .math-fab,
+body.scratchpad-open .math-fab {
+  display: none;
+}
+.math-fab:active {
+  transform: scale(0.95);
+}
+
+/* 全屏半透明 / 实底手指草稿板 */
+.scratchpad-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  display: flex;
+  flex-direction: column;
+  background: rgba(250, 249, 246, 0.72);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+[data-theme="dark"] .scratchpad-overlay {
+  background: rgba(14, 23, 32, 0.76);
+}
+.scratchpad-overlay.is-solid {
+  background: var(--color-paper);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.scratchpad-overlay.hidden {
+  display: none;
+}
+.scratchpad-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+  background: var(--color-light);
+  border-bottom: 1px solid var(--color-rule);
+  box-shadow: 0 4px 16px -10px rgba(18, 33, 48, 0.18);
+  flex-shrink: 0;
+}
+.sp-tools,
+.sp-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sp-color-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background: var(--color-paper);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.sp-color-btn.active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+.sp-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  display: block;
+}
+.sp-dot-ink { background: #122130; }
+[data-theme="dark"] .sp-dot-ink { background: #eaf2f7; }
+.sp-dot-accent { background: var(--color-accent); }
+.sp-dot-danger { background: var(--color-danger); }
+.sp-tool-btn.active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+.scratchpad-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background-image: radial-gradient(var(--color-rule) 1px, transparent 1px);
+  background-size: 22px 22px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.scratchpad-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+.scratchpad-empty-hint {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  max-width: 82%;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--color-light);
+  border: 1px solid var(--color-rule);
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0.88;
+}
+.scratchpad-empty-hint.hidden {
+  display: none;
 }

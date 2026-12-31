@@ -468,8 +468,8 @@
     tips: [
       {
         style: 'analogy',
-        title: '🌱 零基础定心丸：整张卷子 30 道编程题只考「网上书店 4 张表」，浓缩起来只有 7 套积木！',
-        text: '先把这 4 张表当成 4 张 Excel 表记熟：<strong>顾客 <code>customer</code></strong>、<strong>图书 <code>book</code></strong>、<strong>订单 <code>orders</code></strong>、<strong>订单明细 <code>order_item</code></strong>。去底部<strong>「🗄️ SQL室 → 🧱 7套SQL积木」</strong>看一眼句型，再去<strong>「🏆 30道SQL实操」</strong>真机跑一遍（自带智能代码补全和保姆级中文报错翻译），零基础半天就能全部亲手敲通！'
+        title: '🌱 零基础定心丸：考卷会直接给表结构，无需死背字段名！30 道编程题浓缩只有 7 套积木！',
+        text: '<strong>考试卷老师会直接提供表结构，无需死背字段拼写！</strong>只需把这 4 张表当成 4 张联动的 Excel 表混眼熟、看懂主外键关联（<strong>顾客 <code>customer</code></strong>、<strong>图书 <code>book</code></strong>、<strong>订单 <code>orders</code></strong>、<strong>订单明细 <code>order_item</code></strong>）。把精力全放在<strong>「🗄️ SQL室 → 🧱 7套SQL积木」</strong>上，再去<strong>「🏆 30道SQL实操」</strong>真机跑一遍（内置真 PG 16 引擎 + 智能代码补全 + 保姆级中文报错翻译），零基础半天就能全部亲手敲通！'
       },
       {
         style: 'exam',
@@ -479,7 +479,7 @@
     ],
 
     sprintPlan: [
-      { day: '第 1 步', tag: '认表+拿ER分', title: '看第 1–2 讲 + 练通 3 张 ER 图实训 + 刷选择 1–17 题', desc: '认清书店 4 张表列名，掌握 1:N / M:N 转换公式（稳拿 3 道 ER 简答！），玩熟 7 步执行顺序互动演示。', tab: 'lessons', target: 'pg1', lessons: ['pg1', 'pg2'] },
+      { day: '第 1 步', tag: '熟表+拿ER分', title: '看第 1–2 讲 + 练通 3 张 ER 图实训 + 刷选择 1–17 题', desc: '熟悉书店 4 张表关联关系（考卷会给表结构，无需死背），掌握 1:N / M:N 转换公式（稳拿 3 道 ER 简答！），玩熟 7 步执行顺序互动演示。', tab: 'lessons', target: 'pg1', lessons: ['pg1', 'pg2'] },
       { day: '第 2 步', tag: '攻克查询SQL', title: '看第 3–4 讲 + 7 套积木工坊 + 真机跑通 SQL 第 1–19、23–29 题', desc: '彻底吃透「LEFT JOIN 含 0 保命公式」、CASE WHEN、EXISTS 子查询、视图与 RETURNING / ON CONFLICT。', tab: 'labs', target: 'sqlPatterns', lessons: ['pg3', 'pg4'] },
       { day: '第 3 步', tag: '函数触发事务', title: '看第 5–7 讲 + 真机跑通 SQL 第 20–22、30 题 + 刷完 45 道选择', desc: '背熟 plpgsql 函数壳、AFTER INSERT 触发器 2 步写法、外键建索引 2 条理由，分清 RC 与 RR 隔离快照。', tab: 'lessons', target: 'pg5', lessons: ['pg5', 'pg6', 'pg7'] },
       { day: '考前冲刺', tag: '短卡+真模考', title: '刷穿「1小时极简短卡(12张)」+ 做一套 100 分全真模拟卷 + 进场看救命页', desc: '白纸全默写抽检 12 道简答，做一套含 30 分 SQL 大题的 100 分仿真卷，考前 10 分钟打开首页红色救命卡！', tab: 'recite', target: 'cloze', checkType: 'mastery' }
@@ -503,18 +503,18 @@
           {
             type: 'callout', style: 'exam',
             title: '🎯 本讲复习分级（零基础性价比最高的一讲！）',
-            text: '<strong>🔥 死背稳拿简答大头</strong>：<strong>第 1 节 网上书店 4 表英文列名</strong>（后面 30 道 SQL 全写它）+ <strong>第 2 节 3 套 ER 图转关系模式</strong>（简答 #1、#5、#10 白捡分）+ <strong>PK vs UNIQUE 区别（简答 #3）</strong> + <strong>外键 CASCADE vs RESTRICT（简答 #11）</strong>。<br><strong>👀 混眼熟秒杀 11 道选择</strong>：金额用 <mark class="hl-key">NUMERIC</mark>、<code>SERIAL</code> 本质是序列+默认值、<code>IDENTITY</code> 是 SQL 标准、<code>CHECK</code> 管条件、<code>TIMESTAMP</code> 不是数值类型。'
+            text: '<strong>👀 考卷会给表结构 · 熟悉关联即可不需背</strong>：第 1 节 网上书店 4 张表的主外键关系（看懂怎么 JOIN 就够，考卷直接给字段表）。<br><strong>🔥 死背稳拿简答大头</strong>：<strong>第 2 节 3 套 ER 图转关系模式</strong>（简答 #1、#5、#10 白捡分）+ <strong>PK vs UNIQUE 区别（简答 #3）</strong> + <strong>外键 CASCADE vs RESTRICT（简答 #11）</strong>。<br><strong>👀 混眼熟秒杀 11 道选择</strong>：金额用 <mark class="hl-key">NUMERIC</mark>、<code>SERIAL</code> 本质是序列+默认值、<code>IDENTITY</code> 是 SQL 标准、<code>CHECK</code> 管条件、<code>TIMESTAMP</code> 不是数值类型。'
           },
-          { type: 'heading', text: '1. 零基础 2 分钟入门：把网上书店想象成 4 张联动的 Excel 表｜🔥 写SQL必背列名' },
+          { type: 'heading', text: '1. 零基础 2 分钟入门：把网上书店想象成 4 张联动的 Excel 表｜👀 考卷会给表结构 · 熟悉关联即可' },
           {
             type: 'callout', style: 'analogy',
             title: '🌱 先把吓人的黑话翻译成人话！',
             text: '• <strong>表（Table）</strong> = 1 张 Excel 工作表；<strong>列（字段）</strong> = 表头；<strong>行（记录/元组）</strong> = 表里的 1 条数据。<br>• <strong>{{主键}}（PRIMARY KEY / PK）</strong> = 每行独一无二的「身份证号」（<strong>绝不重复 + 绝不能为 NULL</strong>，一张表最多只有 1 个主键）。<br>• <strong>{{外键}}（FOREIGN KEY / FK）</strong> = 填在子表里的「对方身份证号挂钩」（比如订单表 <code>orders</code> 里记下 <code>cust_id = \'C001\'</code>，就能顺藤摸瓜去顾客表认出这单是张三买的，且防止瞎填不存在的 <code>C999</code>！）。'
           },
-          { type: 'svg', title: 'A卷 · 网上书店 4 张表全景挂钩图（点图可全屏放大）', svg: SVG.erBookstore, caption: '考场写 SQL 最容易拼错的 3 个列名：顾客号是 <code>cust_id</code>、订单总额是 <code>total</code>、明细购买数量是 <code>buy_num</code>！' },
+          { type: 'svg', title: 'A卷 · 网上书店 4 张表全景挂钩图（点图可全屏放大）', svg: SVG.erBookstore, caption: '考卷会直接提供表结构，无需死背字段拼写；只需熟悉 <code>orders.cust_id</code>、<code>order_item(order_id, isbn)</code> 这几条连接挂钩！' },
           {
             type: 'table',
-            headers: ['表名（常用别名）', '主键 PK / 外键 FK', '其余字段（考场必写英文名）', '内置测试数据彩蛋（专门考你的坑！）'],
+            headers: ['表名（常用别名）', '主键 PK / 外键 FK', '其余字段（考卷会提供，熟悉即可）', '内置测试数据彩蛋（专门考你的坑！）'],
             rows: [
               ['<code>customer</code> (<code>c</code>)<br>顾客表', 'PK: <code>cust_id</code>', '<code>cust_name</code>(姓名)<br><code>phone</code>(电话), <code>address</code>(地址)', '共 5 人：C001张三~C004赵六都有单，<strong><mark class="hl-warn">C005 陈七</mark> 故意一单没下</strong>（专考 LEFT JOIN 和 NOT EXISTS！）'],
               ['<code>book</code> (<code>b</code>)<br>图书表', 'PK: <code>isbn</code>', '<code>book_name</code>(书名)<br><code>author</code>(作者), <code>price</code>(单价)', '共 6 本：王珊写了 2 本（考 HAVING>=2），<strong><mark class="hl-warn">《SQL必知必会》</mark> 故意 0 销量</strong>（专考未售出显 0！）'],
@@ -1143,20 +1143,20 @@
     // ================= 🚨 考前 10 分钟考场手机一屏救命速看 =================
     last10Min: {
       bannerTitle: '🚨 考前 10 分钟救命速看（手机一屏全览）',
-      bannerSub: '书店4表字段防拼错 · 3道ER图答案 · SQL编程4大高危骨架 · 选择简答8条铁律',
+      bannerSub: '书店4表关联速览(免背) · 3道ER图答案 · SQL编程4大高危骨架 · 选择简答8条铁律',
       hintPrefix: '考题暗号：',
       title: '🚨 PostgreSQL 考前 10 分钟·考场救命速看',
-      subtitle: '进考场收手机前只看这一页！点任意高亮词可遮盖自测，绝不拼错一个列名！',
+      subtitle: '进考场收手机前只看这一页！考卷会给表结构无需死背，重点抽背 ER 图、4 段 SQL 骨架与 8 条铁律！',
       sections: [
         {
-          badge: '🥇 防低级丢分 · 30道SQL全用这4张表',
-          tone: 'danger',
-          title: '一、网上书店 4 张表英文列名核对卡（千万别把 total 写成 amount、buy_num 写成 count！）',
+          badge: '👀 考卷会给表结构 · 熟悉主外键关系即可（无需死背拼写）',
+          tone: 'accent',
+          title: '一、网上书店 4 张表关联速览（看懂哪列连哪列就行，考卷自带表结构）',
           items: [
-            { tag: '顾客 customer (c)', text: '主键 [[cust_id]] ｜ 姓名 [[cust_name]] ｜ 电话 [[phone]] ｜ 地址 [[address]]' },
-            { tag: '图书 book (b)', text: '主键 [[isbn]] ｜ 书名 [[book_name]] ｜ 作者 [[author]] ｜ 单价 [[price]]' },
-            { tag: '订单 orders (o)', text: '主键 [[order_id]] ｜ 时间 [[order_time]] ｜ 订单总金额 [[total]] ｜ 外键 [[cust_id]]' },
-            { tag: '明细 order_item (oi)', text: '复合主键+双外键 [[(order_id, isbn)]] ｜ 购买数量 [[buy_num]] ｜ 辅助表：[[big_orders]]、[[audit_log]]' }
+            { tag: '顾客 customer (c)', text: '主键 cust_id ｜ 姓名 cust_name ｜ 电话 phone ｜ 地址 address' },
+            { tag: '图书 book (b)', text: '主键 isbn ｜ 书名 book_name ｜ 作者 author ｜ 单价 price' },
+            { tag: '订单 orders (o)', text: '主键 order_id ｜ 时间 order_time ｜ 订单总金额 total ｜ 外键 cust_id→customer' },
+            { tag: '明细 order_item (oi)', text: '复合主键+双外键 (order_id, isbn) ｜ 购买数量 buy_num ｜ 辅助表：big_orders、audit_log' }
           ]
         },
         {
@@ -1201,7 +1201,7 @@
     // ================= 词典与速记小抄（个人中心 -> 词典与小抄 随时查阅） =================
     cheatsheet: [
       {
-        title: '⚡ 1. 网上书店 4 张核心表 + 2 张辅助表字段速查（写 SQL 随时核对拼写）',
+        title: '⚡ 1. 网上书店 4 张核心表 + 2 张辅助表结构速查（考卷会提供，熟悉主外键关联即可，无需背诵）',
         html: `<div class="table-wrap"><table>
           <thead><tr><th>表名（推荐别名）</th><th>主键 PK / 外键 FK</th><th>其余字段（类型）</th></tr></thead>
           <tbody>
